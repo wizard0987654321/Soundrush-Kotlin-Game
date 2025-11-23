@@ -5,7 +5,8 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import de.thm.soundrush.utils.Constants
 class Background (
-    private val texture: Texture,
+    private val texture1: Texture,
+    private val texture2: Texture,
     private val worldHeight: Float
 ) {
     private var x1 = 0f
@@ -33,8 +34,8 @@ class Background (
     }
 
     fun render(batch: SpriteBatch, viewportWidth: Float, worldHeight: Float) {
-        batch.draw(texture, x1, 0f, viewportWidth, worldHeight)
-        batch.draw(texture, x2, 0f, viewportWidth, worldHeight)
+        batch.draw(texture1, x1, 0f, viewportWidth, worldHeight)
+        batch.draw(texture2, x2, 0f, viewportWidth, worldHeight)
     }
 
     fun setSpeed(speed: Float) {
@@ -42,6 +43,7 @@ class Background (
     }
 
     fun dispose() {
-        texture.dispose()
+        texture1.dispose()
+        texture2.dispose()
     }
 }
