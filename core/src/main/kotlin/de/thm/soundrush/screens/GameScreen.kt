@@ -29,11 +29,14 @@ class GameScreen: Screen {
 
         // Entities erstellen
 
-        val bgTexture1 = Texture("images/backgrounds/landscape1.2.png")
-        val bgTexture2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
-        val bgTexture3 = Texture("images/backgrounds/mountains1.2.png")
+        val bgTexture1 = Texture("images/backgrounds/sharedLandscape.png")
+        val bgTexture2 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+        val bgTexture3 = Texture("images/backgrounds/mountains1.1.png")
+        val bgTexture4 = Texture("images/backgrounds/sharedLandscape.png")
+        val bgTexture5 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
+        val bgTexture6 = Texture("images/backgrounds/mountains1.2.png")
 
-        background = Background(bgTexture1, bgTexture2, bgTexture3, Constants.WORLD_HEIGHT)
+        background = Background(bgTexture1, bgTexture2, bgTexture3, bgTexture4, bgTexture5, bgTexture6, Constants.WORLD_HEIGHT)
         Gdx.app.log("LaneSystem", " ${laneSystem.laneHeight}")
 
 
