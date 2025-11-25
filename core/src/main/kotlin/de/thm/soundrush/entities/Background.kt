@@ -13,38 +13,34 @@ class Background(
     texture6: Texture,
     private val worldHeight: Float
 ) {
+    // This class now holds TWO textures to form one continuous scrolling layer.
     private data class ParallaxLayer(
-        val texture: Texture,
+        val texture1: Texture,
+        val texture2: Texture,
         val scrollSpeed: Float,
         var x1: Float = 0f,
         var x2: Float = 0f
     )
 
-    private val layersFirstPic: List<ParallaxLayer>
-    private val layersSecondPic: List<ParallaxLayer>
+    private val layers: List<ParallaxLayer>
     private var isInitialized = false
 
     init {
-        // textur1 is the slowest, texture3 fastest.
-        layersFirstPic = listOf(
-            ParallaxLayer(texture1, Constants.SCROLL_SPEED * 0.5f),
-            ParallaxLayer(texture2, Constants.SCROLL_SPEED * 0.75f),
-            ParallaxLayer(texture3, Constants.SCROLL_SPEED * 1.0f)
-        )
-        layersSecondPic = listOf(
-            ParallaxLayer(texture4, Constants.SCROLL_SPEED * 0.5f),
-            ParallaxLayer(texture5, Constants.SCROLL_SPEED * 0.75f),
-            ParallaxLayer(texture6, Constants.SCROLL_SPEED * 1.0f)
+        // We now have 3 layers, each composed of two textures.
+        layers = listOf(
+            // Slowest layer (background)
+            ParallaxLayer(texture1, texture4, Constants.SCROLL_SPEED * 0.2f),
+            // Medium speed layer
+            ParallaxLayer(texture2, texture5, Constants.SCROLL_SPEED * 0.4f),
+            // Fastest layer (foreground)
+            ParallaxLayer(texture3, texture6, Constants.SCROLL_SPEED * 0.8f)
         )
     }
 
     fun initialize(viewportWidth: Float) {
         if (!isInitialized) {
-            layersFirstPic.forEach { layer ->
-                layer.x1 = 0f
-                layer.x2 = viewportWidth
-            }
-            layersSecondPic.forEach { layer ->
+            layers.forEach { layer ->
+                // Position the two textures side-by-side
                 layer.x1 = 0f
                 layer.x2 = viewportWidth
             }
@@ -53,22 +49,12 @@ class Background(
     }
 
     fun update(delta: Float, viewportWidth: Float) {
-        layersFirstPic.forEach { layer ->
+        layers.forEach { layer ->
+            // Move both textures for the layer at the same speed
             layer.x1 -= layer.scrollSpeed * delta
             layer.x2 -= layer.scrollSpeed * delta
 
-            if (layer.x1 <= -viewportWidth) {
-                layer.x1 = layer.x2 + viewportWidth
-            }
-            if (layer.x2 <= -viewportWidth) {
-                layer.x2 = layer.x1 + viewportWidth
-            }
-        }
-
-        layersSecondPic.forEach { layer ->
-            layer.x1 -= layer.scrollSpeed * delta
-            layer.x2 -= layer.scrollSpeed * delta
-
+            // When one texture scrolls off-screen, reposition it to the end of the other one.
             if (layer.x1 <= -viewportWidth) {
                 layer.x1 = layer.x2 + viewportWidth
             }
@@ -79,16 +65,19 @@ class Background(
     }
 
     fun render(batch: SpriteBatch, viewportWidth: Float, worldHeight: Float) {
-        layersFirstPic.forEach { layer ->
-            batch.draw(layer.texture, layer.x1, 0f, viewportWidth, worldHeight)
-        }
-        layersSecondPic.forEach { layer ->
-            batch.draw(layer.texture, layer.x2, 0f, viewportWidth, worldHeight)
+        layers.forEach { layer ->
+            // Draw the first texture of the layer at its position.
+            batch.draw(layer.texture1, layer.x1, 0f, viewportWidth, worldHeight)
+            // Draw the second texture of the layer at its position.
+            batch.draw(layer.texture2, layer.x2, 0f, viewportWidth, worldHeight)
         }
     }
 
     fun dispose() {
-        layersFirstPic.forEach { it.texture.dispose() }
-        layersSecondPic.forEach { it.texture.dispose() }
+        // Make sure to dispose of all textures.
+        layers.forEach {
+            it.texture1.dispose()
+            it.texture2.dispose()
+        }
     }
 }
