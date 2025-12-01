@@ -1,0 +1,986 @@
+[
+  {
+    "time": 2.0,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 2.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 2.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 3.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 3.5,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 3.75,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 4.0,
+    "lane": 1,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 4.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 4.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 5.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 5.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 5.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 6.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 6.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 7.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 7.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 8.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 8.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 9.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 10.25,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 10.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 11.0,
+    "lane": 4,
+    "note": 81,
+    "velocity": 115
+  },
+  {
+    "time": 11.5,
+    "lane": 4,
+    "note": 79,
+    "velocity": 115
+  },
+  {
+    "time": 11.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 12.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 12.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 13.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 13.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 13.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 14.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 14.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 14.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 15.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 15.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 16.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 16.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 17.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 18.0,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 18.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 18.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 19.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 19.5,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 19.75,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 19.917,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 20.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 20.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 21.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 21.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 21.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 22.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 22.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 23.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 23.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 24.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 24.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 25.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 26.25,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 26.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 27.0,
+    "lane": 4,
+    "note": 81,
+    "velocity": 115
+  },
+  {
+    "time": 27.5,
+    "lane": 4,
+    "note": 79,
+    "velocity": 115
+  },
+  {
+    "time": 27.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 27.917,
+    "lane": 2,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 28.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 29.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 29.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 29.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 30.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 30.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 30.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 31.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 31.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 32.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 32.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 33.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 34.0,
+    "lane": 1,
+    "note": 64,
+    "velocity": 115
+  },
+  {
+    "time": 35.0,
+    "lane": 1,
+    "note": 60,
+    "velocity": 115
+  },
+  {
+    "time": 36.0,
+    "lane": 1,
+    "note": 62,
+    "velocity": 115
+  },
+  {
+    "time": 37.0,
+    "lane": 0,
+    "note": 59,
+    "velocity": 115
+  },
+  {
+    "time": 38.0,
+    "lane": 1,
+    "note": 60,
+    "velocity": 115
+  },
+  {
+    "time": 39.0,
+    "lane": 0,
+    "note": 57,
+    "velocity": 115
+  },
+  {
+    "time": 40.0,
+    "lane": 0,
+    "note": 56,
+    "velocity": 115
+  },
+  {
+    "time": 41.0,
+    "lane": 0,
+    "note": 59,
+    "velocity": 115
+  },
+  {
+    "time": 58.0,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 58.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 58.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 59.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 59.5,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 59.75,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 60.0,
+    "lane": 1,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 60.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 60.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 61.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 61.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 61.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 62.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 62.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 63.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 63.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 64.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 64.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 65.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 66.25,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 66.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 67.0,
+    "lane": 4,
+    "note": 81,
+    "velocity": 115
+  },
+  {
+    "time": 67.5,
+    "lane": 4,
+    "note": 79,
+    "velocity": 115
+  },
+  {
+    "time": 67.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 68.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 68.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 69.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 69.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 69.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 70.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 70.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 70.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 71.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 71.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 72.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 72.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 73.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 74.0,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 74.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 74.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 75.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 75.5,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 75.75,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 75.917,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 76.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 76.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 77.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 77.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 77.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 78.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 78.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 79.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 79.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 80.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 80.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 81.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 82.25,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 82.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 83.0,
+    "lane": 4,
+    "note": 81,
+    "velocity": 115
+  },
+  {
+    "time": 83.5,
+    "lane": 4,
+    "note": 79,
+    "velocity": 115
+  },
+  {
+    "time": 83.75,
+    "lane": 3,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 83.917,
+    "lane": 2,
+    "note": 77,
+    "velocity": 115
+  },
+  {
+    "time": 84.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 85.0,
+    "lane": 2,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 85.5,
+    "lane": 3,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 85.75,
+    "lane": 2,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 86.0,
+    "lane": 1,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 86.5,
+    "lane": 2,
+    "note": 71,
+    "velocity": 115
+  },
+  {
+    "time": 86.75,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 87.0,
+    "lane": 2,
+    "note": 74,
+    "velocity": 115
+  },
+  {
+    "time": 87.5,
+    "lane": 3,
+    "note": 76,
+    "velocity": 115
+  },
+  {
+    "time": 88.0,
+    "lane": 3,
+    "note": 72,
+    "velocity": 115
+  },
+  {
+    "time": 88.5,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 89.0,
+    "lane": 2,
+    "note": 69,
+    "velocity": 115
+  },
+  {
+    "time": 90.0,
+    "lane": 1,
+    "note": 64,
+    "velocity": 115
+  },
+  {
+    "time": 91.0,
+    "lane": 1,
+    "note": 60,
+    "velocity": 115
+  },
+  {
+    "time": 92.0,
+    "lane": 1,
+    "note": 62,
+    "velocity": 115
+  },
+  {
+    "time": 93.0,
+    "lane": 0,
+    "note": 59,
+    "velocity": 115
+  },
+  {
+    "time": 94.0,
+    "lane": 1,
+    "note": 60,
+    "velocity": 115
+  },
+  {
+    "time": 95.0,
+    "lane": 0,
+    "note": 57,
+    "velocity": 115
+  },
+  {
+    "time": 96.0,
+    "lane": 0,
+    "note": 56,
+    "velocity": 115
+  },
+  {
+    "time": 97.0,
+    "lane": 0,
+    "note": 59,
+    "velocity": 115
+  }
+]

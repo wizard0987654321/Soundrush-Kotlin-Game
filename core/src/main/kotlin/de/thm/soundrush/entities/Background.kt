@@ -1,46 +1,38 @@
 package de.thm.soundrush.entities
 
 import com.badlogic.gdx.graphics.Texture
-
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import de.thm.soundrush.utils.Constants
-class Background (
+
+class Background(
     private val texture1: Texture,
     private val texture2: Texture,
     private val worldHeight: Float
 ) {
-    private var x1 = 0f
-    private var x2 = Constants.WORLD_WIDTH
-    private var scrollSpeed = Constants.SCROLL_SPEED
-    private var isInitialized = false
+    private var textureWidth = 0f
 
-    fun initialize(viewportWidth : Float){
-        if (!isInitialized){
-            x1 = 0f
-            x2 = viewportWidth
-            isInitialized = true
+    fun render(batch: SpriteBatch, cameraX: Float, viewportWidth: Float, viewportHeight: Float) {
+        // Texturbreite = Viewport-Breite für nahtloses Tiling
+        textureWidth = viewportWidth
+
+        // Berechne, welcher "Slot" der Kamera am nächsten ist
+        val startX = cameraX - viewportWidth / 2
+
+        // Finde die erste Textur-Position links vom sichtbaren Bereich
+        val firstTileX = (Math.floor((startX / textureWidth).toDouble()) * textureWidth).toFloat()
+
+        // Zeichne genug Texturen, um den Viewport zu füllen (+ 1 für Sicherheit)
+        var drawX = firstTileX
+        var useFirst = ((firstTileX / textureWidth).toInt() % 2) == 0
+
+        while (drawX < startX + viewportWidth + textureWidth) {
+            val tex = if (useFirst) texture1 else texture2
+            batch.draw(tex, drawX, 0f, textureWidth, viewportHeight)
+            drawX += textureWidth
+            useFirst = !useFirst
         }
     }
-    fun update(delta: Float, viewportWidth: Float) {
-        x1 -= scrollSpeed * delta
-        x2 -= scrollSpeed * delta
 
-        if (x1 <= -viewportWidth) {
-            x1 = x2 + viewportWidth
-        }
-        if (x2 <= -viewportWidth) {
-            x2 = x1 + viewportWidth
-        }
-    }
-
-    fun render(batch: SpriteBatch, viewportWidth: Float, worldHeight: Float) {
-        batch.draw(texture1, x1, 0f, viewportWidth, worldHeight)
-        batch.draw(texture2, x2, 0f, viewportWidth, worldHeight)
-    }
-
-    fun setSpeed(speed: Float) {
-        scrollSpeed = speed
-    }
+    // update() wird nicht mehr benötigt - der Hintergrund folgt einfach der Kamera
 
     fun dispose() {
         texture1.dispose()

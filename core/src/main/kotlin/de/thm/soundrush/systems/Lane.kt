@@ -16,14 +16,19 @@ class Lane(
         return "Lane(index=$index, yPos=$yPosition, centerY=$centerY, topY=$topY)"
     }
 
-    fun draw(shapeRenderer: ShapeRenderer, viewportWidth: Float) {
-        // Verschiedene Farben pro Lane
-        shapeRenderer.color = Color.GREEN
+    fun draw(shapeRenderer: ShapeRenderer, viewportWidth: Float, cameraX: Float) {
+        when(index) {
+            0 -> shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.5f) // Dunkel (Unten)
+            2 -> shapeRenderer.setColor(0.5f, 0.5f, 0.5f, 0.5f) // Mitte heller
+            4 -> shapeRenderer.setColor(0.8f, 0.8f, 0.8f, 0.5f) // Oben hell
+            else -> shapeRenderer.setColor(0.3f, 0.3f, 0.3f, 0.5f)
+        }
+        shapeRenderer.rectLine(
+            cameraX - 5f, yPosition,
+            cameraX + viewportWidth + 5f, yPosition,
+            0.05f // Dicke der Linie
+        )
 
-
-        // Dickeres Rechteck
-        Gdx.gl.glLineWidth(5f)  // Dicke einstellen
-        shapeRenderer.line(0f, topY, viewportWidth, topY)
-        Gdx.app.log("Lane", "Drawing Lane $index at topY=$topY with color")
     }
+
 }

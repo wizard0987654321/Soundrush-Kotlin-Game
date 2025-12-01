@@ -7,7 +7,7 @@ import de.thm.soundrush.entities.Lane
 
 class LaneSystem (
     private val worldHeight: Float,
-    private var numberOfLanes: Int
+    var numberOfLanes: Int
 ) {
     private val lanes: MutableList<Lane>
     var laneHeight: Float
@@ -28,10 +28,16 @@ class LaneSystem (
             lanes.add(Lane(i, yPos, laneHeight))
         }
     }
-    fun render(shapeRenderer: ShapeRenderer, viewportWidth: Float) {
-        Gdx.app.log("LaneSystem", "Lanes:$lanes")
+    fun render(shapeRenderer: ShapeRenderer, viewportWidth:Float, startX: Float) {
+
         for (lane in lanes) {
-            lane.draw(shapeRenderer, viewportWidth)
+            lane.draw(shapeRenderer, viewportWidth, startX)
         }
+    }
+    fun getLane(index: Int): Lane {
+        require(index in 0 until numberOfLanes) {
+            "Lane index $index out of bounds (0-${numberOfLanes - 1})"
+        }
+        return lanes[index]
     }
 }
