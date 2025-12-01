@@ -60,11 +60,12 @@ class GameScreen : Screen {
         // 2. Assets & Background (HIER IST DER CODE VOM TEAM INTEGRIERT!)
         player = Player(Texture("sprites/testimage.png"), laneSystem)
 
-        // TEAM ÄNDERUNG: Zwei Texturen laden
-        val bgTexture1 = Texture("images/backgrounds/landscape1.1New.png")
-        val bgTexture2 = Texture("images/backgrounds/landscape1.2New.png")
+        val landscape = Texture("images/backgrounds/sharedLandscape.png")
+        val clouds = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+        val mountains = Texture("images/backgrounds/mountains1.1.png")
 
-        background = Background(bgTexture1, bgTexture2, Constants.WORLD_HEIGHT)
+
+        background = Background(landscape, clouds, mountains, Constants.WORLD_HEIGHT)
 
         // 3. Level Laden
         allObstacles = loadObstacleData("music/levels/level_data.json")
@@ -142,7 +143,7 @@ class GameScreen : Screen {
         batch.projectionMatrix = camera.combined
         batch.begin()
 
-
+        batch.enableBlending()
         background.render(batch, camera.position.x, viewport.worldWidth, viewport.worldHeight)
         batch.end()
 
