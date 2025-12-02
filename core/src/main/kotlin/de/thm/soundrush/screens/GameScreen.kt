@@ -61,11 +61,13 @@ class GameScreen : Screen {
         player = Player(Texture("sprites/testimage.png"), laneSystem)
 
         val landscape = Texture("images/backgrounds/sharedLandscape.png")
-        val clouds = Texture("images/backgrounds/cloudsAndDrones1.1.png")
-        val mountains = Texture("images/backgrounds/mountains1.1.png")
+        val clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+        val mountains1 = Texture("images/backgrounds/mountains1.1.png")
+        val clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
+        val mountains2 = Texture("images/backgrounds/mountains1.2.png")
 
 
-        background = Background(landscape, clouds, mountains, Constants.WORLD_HEIGHT)
+        background = Background(landscape, clouds1, mountains1, landscape, clouds2, mountains2, Constants.WORLD_HEIGHT)
 
         // 3. Level Laden
         allObstacles = loadObstacleData("music/levels/level_data.json")
