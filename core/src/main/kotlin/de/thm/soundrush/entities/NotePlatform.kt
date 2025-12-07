@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import de.thm.soundrush.systems.LaneSystem
 
 class NotePlatform(
+    val id: Int,
     val startX: Float,
     val laneIndex: Int,
     val width: Float,
@@ -31,6 +32,6 @@ class NotePlatform(
         }
 
         // Ein kleiner Block auf der Lane
-        shapeRenderer.rect(startX, y + height * 0.2f, width, height * 0.6f)
+        shapeRenderer.ellipse(startX, y + height * 0.2f, width, height * 0.6f)
     }
 }

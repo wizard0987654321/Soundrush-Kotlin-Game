@@ -12,7 +12,7 @@ class Player(
 ) {
 
     var x = 0f
-    val width = laneSystem.laneHeight
+    var width = laneSystem.laneHeight
     val height = laneSystem.laneHeight
 
     // Logik
