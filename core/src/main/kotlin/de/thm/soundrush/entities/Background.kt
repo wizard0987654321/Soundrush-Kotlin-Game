@@ -65,3 +65,4 @@ class Background(
         mountains2.dispose()
     }
 }
+

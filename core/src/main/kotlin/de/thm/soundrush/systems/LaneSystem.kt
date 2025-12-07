@@ -30,9 +30,7 @@ class LaneSystem (
     }
     fun render(shapeRenderer: ShapeRenderer, viewportWidth:Float, startX: Float) {
 
-        for (lane in lanes) {
-            lane.draw(shapeRenderer, viewportWidth, startX)
-        }
+
     }
     fun getLane(index: Int): Lane {
         require(index in 0 until numberOfLanes) {

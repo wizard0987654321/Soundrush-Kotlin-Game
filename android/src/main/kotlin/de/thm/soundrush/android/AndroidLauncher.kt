@@ -6,13 +6,26 @@ import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import de.thm.soundrush.Main
 
-/** Launches the Android application. */
 class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        initialize(Main(), AndroidApplicationConfiguration().apply {
-            // Configure your application here.
-            useImmersiveMode = true // Recommended, but not required.
-        })
+
+        val config = AndroidApplicationConfiguration().apply {
+            useImmersiveMode = true
+
+            // --- AUDIO FIX (Android spezifisch) ---
+            // Auf Android heißt die Variable anders:
+            maxSimultaneousSounds = 32
+
+            // HINWEIS: 'audioDeviceBufferCount' gibt es unter Android nicht in der Config.
+            // Android managed den Puffer selbst. Deswegen sind unsere Code-Fixes
+            // (0.01f Lautstärke und OGG-Dateien) umso wichtiger!
+
+            // --- PERFORMANCE ---
+            useCompass = false
+            useAccelerometer = false
+        }
+
+        initialize(Main(), config)
     }
 }
