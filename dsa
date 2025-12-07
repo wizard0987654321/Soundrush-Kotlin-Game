@@ -1,0 +1,85 @@
+[33mcommit e655dd1e811b4170c42d5ba04fea41cb424cc231[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mparallaxScroll[m[33m)[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Tue Dec 2 01:40:33 2025 +0100
+
+    "pictures uploaded"
+
+[33mcommit 39c0a549cf9afeaaf53e5e6d5730417a65b64d57[m[33m ([m[1;31morigin/parallaxScroll[m[33m)[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Tue Nov 25 14:05:13 2025 +0100
+
+    Parallax scroll bugs fixed, pictures updated (all 1920x1080)
+
+[33mcommit bb156b81038aef2503c06618706b690cadae154e[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Tue Nov 25 00:47:00 2025 +0100
+
+    landscape pic changed, 16:9 picture uploaded
+
+[33mcommit b914bbecd0bb3cd98192e208372af4cfe1e1f3b4[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Tue Nov 25 00:04:36 2025 +0100
+
+    background class edited for second picture transition
+
+[33mcommit 199fc398a3f2f14df6279393def71411fb136714[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Mon Nov 24 01:08:21 2025 +0100
+
+    alternative branch to control versions better, parallax scroll first result
+
+[33mcommit d508f1b5886fbce5af65981676f4581cfcfe4053[m[33m ([m[1;31morigin/master[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmaster[m[33m)[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Sun Nov 23 14:43:51 2025 +0100
+
+    fixed ui bugs, new images with smooth transition
+
+[33mcommit ef0f87506371195a147023a739306519dd56c77f[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Sun Nov 23 01:34:06 2025 +0100
+
+    2 landscape pics created, smooth transition, background slightly adjusted
+
+[33mcommit 8ed47054bf629bbd2481f85bd91e09dc5310bd18[m
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sun Nov 16 17:12:09 2025 +0100
+
+    Added Background/Game Classes And LaneSystem
+
+[33mcommit 7100c3a8921c4f984ef13e8d4ac05c300d2805b4[m
+Merge: 23b8197 e2b5b3d
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sun Nov 16 14:44:09 2025 +0100
+
+    Merge branch 'master' of git.thm.de:mib-mase-ws25/teama
+    TestMerge
+
+[33mcommit 23b8197c44ce92c67bde84e49d9b4229e493f01f[m
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sun Nov 16 14:42:15 2025 +0100
+
+    Fixed BackgroundScroll
+
+[33mcommit e2b5b3d60b24484f5564f41472c1c04b8f082ae0[m
+Author: Givi <givisab12345@gmail.com>
+Date:   Sun Nov 16 01:39:11 2025 +0100
+
+    givi test commit
+
+[33mcommit 85f8600371c8633a8351bf49561958a02c071b8f[m
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sat Nov 15 19:20:07 2025 +0100
+
+    First Testing
+
+[33mcommit 77c110b8f1a556fc63890bd350fc67f79f336dce[m
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sat Nov 15 16:30:43 2025 +0100
+
+    Initial libGDX Kotlin project setup
+
+[33mcommit 2a7750f748d774d1d16356cfe6dcbf9b9dc98f94[m
+Author: Jakob Dickhardt <jakob9991@gmail.com>
+Date:   Sat Nov 15 15:53:18 2025 +0100
+
+    Initial commit

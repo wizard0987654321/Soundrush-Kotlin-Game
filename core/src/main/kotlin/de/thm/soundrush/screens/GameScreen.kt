@@ -52,6 +52,7 @@ class GameScreen : Screen {
 
     private var isWaitingForStart = true
     private var assetsLoaded = false
+
     override fun show() {
         // 1. Setup
         camera = OrthographicCamera()
@@ -59,15 +60,18 @@ class GameScreen : Screen {
         batch = SpriteBatch()
         shapeRenderer = ShapeRenderer()
         laneSystem = LaneSystem(Constants.WORLD_HEIGHT, 5)
-        isMelodyActive = true
-        // 2. Assets & Background
+
+        // 2. Assets & Background (HIER IST DER CODE VOM TEAM INTEGRIERT!)
         player = Player(Texture("sprites/testimage.png"), laneSystem)
 
         val landscape = Texture("images/backgrounds/sharedLandscape.png")
-        val clouds = Texture("images/backgrounds/cloudsAndDrones1.1.png")
-        val mountains = Texture("images/backgrounds/mountains1.1.png")
+        val clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+        val mountains1 = Texture("images/backgrounds/mountains1.1.png")
+        val clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
+        val mountains2 = Texture("images/backgrounds/mountains1.2.png")
 
-        background = Background(landscape, clouds, mountains, Constants.WORLD_HEIGHT)
+
+        background = Background(landscape, clouds1, mountains1, landscape, clouds2, mountains2, Constants.WORLD_HEIGHT)
 
         // 3. Level Laden
         allObstacles = loadObstacleData("music/levels/level_data.json")
@@ -92,6 +96,7 @@ class GameScreen : Screen {
 
         Gdx.app.log("GameScreen", "Assets loaded. Waiting for tap to start...")
     }
+
     override fun render(delta: Float) {
 
         if (isWaitingForStart) {
@@ -144,7 +149,6 @@ class GameScreen : Screen {
         // Font-Größe zurücksetzen
         font.data.setScale(2f)
     }
-
     private fun updateGameLogic(delta: Float) {
         // Start Verzögerung
 
@@ -180,43 +184,7 @@ class GameScreen : Screen {
         camera.position.y = viewport.worldHeight / 2f  // Kamera vertikal zentrieren auf Spielbereich
         camera.update()
         player.setPositionX(currentX)
-        if (songTime - lastDebugLog >= 5f) {
-            lastDebugLog = songTime
 
-            val nextPending = activePlatforms.firstOrNull { !it.hasBeenPlayed && !it.isMissed }
-            val nextInfo = if (nextPending != null) {
-                val expTime = nextPending.startX / Constants.SCROLL_SPEED
-                "ID=${nextPending.id} bei %.2fs (in %.2fs)".format(expTime, expTime - songTime)
-            } else "Keine"
-
-            Gdx.app.log("STATUS", """
-            |
-            |══════════════════════════════════════
-            | SYNC CHECK @ %.2fs
-            |══════════════════════════════════════
-            | Music Position:  %.3fs
-            | SongTime:        %.3fs
-            | PlayerX:         %.2f
-            | Expected X:      %.2f (Zeit * SCROLL_SPEED)
-            | Differenz:       %.3f
-            |──────────────────────────────────────
-            | Nächste Note:    %s
-            | Aktive Platforms: %d
-            | Gespielte Notes: %d / %d
-            |══════════════════════════════════════
-        """.trimMargin().format(
-                songTime,
-                backingMusic.position,
-                songTime,
-                currentX,
-                songTime * Constants.SCROLL_SPEED,
-                currentX - (songTime * Constants.SCROLL_SPEED),
-                nextInfo,
-                activePlatforms.size,
-                activePlatforms.count { it.hasBeenPlayed },
-                allObstacles.size
-            ))
-        }
         // Logik
         spawnObstacles(currentX)
         handleInput()
@@ -230,9 +198,10 @@ class GameScreen : Screen {
         viewport.apply()
         ScreenUtils.clear(Color.BLACK)
 
-        // Background
+        // Background (TEAM CODE LOGIK)
         batch.projectionMatrix = camera.combined
         batch.begin()
+
         batch.enableBlending()
         background.render(batch, camera.position.x, viewport.worldWidth, viewport.worldHeight)
         batch.end()
@@ -240,8 +209,10 @@ class GameScreen : Screen {
         // Lanes & Hindernisse
         shapeRenderer.projectionMatrix = camera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+
         val startDrawX = camera.position.x - (viewport.worldWidth / 2)
         laneSystem.render(shapeRenderer, viewport.worldWidth, startDrawX)
+
         for (platform in activePlatforms) {
             if (platform.startX > startDrawX - 5 && platform.startX < startDrawX + viewport.worldWidth + 5) {
                 platform.render(shapeRenderer)
@@ -281,7 +252,6 @@ class GameScreen : Screen {
         font.draw(batch, debugText, Gdx.graphics.width - 350f, Gdx.graphics.height - 20f)
         batch.end()
     }
-
     private fun updateMelodyVolume(delta: Float) {
         if (isMelodyActive) {
             melodyMusic.volume = 0.8f  // Sofort laut
@@ -290,7 +260,36 @@ class GameScreen : Screen {
         }
     }
 
+    private fun spawnObstacles(currentX: Float) {
+        val spawnUntilTime = songTime + spawnAheadTime
+        val visualOffset = player.width / 2f
 
+        while (nextObstacleIndex < allObstacles.size &&
+            allObstacles[nextObstacleIndex].time <= spawnUntilTime) {
+
+            val data = allObstacles[nextObstacleIndex]
+            val obstacleX = (data.time * Constants.SCROLL_SPEED) - visualOffset
+
+            // Breite basierend auf Dauer berechnen
+            val platformWidth = data.duration * Constants.SCROLL_SPEED
+
+            val platform = NotePlatform(
+                id = data.id,
+                startX = obstacleX,
+                laneIndex = data.lane,
+                width = platformWidth,  // ← Dynamische Breite!
+                midiNote = data.note,
+                velocity = data.velocity,
+                laneSystem = laneSystem
+            )
+
+            activePlatforms.add(platform)
+            nextObstacleIndex++
+        }
+//Clean Up
+        val removeThreshold = currentX - 15f
+        activePlatforms.removeAll { it.startX < removeThreshold }
+    }
 
     private var melodyActiveTimer = 0f
     private val MELODY_GRACE_PERIOD = 0.15f  // 150ms Gnadenfrist
@@ -320,10 +319,8 @@ class GameScreen : Screen {
                 Gdx.app.log("MELODY", "🔇 MISS ID=${platform.id}")
             }
         }
+        }
 
-        // Getroffene Platforms entfernen
-        activePlatforms.removeAll(toRemove)
-    }
     private fun handleInput() {
         if (Gdx.input.justTouched()) {
             val screenX = Gdx.input.x
@@ -356,36 +353,7 @@ class GameScreen : Screen {
         }
         return obstacles
     }
-    private fun spawnObstacles(currentX: Float) {
-        val spawnUntilTime = songTime + spawnAheadTime
-        val visualOffset = player.width / 2f
 
-        while (nextObstacleIndex < allObstacles.size &&
-            allObstacles[nextObstacleIndex].time <= spawnUntilTime) {
-
-            val data = allObstacles[nextObstacleIndex]
-            val obstacleX = (data.time * Constants.SCROLL_SPEED) - visualOffset
-
-            // Breite basierend auf Dauer berechnen
-            val platformWidth = data.duration * Constants.SCROLL_SPEED
-
-            val platform = NotePlatform(
-                id = data.id,
-                startX = obstacleX,
-                laneIndex = data.lane,
-                width = platformWidth,  // ← Dynamische Breite!
-                midiNote = data.note,
-                velocity = data.velocity,
-                laneSystem = laneSystem
-            )
-
-            activePlatforms.add(platform)
-            nextObstacleIndex++
-        }
-//Clean Up
-        val removeThreshold = currentX - 15f
-        activePlatforms.removeAll { it.startX < removeThreshold }
-    }
     override fun resize(width: Int, height: Int) { viewport.update(width, height) }
     override fun pause() { isPlaying = false }
     override fun resume() { isPlaying = true }
