@@ -5,6 +5,7 @@ import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
@@ -21,6 +22,9 @@ class MainMenuScreen(private val game: Main) : Screen {
     private val shapeRenderer = ShapeRenderer()
     private val font = BitmapFont()
 
+    // NEU: Hintergrund-Texture
+    private lateinit var backgroundTexture: Texture
+
     private val camera = OrthographicCamera()
     private val viewport: Viewport
 
@@ -28,7 +32,7 @@ class MainMenuScreen(private val game: Main) : Screen {
     private val MIN_WORLD_WIDTH = 1920f
     private val MIN_WORLD_HEIGHT = 1080f
 
-    // Button Rectangles (werden jetzt in render() positioniert)
+    // Button Rectangles
     private val playButton = Rectangle(0f, 0f, 300f, 300f)
     private val statsButton = Rectangle(0f, 0f, 195f, 195f)
     private val settingsButton = Rectangle(0f, 0f, 195f, 195f)
@@ -39,15 +43,16 @@ class MainMenuScreen(private val game: Main) : Screen {
     private val borderColor = Color(0f, 0.85f, 0.9f, 1f)
 
     init {
-        // ExtendViewport kümmert sich um die Kamera-Dimensionen
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
         font.data.setScale(3f)
+
+        // NEU: Lade Hintergrund-Bild
+        backgroundTexture = Texture(Gdx.files.internal("images/backgrounds/mainmenu_background.png"))
     }
 
     override fun show() {}
 
     override fun resize(width: Int, height: Int) {
-        // WICHTIG: true = Zentriere die Kamera auf der neuen Weltgröße
         viewport.update(width, height, true)
     }
 
@@ -61,19 +66,28 @@ class MainMenuScreen(private val game: Main) : Screen {
         batch.projectionMatrix = camera.combined
         shapeRenderer.projectionMatrix = camera.combined
 
-        // --- DYNAMISCHE POSITIONIERUNG ---
-        // Wir holen uns die Mitte basierend auf der Kamera, die immer zentriert ist
-        val centerX = camera.position.x
-        val centerY = camera.position.y - 75f // Leicht nach unten versetzt
+        // NEU: Hintergrund zeichnen (FILL-Skalierung mit ExtendViewport)
+        batch.begin()
+        val worldWidth = viewport.worldWidth
+        val worldHeight = viewport.worldHeight
+        val x = camera.position.x - worldWidth / 2
+        val y = camera.position.y - worldHeight / 2
 
-        // Buttons updaten (Mitte des Buttons auf centerX setzen)
+        // Zeichne Hintergrund über die gesamte sichtbare Welt
+        batch.draw(backgroundTexture, x, y, worldWidth, worldHeight)
+        batch.end()
+
+        // --- DYNAMISCHE POSITIONIERUNG ---
+        val centerX = camera.position.x
+        val centerY = camera.position.y - 75f
+
+        // Buttons updaten
         playButton.setPosition(centerX - playButton.width / 2, centerY - 150)
         statsButton.setPosition(centerX - 450, centerY - 98)
         settingsButton.setPosition(centerX + 255, centerY - 98)
 
         // --- INPUT ---
         if (Gdx.input.justTouched()) {
-            // Unproject rechnet Screen-Klicks in Welt-Koordinaten um
             val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
             viewport.unproject(touchPos)
 
@@ -82,10 +96,10 @@ class MainMenuScreen(private val game: Main) : Screen {
                     game.setScreen(LevelSelectionScreen(game))
                 }
                 statsButton.contains(touchPos.x, touchPos.y) -> {
-                    // Stats Logik
+                    println("Stats Button gedrückt!")
                 }
                 settingsButton.contains(touchPos.x, touchPos.y) -> {
-                    // Settings Logik
+                    println("Settings Button gedrückt!")
                 }
             }
         }
@@ -96,7 +110,7 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         val borderWidth = 9f
 
-        // Buttons zeichnen (nutzen jetzt die aktualisierten Koordinaten)
+        // Buttons zeichnen
         drawButtonWithBorder(playButton.x, playButton.y, playButton.width, playButton.height, 52f, borderWidth)
         drawPlayIcon(playButton.x + playButton.width / 2, playButton.y + playButton.height / 2, 90f)
 
@@ -115,7 +129,6 @@ class MainMenuScreen(private val game: Main) : Screen {
         // Textbreite berechnen um ihn zu zentrieren
         val layout = com.badlogic.gdx.graphics.g2d.GlyphLayout(font, titleText)
         val titleX = camera.position.x - layout.width / 2
-        // Text relativ zum oberen Rand der Min-Height platzieren
         val titleY = camera.position.y + (MIN_WORLD_HEIGHT / 2) - 150f
 
         // Schatten
@@ -135,8 +148,6 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         batch.end()
     }
-
-    // ... (Deine Draw-Funktionen bleiben exakt gleich, kopiere sie hier drunter) ...
 
     private fun drawButtonWithBorder(x: Float, y: Float, width: Float, height: Float, cornerRadius: Float, borderWidth: Float) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
@@ -232,5 +243,6 @@ class MainMenuScreen(private val game: Main) : Screen {
         batch.dispose()
         shapeRenderer.dispose()
         font.dispose()
+        backgroundTexture.dispose() // NEU: Texture dispose
     }
 }
