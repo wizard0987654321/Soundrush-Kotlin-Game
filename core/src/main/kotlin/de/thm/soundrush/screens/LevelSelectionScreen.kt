@@ -1,21 +1,25 @@
 package de.thm.soundrush.screens
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.InputAdapter
+import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.input.GestureDetector
+import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import com.badlogic.gdx.utils.viewport.Viewport
 import de.thm.soundrush.Main
-import kotlin.math.cos
-import kotlin.math.sin
 
+// Datenklasse für ein Level
 data class Level(
     val id: Int,
     val name: String,
@@ -26,259 +30,223 @@ data class Level(
     val levelDataPath: String,
     val musicBackPath: String,
     val musicLeadPath: String,
+    val cardBackgroundPath: String
 )
 
-class LevelSelectionScreen(private val game: Main) : Screen {
+class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
+
     private val batch = SpriteBatch()
-    private val shapeRenderer = ShapeRenderer()
     private val font = BitmapFont()
 
     private val camera = OrthographicCamera()
-    private val viewport: ExtendViewport // Typ explizit als ExtendViewport
+    private val viewport: ExtendViewport
 
-    // Mindestauflösung
     private val MIN_WORLD_WIDTH = 1920f
     private val MIN_WORLD_HEIGHT = 1080f
 
     private val levels = mutableListOf<Level>()
-    private val backButton = Rectangle(0f, 0f, 220f, 90f)
+    private val levelTextures = mutableMapOf<Int, Texture>()
 
-    // Layout
-    private val cardWidth = 420f
-    private val cardHeight = 270f
-    private val spacingX = 90f
-    private val spacingY = 75f
+    private val backButton = Rectangle(50f, 950f, 220f, 90f) // Position oben links
+
+    // --- KARUSSELL EINSTELLUNGEN ---
+    private val cardWidth = 1000f // Breite Karte
+    private val cardHeight = 560f // Hohe Karte
+    private val cardSpacing = 50f
+    private val itemWidth = cardWidth + cardSpacing
+
+    // Status-Variablen
+    private var currentLevelIndex = 0
+    private var scrollX = 0f
+    private var targetScrollX = 0f
 
     // Farben
     private val cyanColor = Color(0f, 0.9f, 0.95f, 1f)
-    private val darkBgColor = Color(0f, 0f, 0f, 1f)
-    private val borderColor = Color(0f, 0.85f, 0.9f, 1f)
 
     init {
-        // ExtendViewport garantiert, dass wir mind. 1920x1080 sehen, aber evtl. mehr!
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
         font.data.setScale(3f)
 
-        // Dummy-Werte für Bounds, werden in render() korrekt gesetzt
-        levels.add(Level(1, "Neon City", "Easy", 0, true, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
-            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
-            "music/levels/tetris_melody.ogg"))
-        levels.add(Level(2, "Crystal Canyon", "Medium", 0, true, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
-            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
-            "music/levels/tetris_melody.ogg"))
-        levels.add(Level(3, "Cyber Mountains", "Hard", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
-            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
-            "music/levels/tetris_melody.ogg"),)
-        levels.add(Level(4, "Dark Void", "Expert", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
-            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
-            "music/levels/tetris_melody.ogg"))
-    }
+        // 1. Level-Daten initialisieren
+        levels.add(Level(1, "Neon City", "Easy", 0, true, Rectangle(),
+            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
+            "images/backgrounds/test_neon_background.png"))
 
-    override fun show() {}
+        levels.add(Level(2, "Crystal Canyon", "Medium", 0, true, Rectangle(),
+            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
+            "images/backgrounds/test_forest_background.png"))
 
-    override fun resize(width: Int, height: Int) {
-        // true = Kamera wird zentriert
-        viewport.update(width, height, true)
+        levels.add(Level(3, "Cyber Mountains", "Hard", 0, false, Rectangle(),
+            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
+            "images/backgrounds/mountains1.1.png"))
+
+        levels.add(Level(4, "Dark Void", "Expert", 0, false, Rectangle(),
+            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
+            "images/backgrounds/mountains1.2.png"))
+
+        // 2. Bilder laden
+        for (level in levels) {
+            try {
+                levelTextures[level.id] = Texture(Gdx.files.internal(level.cardBackgroundPath))
+            } catch (e: Exception) {
+                Gdx.app.error("LevelSelect", "Bild fehlt: ${level.cardBackgroundPath}")
+                levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/mainmenu_background.png"))
+            }
+        }
+
+        // 3. Input-Handling
+        val multiplexer = InputMultiplexer()
+        multiplexer.addProcessor(GestureDetector(this)) // Für Wischgesten
+        multiplexer.addProcessor(object : InputAdapter() { // Für Klicks
+            override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
+                viewport.unproject(touchPos)
+
+                // Zurück-Button
+                if (backButton.contains(touchPos.x, touchPos.y)) {
+                    game.setScreen(MainMenuScreen(game))
+                    return true
+                }
+
+                // Level auswählen
+                val centerX = camera.position.x
+                val centerY = camera.position.y
+                val currentCardBounds = Rectangle(centerX - cardWidth/2, centerY - cardHeight/2, cardWidth, cardHeight)
+
+                if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
+                    val level = levels[currentLevelIndex]
+                    if (level.unlocked) {
+                        game.setScreen(GameScreen(level.levelDataPath, level.musicBackPath, level.musicLeadPath, level.id))
+                    }
+                    return true
+                }
+                return false
+            }
+        })
+        Gdx.input.inputProcessor = multiplexer
     }
 
     override fun render(delta: Float) {
-        Gdx.gl.glClearColor(0.25f, 0.15f, 0.4f, 1f)
+        Gdx.gl.glClearColor(0.1f, 0.05f, 0.2f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
         viewport.apply()
         camera.update()
         batch.projectionMatrix = camera.combined
-        shapeRenderer.projectionMatrix = camera.combined
 
-        // --- DYNAMISCHE POSITIONIERUNG (Anchoring) ---
+        // --- SCROLL LOGIK ---
+        targetScrollX = currentLevelIndex * itemWidth
+        scrollX = MathUtils.lerp(scrollX, targetScrollX, 10f * delta)
 
-        // 1. Wichtige Referenzpunkte holen
-        val camX = camera.position.x
-        val camY = camera.position.y
+        val centerX = camera.position.x
+        val centerY = camera.position.y
 
-        // Die TATSÄCHLICHE sichtbare Größe der Welt (kann größer sein als 1920x1080!)
-        val worldWidth = viewport.worldWidth
-        val worldHeight = viewport.worldHeight
-
-        // Ränder berechnen
-        val leftEdge = camX - worldWidth / 2
-        val topEdge = camY + worldHeight / 2
-
-        // --- A. Grid Positionierung (ZENTRIERT) ---
-        // Das Grid soll immer in der Mitte des Bildschirms sein
-        val totalGridWidth = cardWidth * 2 + spacingX
-        val totalGridHeight = cardHeight * 2 + spacingY
-
-        val gridStartX = camX - totalGridWidth / 2
-        val gridStartY = camY - totalGridHeight / 2 - 30f
-
-        levels[0].bounds.setPosition(gridStartX, gridStartY + cardHeight + spacingY) // Oben Links
-        levels[1].bounds.setPosition(gridStartX + cardWidth + spacingX, gridStartY + cardHeight + spacingY) // Oben Rechts
-        levels[2].bounds.setPosition(gridStartX, gridStartY) // Unten Links
-        levels[3].bounds.setPosition(gridStartX + cardWidth + spacingX, gridStartY) // Unten Rechts
-
-        // --- B. Back Button Positionierung (LINKS OBEN ANCHOR) ---
-        // Der Button soll immer am linken Rand kleben, egal wie breit das Handy ist
-        backButton.setPosition(leftEdge + 50f, topEdge - 130f)
-
-        // --- C. Titel Positionierung (OBEN MITTE ANCHOR) ---
-        // Titel soll immer am oberen Rand kleben
-        val titleText = "LEVEL AUSWAHL"
-        // Wir setzen die Y-Pos hier für später
-        val titleY = topEdge - 45f
-
-
-        // --- INPUT ---
-        if (Gdx.input.justTouched()) {
-            val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
-            viewport.unproject(touchPos)
-
-            if (backButton.contains(touchPos.x, touchPos.y)) {
-                game.setScreen(MainMenuScreen(game))
-                return
-            }
-
-            for (level in levels) {
-                if (level.bounds.contains(touchPos.x, touchPos.y) && level.unlocked) {
-                    // Starte das Spiel mit den Parametern für dieses Level
-                    // Hier kannst du später per "when(level.id)" verschiedene Songs laden
-                    game.setScreen(GameScreen(
-                        level.levelDataPath,
-                        level.musicBackPath,
-                        level.musicLeadPath,
-                        level.id
-                    ))
-                    return
-                }
-            }
-        }
-
-        // --- RENDERING ---
-        Gdx.gl.glEnable(GL20.GL_BLEND)
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-
-        val borderWidth = 9f
-
-        // Cards zeichnen
-        for (level in levels) {
-            drawButtonWithBorder(level.bounds.x, level.bounds.y,
-                level.bounds.width, level.bounds.height, 38f, borderWidth)
-
-            if (!level.unlocked) {
-                shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-                shapeRenderer.color = Color(0f, 0f, 0f, 0.7f)
-                drawRoundedRectFilled(level.bounds.x, level.bounds.y,
-                    level.bounds.width, level.bounds.height, 38f)
-                shapeRenderer.end()
-            }
-        }
-
-        // Back Button
-        drawButtonWithBorder(backButton.x, backButton.y,
-            backButton.width, backButton.height, 22f, borderWidth)
-
-        // Text
         batch.begin()
 
-        // Titel
-        font.data.setScale(6f)
-        font.color = Color.BLACK
-        val titleLayout = font.draw(batch, titleText, 0f, 0f)
-        // Titel X ist immer mittig zur Kamera
-        val titleX = camX - titleLayout.width / 2
+        // --- KARTEN ZEICHNEN ---
+        for (i in levels.indices) {
+            val level = levels[i]
+            val texture = levelTextures[level.id]!!
 
-        // Schatten
-        for (offsetX in -5..5 step 5) { // Kleiner Loop-Fix
-            if(offsetX == 0) continue
-            font.draw(batch, titleText, titleX + offsetX, titleY - 5f)
-        }
+            // Position berechnen
+            val x = centerX - (cardWidth / 2) + (i * itemWidth) - scrollX
+            val y = centerY - (cardHeight / 2)
 
-        font.color = cyanColor
-        font.draw(batch, titleText, titleX, titleY)
+            // Bounds updaten
+            level.bounds.set(x, y, cardWidth, cardHeight)
 
-        // Back Button Text
-        font.data.setScale(2.2f)
-        font.color = cyanColor
-        font.draw(batch, "< BACK", backButton.x + 22f, backButton.y + 60f)
-
-        // Level Infos (Relativ zu den Karten, das passt also automatisch)
-        for (level in levels) {
-            val centerX = level.bounds.x + level.bounds.width / 2
-            val topY = level.bounds.y + level.bounds.height
-
+            // Bild zeichnen
             if (level.unlocked) {
-                // Number
-                font.data.setScale(7.5f)
-                font.color = cyanColor
-                val levelNum = level.id.toString()
-                val numLayout = font.draw(batch, levelNum, 0f, 0f)
-                font.draw(batch, levelNum, centerX - numLayout.width / 2, topY - 38f)
-
-                // Name
-                font.data.setScale(2.7f)
-                val nameLayout = font.draw(batch, level.name, 0f, 0f)
-                font.draw(batch, level.name, centerX - nameLayout.width / 2, topY - 128f)
-
-                // Difficulty
-                font.data.setScale(1.8f)
-                font.color = when (level.difficulty) {
-                    "Easy" -> Color.GREEN
-                    "Medium" -> Color.YELLOW
-                    "Hard" -> Color.ORANGE
-                    else -> Color.RED
-                }
-                val diffLayout = font.draw(batch, level.difficulty, 0f, 0f)
-                font.draw(batch, level.difficulty, centerX - diffLayout.width / 2, topY - 180f)
+                batch.setColor(1f, 1f, 1f, 1f)
             } else {
-                font.color = Color.GRAY
-                font.data.setScale(3.8f)
-                val lockText = "LOCKED"
-                val lockLayout = font.draw(batch, lockText, 0f, 0f)
-                font.draw(batch, lockText, centerX - lockLayout.width / 2, level.bounds.y + level.bounds.height / 2 + 15f)
+                batch.setColor(0.3f, 0.3f, 0.3f, 1f)
             }
+            batch.draw(texture, x, y, cardWidth, cardHeight)
+
+            // Text Infos
+            batch.setColor(1f, 1f, 1f, 1f)
+            val textY = y + 40f
+
+            // Schwierigkeit
+            font.data.setScale(2f)
+            font.color = getDifficultyColor(level.difficulty)
+            font.draw(batch, level.difficulty, x + cardWidth - 20f, y + cardHeight - 20f, 0f, Align.right, false)
+
+            // Name
+            font.data.setScale(3.5f)
+            font.color = Color.WHITE
+            font.draw(batch, level.name, x + 30f, textY + 60f)
+
+            // Sterne
+            font.data.setScale(2f)
+            font.color = Color.YELLOW
+            font.draw(batch, "Stars: ${level.stars}/3", x + 30f, textY)
         }
+
+        // --- UI OVERLAY ---
+        font.data.setScale(4f)
+        font.color = cyanColor
+        val titleY = centerY + cardHeight/2 + 100f
+        font.draw(batch, "LEVEL AUSWAHL", centerX, titleY, 0f, Align.center, false)
+
+        font.data.setScale(3f)
+        font.color = Color.WHITE
+        font.draw(batch, "${currentLevelIndex + 1} / ${levels.size}", centerX, centerY - cardHeight/2 - 60f, 0f, Align.center, false)
+
+        font.data.setScale(2.5f)
+        font.color = cyanColor
+        font.draw(batch, "< BACK", backButton.x, backButton.y + backButton.height/2 + 10f)
+
         batch.end()
     }
 
-    // ... (Deine Draw-Funktionen bleiben gleich, kopiere sie hier hin) ...
-    private fun drawButtonWithBorder(x: Float, y: Float, width: Float, height: Float, cornerRadius: Float, borderWidth: Float) {
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        shapeRenderer.color = borderColor
-        drawRoundedRectFilled(x - borderWidth, y - borderWidth,
-            width + borderWidth * 2, height + borderWidth * 2, cornerRadius + borderWidth)
-        shapeRenderer.color = darkBgColor
-        drawRoundedRectFilled(x, y, width, height, cornerRadius)
-        shapeRenderer.end()
+    // --- GESTEN IMPLEMENTIERUNG ---
+
+    override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
+        if (velocityX < -1000) {
+            if (currentLevelIndex < levels.size - 1) currentLevelIndex++
+        } else if (velocityX > 1000) {
+            if (currentLevelIndex > 0) currentLevelIndex--
+        }
+        return true
     }
 
-    private fun drawRoundedRectFilled(x: Float, y: Float, width: Float, height: Float, radius: Float) {
-        val segments = 32
-        shapeRenderer.rect(x + radius, y, width - 2 * radius, height)
-        shapeRenderer.rect(x, y + radius, width, height - 2 * radius)
-        drawCircleSegment(x + radius, y + height - radius, radius, 90f, 180f, segments)
-        drawCircleSegment(x + width - radius, y + height - radius, radius, 0f, 90f, segments)
-        drawCircleSegment(x + width - radius, y + radius, radius, 270f, 360f, segments)
-        drawCircleSegment(x + radius, y + radius, radius, 180f, 270f, segments)
-    }
+    // Leere Implementierungen (Pflicht)
+    override fun touchDown(x: Float, y: Float, pointer: Int, button: Int): Boolean = false
+    override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean = false
+    override fun longPress(x: Float, y: Float): Boolean = false
+    override fun pan(x: Float, y: Float, deltaX: Float, deltaY: Float): Boolean = false
+    override fun panStop(x: Float, y: Float, pointer: Int, button: Int): Boolean = false
+    override fun zoom(initialDistance: Float, distance: Float): Boolean = false
+    override fun pinch(initialPointer1: Vector2?, initialPointer2: Vector2?, pointer1: Vector2?, pointer2: Vector2?): Boolean = false
+    override fun pinchStop() {}
 
-    private fun drawCircleSegment(centerX: Float, centerY: Float, radius: Float, startAngle: Float, endAngle: Float, segments: Int) {
-        for (i in 0 until segments) {
-            val angle1 = Math.toRadians((startAngle + (endAngle - startAngle) * i / segments).toDouble()).toFloat()
-            val angle2 = Math.toRadians((startAngle + (endAngle - startAngle) * (i + 1) / segments).toDouble()).toFloat()
-            shapeRenderer.triangle(
-                centerX, centerY,
-                centerX + cos(angle1) * radius, centerY + sin(angle1) * radius,
-                centerX + cos(angle2) * radius, centerY + sin(angle2) * radius
-            )
+    // --- STANDARDS ---
+
+    private fun getDifficultyColor(diff: String): Color {
+        return when (diff) {
+            "Easy" -> Color.GREEN
+            "Medium" -> Color.YELLOW
+            "Hard" -> Color.ORANGE
+            "Expert" -> Color.RED
+            else -> Color.WHITE
         }
     }
 
+    override fun resize(width: Int, height: Int) {
+        viewport.update(width, height, true)
+    }
+
+    override fun show() {}
     override fun pause() {}
     override fun resume() {}
     override fun hide() {}
+
     override fun dispose() {
         batch.dispose()
-        shapeRenderer.dispose()
         font.dispose()
+        for (tex in levelTextures.values) {
+            tex.dispose()
+        }
     }
 }
