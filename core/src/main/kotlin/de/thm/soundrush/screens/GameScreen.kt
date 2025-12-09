@@ -15,7 +15,7 @@ import de.thm.soundrush.systems.LevelManager
 import de.thm.soundrush.systems.LaneSystem
 import de.thm.soundrush.utils.Constants
 
-class GameScreen(val levelPath: String, val audioBackPath: String, val audioLeadPath: String) : Screen {
+class GameScreen(val levelPath: String, val audioBackPath: String, val audioLeadPath: String, val levelId: Int) : Screen {
 
     // --- Grafik & Kamera ---
     private val camera = OrthographicCamera()
@@ -41,11 +41,28 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
     override fun show() {
         // 1. Objekte initialisieren
         player = Player(Texture("sprites/testimage.png"), laneSystem)
-        val landscape = Texture("images/backgrounds/sharedLandscape.png")
-        val clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
-        val mountains1 = Texture("images/backgrounds/mountains1.1.png")
-        val clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
-        val mountains2 = Texture("images/backgrounds/mountains1.2.png")
+
+        val landscape: Texture
+        val clouds1: Texture
+        val mountains1: Texture
+        val clouds2: Texture
+        val mountains2: Texture
+
+        if (levelId == 1) {
+            // LEVEL 2: Example paths for Crystal Canyon
+            landscape = Texture("images/backgrounds/sharedLandscape.png")
+            clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+            mountains1 = Texture("images/backgrounds/mountains1.1.png")
+            clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
+            mountains2 = Texture("images/backgrounds/mountains1.2.png")
+        } else {
+            // level2, default backgrounds
+            landscape = Texture("images/backgrounds/test_forest_background.png")
+            clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
+            mountains1 = Texture("images/backgrounds/mountains1.1.png")
+            clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
+            mountains2 = Texture("images/backgrounds/mountains1.2.png")
+        }
 
 
         background = Background(landscape, clouds1, mountains1, landscape, clouds2, mountains2, Constants.WORLD_HEIGHT)

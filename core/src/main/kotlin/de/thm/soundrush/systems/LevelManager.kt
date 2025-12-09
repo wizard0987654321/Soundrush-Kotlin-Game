@@ -7,6 +7,8 @@ import de.thm.soundrush.entities.ObstacleData
 import de.thm.soundrush.systems.LaneSystem
 import de.thm.soundrush.utils.Constants
 
+
+
 class LevelManager(private val laneSystem: LaneSystem) {
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0

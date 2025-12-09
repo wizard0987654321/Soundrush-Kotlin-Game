@@ -22,7 +22,10 @@ data class Level(
     val difficulty: String,
     val stars: Int,
     val unlocked: Boolean,
-    val bounds: Rectangle
+    val bounds: Rectangle,
+    val levelDataPath: String,
+    val musicBackPath: String,
+    val musicLeadPath: String,
 )
 
 class LevelSelectionScreen(private val game: Main) : Screen {
@@ -57,10 +60,18 @@ class LevelSelectionScreen(private val game: Main) : Screen {
         font.data.setScale(3f)
 
         // Dummy-Werte für Bounds, werden in render() korrekt gesetzt
-        levels.add(Level(1, "Neon City", "Easy", 0, true, Rectangle(0f, 0f, cardWidth, cardHeight)))
-        levels.add(Level(2, "Crystal Canyon", "Medium", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight)))
-        levels.add(Level(3, "Cyber Mountains", "Hard", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight)))
-        levels.add(Level(4, "Dark Void", "Expert", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight)))
+        levels.add(Level(1, "Neon City", "Easy", 0, true, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
+            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
+            "music/levels/tetris_melody.ogg"))
+        levels.add(Level(2, "Crystal Canyon", "Medium", 0, true, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
+            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
+            "music/levels/tetris_melody.ogg"))
+        levels.add(Level(3, "Cyber Mountains", "Hard", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
+            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
+            "music/levels/tetris_melody.ogg"),)
+        levels.add(Level(4, "Dark Void", "Expert", 0, false, Rectangle(0f, 0f, cardWidth, cardHeight), "music/levels/level_data.json",           // Path for Level 1 JSON
+            "music/levels/tetris_background.ogg",     // Path for Level 1 Back
+            "music/levels/tetris_melody.ogg"))
     }
 
     override fun show() {}
@@ -132,10 +143,12 @@ class LevelSelectionScreen(private val game: Main) : Screen {
                     // Starte das Spiel mit den Parametern für dieses Level
                     // Hier kannst du später per "when(level.id)" verschiedene Songs laden
                     game.setScreen(GameScreen(
-                        "music/levels/level_data.json", // Pfad anpassen wenn du mehr Level hast
-                        "music/levels/tetris_background.ogg",
-                        "music/levels/tetris_melody.ogg"
+                        level.levelDataPath,
+                        level.musicBackPath,
+                        level.musicLeadPath,
+                        level.id
                     ))
+                    return
                 }
             }
         }
