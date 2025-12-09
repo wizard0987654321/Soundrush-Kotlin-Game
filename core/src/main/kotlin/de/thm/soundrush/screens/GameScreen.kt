@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.input.GestureDetector
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.entities.*
@@ -14,6 +16,7 @@ import de.thm.soundrush.systems.AudioManager
 import de.thm.soundrush.systems.LevelManager
 import de.thm.soundrush.systems.LaneSystem
 import de.thm.soundrush.utils.Constants
+import kotlin.math.abs
 
 class GameScreen(val levelPath: String, val audioBackPath: String, val audioLeadPath: String, val levelId: Int) : Screen {
 
@@ -25,8 +28,6 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
 
     // --- Systems & Managers ---
     private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT, 5)
-
-    // Die neuen Manager instanziieren
     private val audioManager = AudioManager()
     private val levelManager = LevelManager(laneSystem)
 
@@ -39,7 +40,47 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
     private var startTimer = 0f
 
     override fun show() {
-        // 1. Objekte initialisieren
+        // 1. INPUT SETUP (Best Practice: Event Driven)
+        // Wir nutzen einen GestureDetector für Wischen und Tippen
+        val inputProcessor = object : com.badlogic.gdx.InputAdapter() {
+
+            // Reagiert auf Wischgesten (Swipes)
+            override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                val screenWidth = Gdx.graphics.width
+
+                // Bildschirm in der Mitte vertikal teilen
+                if (screenX < screenWidth / 2) {
+                    // Linke Seite getippt -> Nach UNTEN (oder Links)
+                    player.moveDown()
+                } else {
+                    // Rechte Seite getippt -> Nach OBEN (oder Rechts)
+                    player.moveUp()
+                }
+                return true
+            }
+
+            // Reagiert auf normales Tippen (Tap)
+            override fun keyDown(keycode: Int): Boolean {
+                when (keycode) {
+                    com.badlogic.gdx.Input.Keys.UP, com.badlogic.gdx.Input.Keys.W -> {
+                        player.moveUp()
+                        return true
+                    }
+                    com.badlogic.gdx.Input.Keys.DOWN, com.badlogic.gdx.Input.Keys.S -> {
+                        player.moveDown()
+                        return true
+                    }
+                }
+                return false
+            }
+        }
+
+        // Setzen des Processors. Überschreibt den alten vom MenuScreen.
+        Gdx.input.inputProcessor = inputProcessor
+
+
+
+        // 2. Objekte initialisieren
         player = Player(Texture("sprites/testimage.png"), laneSystem)
 
         val landscape: Texture
@@ -48,15 +89,15 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
         val clouds2: Texture
         val mountains2: Texture
 
+        // Hintergrund Auswahl Logik
         if (levelId == 1) {
-            // LEVEL 2: Example paths for Crystal Canyon
             landscape = Texture("images/backgrounds/sharedLandscape.png")
             clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
             mountains1 = Texture("images/backgrounds/mountains1.1.png")
             clouds2 = Texture("images/backgrounds/cloudsAndDrones1.2.png")
             mountains2 = Texture("images/backgrounds/mountains1.2.png")
         } else {
-            // level2, default backgrounds
+            // Default Fallbacks
             landscape = Texture("images/backgrounds/test_forest_background.png")
             clouds1 = Texture("images/backgrounds/cloudsAndDrones1.1.png")
             mountains1 = Texture("images/backgrounds/mountains1.1.png")
@@ -64,31 +105,22 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
             mountains2 = Texture("images/backgrounds/mountains1.2.png")
         }
 
-
         background = Background(landscape, clouds1, mountains1, landscape, clouds2, mountains2, Constants.WORLD_HEIGHT)
 
-        // Background Texturen (Beispielhaft, passe die Pfade an dein Projekt an)
-
-        // 2. Manager laden
-        // Der LevelManager lädt das JSON und bereitet die Listen vor
+        // 3. Manager laden
         levelManager.loadLevel(levelPath)
-
-        // Der AudioManager lädt die Musik
         audioManager.load(audioBackPath, audioLeadPath)
 
-        Gdx.app.log("GameScreen", "Ready. Waiting for Start...")
+        Gdx.app.log("GameScreen", "Ready. InputProcessor set.")
     }
 
     override fun render(delta: Float) {
-        // 1. Logik Update
         updateLogic(delta)
-
-        // 2. Zeichnen
         draw()
     }
 
     private fun updateLogic(delta: Float) {
-        // Start Verzögerung (1 Sekunde Warmup)
+        // Start Verzögerung
         if (!isPlaying) {
             startTimer += delta
             if (startTimer > 1.0f) {
@@ -99,91 +131,59 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
         }
 
         // --- Core Loop ---
-
-        // Zeit vom Audio Manager holen (für Sync)
         val songTime = audioManager.position
         val currentX = songTime * Constants.SCROLL_SPEED
 
         // Kamera & Player bewegen
         camera.position.x = currentX + (viewport.worldWidth * 0.3f)
-        // WICHTIG: Kamera vertikal zentrieren, damit y=0 unten ist (wegen ExtendViewport)
         camera.position.y = viewport.worldHeight / 2f
         camera.update()
 
         player.setPositionX(currentX)
 
         // Manager Updates
-        // Spawnt neue Noten in levelManager.activePlatforms
         levelManager.updateSpawning(songTime, 4.0f)
-        // Löscht alte Noten
         levelManager.cleanUp(currentX)
 
-        // Input & Player
-        handleInput()
+        // HIER WAR FRÜHER handleInput() - jetzt macht das der InputProcessor automatisch!
+
         player.update(delta)
 
         // Kollisionen prüfen
         checkCollisions(player.x)
 
-        // Audio Update (Fading, Sync Korrektur)
+        // Audio Update
         audioManager.update(delta)
     }
 
     private fun checkCollisions(playerX: Float) {
-        // Spieler Rechteck (X-Achse)
         val playerStart = playerX
         val playerEnd = playerX + player.width
         val playerLane = player.getCurrentLaneIndex()
 
-        // Wir prüfen, ob wir in diesem Frame "aktiv" Musik machen (für Hold-Notes oder Treffer)
         var isMusicActiveThisFrame = false
 
-        // ZUGRIFF AUF DEN MANAGER: Wir iterieren über die Liste im LevelManager!
         for (platform in levelManager.activePlatforms) {
-
             if (platform.isMissed) continue
 
             val noteStart = platform.startX
             val noteEnd = platform.startX + platform.width
-
-            // AABB Kollision (Rechteck-Überlappung auf X-Achse)
             val overlapsX = playerStart < noteEnd && playerEnd > noteStart
 
             if (overlapsX) {
-                // Zeitlich getroffen! Lane prüfen:
                 if (playerLane == platform.laneIndex) {
-                    // TREFFER!
                     platform.hasBeenPlayed = true
-                    isMusicActiveThisFrame = true // Musik soll laufen!
-
-
+                    isMusicActiveThisFrame = true
                 }
             }
-            // MISS CHECK: Note ist komplett vorbei
             else if (noteEnd < playerStart) {
                 if (!platform.hasBeenPlayed) {
                     platform.isMissed = true
-                    // Wenn wir eine Note verpasst haben, schalten wir den Sound hart aus (Strafe)
                     isMusicActiveThisFrame = false
                 }
             }
         }
-
-
         audioManager.isMelodyActive = isMusicActiveThisFrame
-    }
-
-    private fun handleInput() {
-        if (Gdx.input.justTouched()) {
-            val screenX = Gdx.input.x
-            val screenWidth = Gdx.graphics.width
-
-            if (screenX > screenWidth / 2) {
-                player.moveUp()
-            } else {
-                player.moveDown()
-            }
-        }
     }
 
     private fun draw() {
@@ -200,13 +200,10 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
 
         // 2. Lanes & Obstacles
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-
         val startDrawX = camera.position.x - (viewport.worldWidth / 2)
         laneSystem.render(shapeRenderer, viewport.worldWidth, startDrawX)
 
-        // WICHTIG: Zugriff auf die Liste im Manager zum Zeichnen
         for (platform in levelManager.activePlatforms) {
-            // Culling (Performance): Nur zeichnen was im Bild ist
             if (platform.startX > startDrawX - 5 && platform.startX < startDrawX + viewport.worldWidth + 5) {
                 platform.render(shapeRenderer)
             }
@@ -220,19 +217,23 @@ class GameScreen(val levelPath: String, val audioBackPath: String, val audioLead
     }
 
     override fun resize(width: Int, height: Int) {
-        // true = Zentrieren (Wichtig für y=0 Korrektur)
         viewport.update(width, height, true)
     }
 
     override fun pause() {}
     override fun resume() {}
-    override fun hide() {}
+
+    override fun hide() {
+        // WICHTIG: Input aufräumen, wenn wir den Screen verlassen!
+        Gdx.input.inputProcessor = null
+        audioManager.stop() // Sicherstellen, dass Musik stoppt, wenn man rausgeht
+    }
 
     override fun dispose() {
         batch.dispose()
         shapeRenderer.dispose()
         audioManager.dispose()
-        background.dispose() // Wirft Fehler wenn texturen geteilt werden, ggf. im AssetManager managen
+        background.dispose()
         player.texture.dispose()
     }
 }

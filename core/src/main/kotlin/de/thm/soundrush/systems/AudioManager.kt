@@ -86,7 +86,20 @@ class AudioManager {
             melodyMusic.volume = newVolume
         }
     }
+    fun stop() {
+        // Prüfen, ob initialisiert, um Crashes zu vermeiden
+        if (::backingMusic.isInitialized && backingMusic.isPlaying) {
+            backingMusic.stop()
+        }
+        if (::melodyMusic.isInitialized && melodyMusic.isPlaying) {
+            melodyMusic.stop()
+        }
 
+        // WICHTIG: Status zurücksetzen
+        isPlaying = false
+        isMelodyActive = false
+        timeSinceStart = 0f
+    }
     fun dispose() {
         if (::backingMusic.isInitialized) backingMusic.dispose()
         if (::melodyMusic.isInitialized) melodyMusic.dispose()

@@ -50,8 +50,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val backButton = Rectangle(50f, 950f, 220f, 90f) // Position oben links
 
     // --- KARUSSELL EINSTELLUNGEN ---
-    private val cardWidth = 1000f // Breite Karte
-    private val cardHeight = 560f // Hohe Karte
+    private val cardWidth = 1000f
+    private val cardHeight = 560f
     private val cardSpacing = 50f
     private val itemWidth = cardWidth + cardSpacing
 
@@ -93,22 +93,28 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/mainmenu_background.png"))
             }
         }
+    }
 
-        // 3. Input-Handling
+    // --- INPUT SETUP JETZT IN SHOW() ---
+    override fun show() {
         val multiplexer = InputMultiplexer()
-        multiplexer.addProcessor(GestureDetector(this)) // Für Wischgesten
-        multiplexer.addProcessor(object : InputAdapter() { // Für Klicks
+
+        // 1. Swipe Gesten (für das Karussell)
+        multiplexer.addProcessor(GestureDetector(this))
+
+        // 2. Klicks (für Buttons und Auswahl)
+        multiplexer.addProcessor(object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchPos)
 
                 // Zurück-Button
                 if (backButton.contains(touchPos.x, touchPos.y)) {
-                    game.setScreen(MainMenuScreen(game))
+                    game.setScreen(MainMenuScreen(game)) // Gehe zurück (MainMenuScreen muss existieren)
                     return true
                 }
 
-                // Level auswählen
+                // Level auswählen (Mitte)
                 val centerX = camera.position.x
                 val centerY = camera.position.y
                 val currentCardBounds = Rectangle(centerX - cardWidth/2, centerY - cardHeight/2, cardWidth, cardHeight)
@@ -116,6 +122,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                     val level = levels[currentLevelIndex]
                     if (level.unlocked) {
+                        // Spiel starten
                         game.setScreen(GameScreen(level.levelDataPath, level.musicBackPath, level.musicLeadPath, level.id))
                     }
                     return true
@@ -124,6 +131,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             }
         })
         Gdx.input.inputProcessor = multiplexer
+    }
+
+    // --- INPUT CLEANUP IN HIDE() ---
+    override fun hide() {
+        Gdx.input.inputProcessor = null
     }
 
     override fun render(delta: Float) {
@@ -148,14 +160,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             val level = levels[i]
             val texture = levelTextures[level.id]!!
 
-            // Position berechnen
             val x = centerX - (cardWidth / 2) + (i * itemWidth) - scrollX
             val y = centerY - (cardHeight / 2)
 
-            // Bounds updaten
             level.bounds.set(x, y, cardWidth, cardHeight)
 
-            // Bild zeichnen
             if (level.unlocked) {
                 batch.setColor(1f, 1f, 1f, 1f)
             } else {
@@ -163,21 +172,17 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             }
             batch.draw(texture, x, y, cardWidth, cardHeight)
 
-            // Text Infos
             batch.setColor(1f, 1f, 1f, 1f)
             val textY = y + 40f
 
-            // Schwierigkeit
             font.data.setScale(2f)
             font.color = getDifficultyColor(level.difficulty)
             font.draw(batch, level.difficulty, x + cardWidth - 20f, y + cardHeight - 20f, 0f, Align.right, false)
 
-            // Name
             font.data.setScale(3.5f)
             font.color = Color.WHITE
             font.draw(batch, level.name, x + 30f, textY + 60f)
 
-            // Sterne
             font.data.setScale(2f)
             font.color = Color.YELLOW
             font.draw(batch, "Stars: ${level.stars}/3", x + 30f, textY)
@@ -201,7 +206,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     }
 
     // --- GESTEN IMPLEMENTIERUNG ---
-
     override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
         if (velocityX < -1000) {
             if (currentLevelIndex < levels.size - 1) currentLevelIndex++
@@ -211,7 +215,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         return true
     }
 
-    // Leere Implementierungen (Pflicht)
+    // Leere Implementierungen
     override fun touchDown(x: Float, y: Float, pointer: Int, button: Int): Boolean = false
     override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean = false
     override fun longPress(x: Float, y: Float): Boolean = false
@@ -220,8 +224,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun zoom(initialDistance: Float, distance: Float): Boolean = false
     override fun pinch(initialPointer1: Vector2?, initialPointer2: Vector2?, pointer1: Vector2?, pointer2: Vector2?): Boolean = false
     override fun pinchStop() {}
-
-    // --- STANDARDS ---
 
     private fun getDifficultyColor(diff: String): Color {
         return when (diff) {
@@ -237,10 +239,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         viewport.update(width, height, true)
     }
 
-    override fun show() {}
     override fun pause() {}
     override fun resume() {}
-    override fun hide() {}
 
     override fun dispose() {
         batch.dispose()
