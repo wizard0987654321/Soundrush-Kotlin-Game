@@ -17,7 +17,7 @@ class Player(
 
     // Logik
     private var currentLane = laneSystem.numberOfLanes / 2
-    private val maxLane = laneSystem.numberOfLanes
+    private val maxLane = laneSystem.numberOfLanes -1
 
     // Y-Position
     var y: Float = 0f // Alle anderen dürfen lesen
