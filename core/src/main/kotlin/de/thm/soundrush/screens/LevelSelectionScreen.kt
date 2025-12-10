@@ -122,8 +122,15 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                     val level = levels[currentLevelIndex]
                     if (level.unlocked) {
-                        // Spiel starten
-                        game.setScreen(GameScreen(level.levelDataPath, level.musicBackPath, level.musicLeadPath, level.id))
+                        // Spiel starten -> HIER WAR DER FEHLER
+                        // Wir müssen 'game' jetzt als ersten Parameter übergeben!
+                        game.setScreen(GameScreen(
+                            game, // <--- DAS WURDE HINZUGEFÜGT
+                            level.levelDataPath,
+                            level.musicBackPath,
+                            level.musicLeadPath,
+                            level.id
+                        ))
                     }
                     return true
                 }

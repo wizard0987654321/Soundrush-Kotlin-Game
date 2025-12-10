@@ -5,104 +5,165 @@ import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import de.thm.soundrush.Main
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.systems.*
 import de.thm.soundrush.utils.Constants
-import de.thm.soundrush.utils.Constants.AUDIO_LATENCY_OFFSET // Import prüfen
 import kotlin.math.max
 
-class GameScreen(val levelPath: String, val audioBackPath: String, val audioLeadPath: String, val levelId: Int) : Screen {
+class GameScreen(
+    private val game: Main, // Wichtig für den Screen-Wechsel
+    val levelPath: String,
+    val audioBackPath: String,
+    val audioLeadPath: String,
+    val levelId: Int
+) : Screen {
 
+    // --- TOOLS ---
     private val batch = SpriteBatch()
     private val shapeRenderer = ShapeRenderer()
 
+    // --- LOGIC SYSTEMS (Stateless / Data) ---
     private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT, 5)
     private val audioManager = AudioManager()
     private val levelManager = LevelManager(laneSystem)
 
+    // --- ENTITIES (Lateinit, werden in show() erstellt) ---
     private lateinit var player: Player
     private lateinit var background: Background
 
-    // Systeme
+    // --- GAME SYSTEMS (Lateinit) ---
     private lateinit var inputSystem: InputSystem
     private lateinit var collisionSystem: CollisionSystem
     private lateinit var gameRenderer: GameRenderer
 
+    // --- GAME STATE ---
     private var isPlaying = false
     private var startTimer = 0f
 
+    // Song Ende Logik
+    private var isGameFinished = false
+    private var endTimer = 0f
+
+    // Zeit-Synchronisation für den Renderer
+    private var renderTime: Float = 0f
+
     override fun show() {
-        // 1. Entities
+        // 1. Entities initialisieren
         player = Player(Texture("sprites/testimage.png"), laneSystem)
         val bgTex = Texture("images/backgrounds/test_forest_background.png")
+
+        // Hintergrund initialisieren (hier vereinfacht mit der gleichen Textur, passe es an deine Assets an)
         background = Background(bgTex, bgTex, bgTex, bgTex, bgTex, bgTex, Constants.WORLD_HEIGHT)
 
         // 2. Manager laden
         levelManager.loadLevel(levelPath)
         audioManager.load(audioBackPath, audioLeadPath)
 
-        // --- HIER IST DER FIX: KORREKTE REIHENFOLGE ---
+        // 3. SYSTEM INITIALISIERUNG (Reihenfolge ist kritisch!)
 
-        // SCHRITT A: Renderer erstellen (OHNE InputSystem).
-        // Das erstellt uiViewport und uiCamera.
+        // A: GameRenderer erstellen (OHNE InputSystem zuerst)
         gameRenderer = GameRenderer(batch, shapeRenderer, player, background, laneSystem, levelManager, audioManager)
 
-        // SCHRITT B: InputSystem erstellen.
-        // Jetzt können wir auf gameRenderer.uiViewport zugreifen!
+        // B: InputSystem erstellen (braucht den UI-Viewport vom Renderer)
         inputSystem = InputSystem(player, gameRenderer.uiViewport)
 
-        // SCHRITT C: InputSystem in den Renderer zurückfüttern.
+        // C: InputSystem in den Renderer injizieren (löst das Henne-Ei-Problem)
         gameRenderer.inputSystem = inputSystem
 
-        // SCHRITT D: CollisionSystem erstellen
+        // D: CollisionSystem erstellen
         collisionSystem = CollisionSystem(levelManager, player, audioManager)
 
-        // SCHRITT E: Input aktivieren
+        // E: Input Processor setzen
         Gdx.input.inputProcessor = inputSystem
 
-        Gdx.app.log("GameScreen", "All systems initialized correctly.")
+        Gdx.app.log("GameScreen", "All systems initialized & linked.")
     }
 
     override fun render(delta: Float) {
+        // 1. Logik berechnen
+        updateLogic(delta)
+
+
+        // Wenn updateLogic() entschieden hat, dass wir fertig sind und dispose() gerufen hat,
+        // dürfen wir auf keinen Fall mehr versuchen zu zeichnen!
+        if (isGameFinished && endTimer > 2.0f) {
+            return
+        }
+        // --------------------
+
+        // 2. Zeichnen (nur wenn das Spiel noch läuft)
+        if (::gameRenderer.isInitialized) {
+            gameRenderer.render(renderTime)
+        }
+
+        // 3. Input Reset
+        if (::inputSystem.isInitialized) {
+            inputSystem.updateAndReset()
+        }
+    }
+
+    private fun updateLogic(delta: Float) {
+        // --- A. START VERZÖGERUNG ---
         if (!isPlaying) {
             startTimer += delta
-            if (startTimer > 1.0f) { audioManager.play(); isPlaying = true }
+            if (startTimer > 1.0f) {
+                audioManager.play()
+                isPlaying = true
+            }
             return
         }
 
+        // --- B. SONG ENDE CHECK ---
+        // Wenn Audio fertig ist oder wir schon im End-Status sind
+        if (audioManager.isSongFinished() || isGameFinished) {
+            isGameFinished = true
+            endTimer += delta
+
+            // Nach 2 Sekunden Wartezeit -> Zurück ins Hauptmenü
+            if (endTimer > 2.0f) {
+                dispose() // Ressourcen freigeben
+                game.setScreen(MainMenuScreen(game)) // Wechseln
+                return
+            }
+        }
+
+        // --- C. ZEIT & POSITION BERECHNEN ---
         val rawTime = audioManager.position
         val syncedTime = max(0f, rawTime - Constants.AUDIO_LATENCY_OFFSET)
+
+        // Speichern für draw()
+        renderTime = syncedTime
+
         val currentX = syncedTime * Constants.SCROLL_SPEED
 
-        // Updates
+        // --- D. SYSTEM UPDATES ---
+
+        // Kamera synchronisieren
         gameRenderer.camera.position.x = currentX + (gameRenderer.viewport.worldWidth * 0.3f)
         gameRenderer.camera.position.y = gameRenderer.viewport.worldHeight / 2f
         gameRenderer.camera.update()
-        gameRenderer.uiCamera.update()
+        gameRenderer.uiCamera.update() // Wichtig für UI Klicks
 
+        // Spieler bewegen
         player.setPositionX(currentX)
         player.update(delta)
 
+        // Level Manager (Spawning)
         levelManager.updateSpawning(syncedTime, 4.0f)
         levelManager.cleanUp(currentX)
+
+        // Audio Manager (Fading, Sync)
         audioManager.update(delta)
 
-        // Logik
-        collisionSystem.checkTiming(syncedTime, inputSystem.isActionTriggered)
-
-        // Render
-        gameRenderer.render(syncedTime)
-
-        // Cleanup Input
-        inputSystem.updateAndReset()
+        // Kollision & Timing prüfen
+        collisionSystem.checkTiming(syncedTime)
     }
 
     override fun resize(width: Int, height: Int) {
-        // Erst Viewports im Renderer updaten
-        gameRenderer.resize(width, height)
-        // Dann Input System updaten (braucht die neue Bildschirmgröße für Buttons)
-        inputSystem.resize(width, height)
+        if (::gameRenderer.isInitialized) gameRenderer.resize(width, height)
+        if (::inputSystem.isInitialized) inputSystem.resize(width, height)
     }
 
     override fun hide() {

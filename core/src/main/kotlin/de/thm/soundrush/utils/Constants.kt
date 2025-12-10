@@ -12,7 +12,7 @@ object Constants {
     // Android hat oft 100-200ms Verzögerung.
     // Zu weit vorne (Spieler trifft vor Ton)? -> Wert ERHÖHEN (z.B. 0.20f)
     // Zu weit hinten (Ton kommt vor Spieler)? -> Wert VERRINGERN (z.B. 0.05f)
-    const val AUDIO_LATENCY_OFFSET = 0.15f
+    const val AUDIO_LATENCY_OFFSET = 0.20f
 
     // Toleranzfenster: Wie viele Sekunden darf man daneben liegen?
     // 0.13s = 130ms (Standard für "Gut")
@@ -24,4 +24,19 @@ object Constants {
     const val BUTTON_PADDING_X = 120f      // Abstand vom Rand links/rechts
     const val BUTTON_BOTTOM_MARGIN = 120f  // Abstand vom Rand unten
     const val BUTTON_SPACING_Y = 260f      // Abstand zwischen Up und Down Button
+
+
+    // --- TIMING FENSTER (Grading) ---
+    // Perfect: Fast exakt auf dem Beat (Gold)
+    const val WINDOW_PERFECT = 0.10f
+
+    // Vorher 0.15f -> Jetzt 0.20f
+    // Das heißt: Du kannst ziemlich ungenau sein und kriegst trotzdem GRÜN.
+    const val WINDOW_GOOD = 0.20f
+
+    // Vorher 0.25f -> Jetzt 0.30f
+    // Das heißt: Solange die Note irgendwie noch auf dem Bildschirm ist, zählt es als OKAY (kein Miss).
+    const val WINDOW_OKAY = 0.30f
+
+
 }
