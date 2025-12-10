@@ -11,7 +11,9 @@ class NotePlatform(
     val width: Float,
     val midiNote: Int,
     val velocity: Int,
+    val targetTime: Float,
     laneSystem: LaneSystem
+
 ) {
     var hasBeenPlayed = false
     var isMissed = false
@@ -26,9 +28,14 @@ class NotePlatform(
     fun render(shapeRenderer: ShapeRenderer) {
         // Zeichne Rechteck (Note)
         if (hasBeenPlayed) {
-            shapeRenderer.setColor(Color.GREEN) // Treffer Feedback
+            // ERFOLG: Note wurde getroffen -> Hellgrün
+            shapeRenderer.color = Color.LIME
+        } else if (isMissed) {
+            // FEHLER: Note wurde verpasst -> Rot
+            shapeRenderer.color = Color.RED
         } else {
-            shapeRenderer.setColor(Color.CYAN)
+            // NORMAL: Note kommt auf dich zu -> Cyan
+            shapeRenderer.color = Color.CYAN
         }
 
         // Ein kleiner Block auf der Lane

@@ -51,6 +51,7 @@ class LevelManager(private val laneSystem: LaneSystem) {
                 width = data.duration * Constants.SCROLL_SPEED,
                 midiNote = data.note,
                 velocity = data.velocity,
+                targetTime = data.time,
                 laneSystem = laneSystem
             )
 
