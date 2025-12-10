@@ -1,7 +1,27 @@
 package de.thm.soundrush.utils
 
 object Constants {
+    // --- WELT & PHYSIK (ExtendViewport - World Units) ---
+    // Diese Einheiten sind abstrakt (Meter), nicht Pixel!
     const val WORLD_WIDTH = 16f
     const val WORLD_HEIGHT = 9f
     const val SCROLL_SPEED = 5.0f
+
+    // --- TIMING & AUDIO (Sekunden) ---
+    // Globaler Offset: Schiebt die Zeit für Visuals/Logik zurück, um Audio-Verzögerung auszugleichen.
+    // Android hat oft 100-200ms Verzögerung.
+    // Zu weit vorne (Spieler trifft vor Ton)? -> Wert ERHÖHEN (z.B. 0.20f)
+    // Zu weit hinten (Ton kommt vor Spieler)? -> Wert VERRINGERN (z.B. 0.05f)
+    const val AUDIO_LATENCY_OFFSET = 0.15f
+
+    // Toleranzfenster: Wie viele Sekunden darf man daneben liegen?
+    // 0.13s = 130ms (Standard für "Gut")
+    const val HIT_WINDOW_TIME = 0.13f
+
+    // --- UI & STEUERUNG (ScreenViewport - Pixel) ---
+    // Diese Werte gelten für die UI-Kamera (1 Einheit = 1 Pixel)
+    const val BUTTON_RADIUS = 110f
+    const val BUTTON_PADDING_X = 120f      // Abstand vom Rand links/rechts
+    const val BUTTON_BOTTOM_MARGIN = 120f  // Abstand vom Rand unten
+    const val BUTTON_SPACING_Y = 260f      // Abstand zwischen Up und Down Button
 }
