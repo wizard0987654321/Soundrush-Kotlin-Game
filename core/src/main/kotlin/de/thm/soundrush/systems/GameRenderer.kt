@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
+import de.thm.soundrush.entities.PlayerColor
 import de.thm.soundrush.utils.Constants
 
 class GameRenderer(
@@ -19,14 +20,10 @@ class GameRenderer(
     private val shapeRenderer: ShapeRenderer,
     private val player: Player,
     private val background: Background,
-    private val laneSystem: LaneSystem,
     private val levelManager: LevelManager,
-    private val audioManager: AudioManager
-    // WICHTIG: inputSystem HIER ENTFERNT!
 ) {
 
-    // WICHTIG: HIER EINGEFÜGT!
-    // Wir versprechen, dass wir diese Variable setzen, BEVOR wir render() aufrufen.
+
     lateinit var inputSystem: InputSystem
 
     // Kameras
@@ -44,19 +41,12 @@ class GameRenderer(
         batch.projectionMatrix = camera.combined
         batch.begin()
 
-
-
         background.render(batch, camera.position.x, viewport.worldWidth, viewport.worldHeight)
         batch.setColor(Color.WHITE)
         player.render(batch)
         batch.end()
-
-        // 2. WELT (Linien)
         shapeRenderer.projectionMatrix = camera.combined
-        Gdx.gl.glLineWidth(4f)
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
-        laneSystem.render(shapeRenderer, viewport.worldWidth, camera.position.x - viewport.worldWidth/2)
-
         for (platform in levelManager.activePlatforms) {
             if (platform.startX > camera.position.x - viewport.worldWidth &&
                 platform.startX < camera.position.x + viewport.worldWidth) {
@@ -64,11 +54,7 @@ class GameRenderer(
             }
         }
         shapeRenderer.end()
-        Gdx.gl.glLineWidth(1f)
 
-        // 3. UI
-        // HIER greifen wir auf inputSystem zu. Bis render() aufgerufen wird,
-        // muss es gesetzt sein!
         if (::inputSystem.isInitialized) {
             renderUI()
         }
@@ -82,7 +68,11 @@ class GameRenderer(
         shapeRenderer.projectionMatrix = uiCamera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        drawButton(inputSystem.actionButton, inputSystem.isActionPressed, Color.CYAN)
+        val switchColor = when (player.currentColor) {
+            PlayerColor.CYAN -> Color.CYAN
+            PlayerColor.MAGENTA -> Color.MAGENTA
+        }
+        drawButton(inputSystem.colorSwitchButton, inputSystem.isColorSwitchPressed, switchColor)
         drawButton(inputSystem.upButton, inputSystem.isUpPressed, Color.ORANGE)
         drawButton(inputSystem.downButton, inputSystem.isDownPressed, Color.ORANGE)
 
@@ -91,7 +81,7 @@ class GameRenderer(
     }
 
     private fun drawButton(circle: Circle, isPressed: Boolean, color: Color) {
-        if(isPressed) shapeRenderer.color = Color(color.r, color.g, color.b, 0.8f)
+        if (isPressed) shapeRenderer.color = Color(color.r, color.g, color.b, 0.8f)
         else shapeRenderer.color = Color(color.r, color.g, color.b, 0.4f)
         shapeRenderer.circle(circle.x, circle.y, circle.radius)
     }

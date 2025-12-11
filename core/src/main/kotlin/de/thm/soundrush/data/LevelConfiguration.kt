@@ -36,9 +36,11 @@ object LevelConfiguration {
             difficulty = "Easy",
             stars = 0,
             unlocked = true,
-            levelDataPath = "music/levels/level_data.json",
-            musicBackPath = "music/levels/tetris_background.ogg",
-            musicLeadPath = "music/levels/tetris_melody.ogg",
+
+            levelDataPath = "levels/level_1/level_data.json",
+            musicBackPath = "levels/level_1/backing.ogg",
+            musicLeadPath = "levels/level_1/melody.ogg",
+
             cardBackgroundPath = "images/backgrounds/test_neon_background.png",
 
             backLayer1Path = "images/backgrounds/landscape1.png",
@@ -56,9 +58,11 @@ object LevelConfiguration {
             difficulty = "Medium",
             stars = 0,
             unlocked = true,
-            levelDataPath = "music/levels/level_data.json",
-            musicBackPath = "music/levels/tetris_background.ogg",
-            musicLeadPath = "music/levels/tetris_melody.ogg",
+
+            levelDataPath = "levels/level_2/level_data.json",
+            musicBackPath = "levels/level_2/backing.ogg",
+            musicLeadPath = "levels/level_2/melody.ogg",
+
             cardBackgroundPath = "images/backgrounds/test_alien_background.png",
 
             backLayer1Path = "images/backgrounds/landscape2.png",
@@ -70,16 +74,17 @@ object LevelConfiguration {
             frontLayer1Path = "images/backgrounds/sky2.1.png",
             frontLayer2Path = "images/backgrounds/sky2.2.png"
         ),
-        // Das muss noch gemacht werden
         Level(
             id = 3,
             name = "Cyber Mountains",
             difficulty = "Hard",
             stars = 0,
             unlocked = false,
-            levelDataPath = "music/levels/level_data.json",
-            musicBackPath = "music/levels/tetris_background.ogg",
-            musicLeadPath = "music/levels/tetris_melody.ogg",
+
+            levelDataPath = "levels/level_3/level_data.json",
+            musicBackPath = "levels/level_3/backing.ogg",
+            musicLeadPath = "levels/level_3/melody.ogg",
+
             cardBackgroundPath = "images/backgrounds/test_neon_background.png",
 
             backLayer1Path = "images/backgrounds/test_neon_background.png",
@@ -97,9 +102,11 @@ object LevelConfiguration {
             difficulty = "Expert",
             stars = 0,
             unlocked = false,
-            levelDataPath = "music/levels/level_data.json",
-            musicBackPath = "music/levels/tetris_background.ogg",
-            musicLeadPath = "music/levels/tetris_melody.ogg",
+
+            levelDataPath = "levels/level_4/level_data.json",
+            musicBackPath = "levels/level_4/backing.ogg",
+            musicLeadPath = "levels/level_4/melody.ogg",
+
             cardBackgroundPath = "images/backgrounds/test_neon_background.png",
 
             backLayer1Path = "images/backgrounds/test_neon_background.png",

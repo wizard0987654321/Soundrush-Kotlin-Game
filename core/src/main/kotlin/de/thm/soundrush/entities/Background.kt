@@ -32,7 +32,7 @@ class Background(
     )
 
     private val layers: List<ParallaxLayer> = listOf(
-        ParallaxLayer(back1, back2, 0.95f, backOffsetY),  // Himmel - fast still
+        ParallaxLayer(back1, back2, 0.95f, backOffsetY),  // LandScape
         ParallaxLayer(mid1, mid2, 0.75f, midOffsetY),     // Berge - langsam
         ParallaxLayer(front1, front2, 0.3f, frontOffsetY) // Wolken/Drohnen - schnell
     )

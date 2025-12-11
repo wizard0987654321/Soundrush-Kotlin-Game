@@ -6,6 +6,8 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
 import de.thm.soundrush.systems.LaneSystem
 
+enum class PlayerColor { CYAN, MAGENTA }
+
 class Player(
     val texture: Texture,
     private val laneSystem: LaneSystem
@@ -18,7 +20,8 @@ class Player(
     // Logik
     private var currentLane = laneSystem.numberOfLanes / 2
     private val maxLane = laneSystem.numberOfLanes -1
-
+    var currentColor: PlayerColor = PlayerColor.CYAN
+        private set
     // Y-Position
     var y: Float = 0f // Alle anderen dürfen lesen
         private set // Nur Player klasse darf ändern
@@ -36,7 +39,6 @@ class Player(
         updateBounds()
     }
 
-    // NEU: Diese Funktion wird vom GameScreen aufgerufen
     fun setPositionX(newX: Float) {
         this.x = newX
         updateBounds()
@@ -66,7 +68,10 @@ class Player(
     }
 
     fun getCurrentLaneIndex(): Int = currentLane
-
+    fun switchColor() {
+        currentColor = if (currentColor == PlayerColor.CYAN)
+            PlayerColor.MAGENTA else PlayerColor.CYAN
+    }
     fun update(delta: Float) {
         // Y-Animation (Lerp)
         y = MathUtils.lerp(y, targetY, delta * moveSpeed) // Lineare Interpolation
@@ -74,7 +79,15 @@ class Player(
     }
 
     fun render(batch: SpriteBatch) {
-        // Zeichnet den Player an seiner aktuellen internen X und Y Position
+        // Farbe basierend auf aktuellem Modus setzen
+        when (currentColor) {
+            PlayerColor.CYAN -> batch.setColor(0f, 1f, 1f, 1f)
+            PlayerColor.MAGENTA -> batch.setColor(1f, 0f, 1f, 1f)
+        }
+
         batch.draw(texture, x, y, width, height)
+
+
+        batch.setColor(1f, 1f, 1f, 1f)
     }
 }

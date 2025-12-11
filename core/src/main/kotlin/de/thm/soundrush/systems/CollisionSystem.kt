@@ -11,7 +11,6 @@ class CollisionSystem(
     private val audioManager: AudioManager
 ) {
 
-    // Parameter 'isActionTriggered' entfernt, da wir nur Auto-Collect machen
     fun checkTiming(currentTime: Float) {
         var isMusicActiveThisFrame = false
 

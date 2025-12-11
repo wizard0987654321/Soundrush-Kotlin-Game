@@ -101,8 +101,6 @@ class AudioManager {
         timeSinceStart = 0f
     }
     fun isSongFinished(): Boolean {
-        // Der Song ist fertig, wenn wir den "Play"-Knopf gedrückt hatten (isPlaying = true),
-        // aber die LibGDX Musik-Datei nicht mehr abspielt (weil sie am Ende angekommen ist).
         return isPlaying && !backingMusic.isPlaying
     }
     fun dispose() {

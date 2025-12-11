@@ -22,11 +22,10 @@ class NotePlatform(
     laneSystem: LaneSystem,
     val targetTime: Float
 ) {
-    // Das ist jetzt unser einziger Status!
+
     var hitQuality = HitQuality.NONE
 
     // Hilfsvariable: Ist die Note erledigt?
-    // Das ersetzt dein altes 'hasBeenPlayed || isMissed'
     val isFinished: Boolean
         get() = hitQuality != HitQuality.NONE
 

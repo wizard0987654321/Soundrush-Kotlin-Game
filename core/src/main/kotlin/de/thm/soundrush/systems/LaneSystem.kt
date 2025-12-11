@@ -29,10 +29,6 @@ class LaneSystem (
             lanes.add(Lane(i, yPos, laneHeight))
         }
     }
-    fun render(shapeRenderer: ShapeRenderer, viewportWidth:Float, startX: Float) {
-
-
-    }
     fun getLane(index: Int): Lane {
         require(index in 0 until numberOfLanes) {
             "Lane index $index out of bounds (0-${numberOfLanes - 1})"

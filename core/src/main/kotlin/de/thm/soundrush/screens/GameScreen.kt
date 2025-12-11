@@ -18,7 +18,7 @@ class GameScreen(
 ) : Screen {
 
     // --- TOOLS ---
-    // ENTFERNT: private val batch = SpriteBatch()
+
     private val shapeRenderer = ShapeRenderer()
 
     // --- LOGIC SYSTEMS (Stateless / Data) ---
@@ -77,7 +77,7 @@ class GameScreen(
         audioManager.load(levelData.musicBackPath, levelData.musicLeadPath)
 
         // 3. SYSTEM INITIALISIERUNG
-        gameRenderer = GameRenderer(game.batch, shapeRenderer, player, background, laneSystem, levelManager, audioManager)  // ← game.batch
+        gameRenderer = GameRenderer(game.batch, shapeRenderer, player, background,  levelManager,)
         inputSystem = InputSystem(player, gameRenderer.uiViewport)
         gameRenderer.inputSystem = inputSystem
         collisionSystem = CollisionSystem(levelManager, player, audioManager)
@@ -97,17 +97,15 @@ class GameScreen(
             gameRenderer.render(renderTime)
         }
 
-        if (::inputSystem.isInitialized) {
-            inputSystem.updateAndReset()
-        }
+
     }
 
     private fun updateLogic(delta: Float) {
-        // --- ZEIT & POSITION IMMER BERECHNEN (auch während Countdown) ---
-        val rawTime = if (isPlaying) audioManager.position else 0f
-        val syncedTime = max(0f, rawTime - Constants.AUDIO_LATENCY_OFFSET)
-        renderTime = syncedTime
-        val currentX = syncedTime * Constants.SCROLL_SPEED
+        // --- ZEIT & POSITION berechnen
+        val songPosition = if (isPlaying) audioManager.position else 0f // Position im Song
+        val adjustedTime = max(0f, songPosition - Constants.AUDIO_LATENCY_OFFSET) // Mehr Anpassung für besseres Gefühl
+        renderTime = adjustedTime
+        val currentX = adjustedTime * Constants.SCROLL_SPEED
 
         // Kamera & Player Position IMMER setzen
         gameRenderer.camera.position.x = currentX + (gameRenderer.viewport.worldWidth * 0.3f)
@@ -141,10 +139,10 @@ class GameScreen(
         }
 
         // --- SYSTEM UPDATES ---
-        levelManager.updateSpawning(syncedTime, 4.0f)
+        levelManager.updateSpawning(adjustedTime, 4.0f)
         levelManager.cleanUp(currentX)
         audioManager.update(delta)
-        collisionSystem.checkTiming(syncedTime)
+        collisionSystem.checkTiming(adjustedTime)
     }
 
     override fun resize(width: Int, height: Int) {

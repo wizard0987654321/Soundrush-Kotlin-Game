@@ -21,8 +21,8 @@ object Constants {
     // --- UI & STEUERUNG (ScreenViewport - Pixel) ---
     // Diese Werte gelten für die UI-Kamera (1 Einheit = 1 Pixel)
     const val BUTTON_RADIUS = 110f
-    const val BUTTON_PADDING_X = 120f      // Abstand vom Rand links/rechts
-    const val BUTTON_BOTTOM_MARGIN = 120f  // Abstand vom Rand unten
+    const val BUTTON_PADDING_X = 150f      // Abstand vom Rand links/rechts
+    const val BUTTON_BOTTOM_MARGIN = 150f  // Abstand vom Rand unten
     const val BUTTON_SPACING_Y = 260f      // Abstand zwischen Up und Down Button
 
 
