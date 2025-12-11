@@ -144,7 +144,7 @@ class GameScreen(
         if (!isPlaying) {
             startTimer += delta
             if (startTimer > 1.0f) {
-                audioManager.play()
+                audioManager.start()
                 isPlaying = true
             }
             return
