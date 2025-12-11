@@ -3,7 +3,8 @@ package de.thm.soundrush.systems
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import de.thm.soundrush.entities.Lane
+import de.thm.soundrush.data.Lane
+
 
 class LaneSystem (
     private val worldHeight: Float,

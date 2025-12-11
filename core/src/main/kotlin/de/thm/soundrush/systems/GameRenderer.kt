@@ -44,8 +44,7 @@ class GameRenderer(
         batch.projectionMatrix = camera.combined
         batch.begin()
 
-        if (audioManager.isMelodyActive) batch.setColor(1f, 1f, 1f, 1f)
-        else batch.setColor(0.4f, 0.4f, 0.5f, 1f)
+
 
         background.render(batch, camera.position.x, viewport.worldWidth, viewport.worldHeight)
         batch.setColor(Color.WHITE)

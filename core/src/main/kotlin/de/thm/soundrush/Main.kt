@@ -9,7 +9,7 @@ class Main : Game() {
 
     override fun create() {
         batch = SpriteBatch()
-        // Starte direkt mit Main Menu
+
         setScreen(MainMenuScreen(this))
     }
 

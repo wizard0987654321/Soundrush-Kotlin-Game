@@ -3,8 +3,7 @@ package de.thm.soundrush.systems
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.JsonReader
 import de.thm.soundrush.entities.NotePlatform
-import de.thm.soundrush.entities.ObstacleData
-import de.thm.soundrush.systems.LaneSystem
+import de.thm.soundrush.data.ObstacleData
 import de.thm.soundrush.utils.Constants
 
 
@@ -22,14 +21,16 @@ class LevelManager(private val laneSystem: LaneSystem) {
         val list = mutableListOf<ObstacleData>()
 
         for (item in jsonArray) {
-            list.add(ObstacleData(
+            list.add(
+                ObstacleData(
                 id = item.getInt("id", 0),
                 time = item.getFloat("time"),
                 duration = item.getFloat("duration"),
                 lane = item.getInt("lane"),
                 note = item.getInt("note"),
                 velocity = item.getInt("velocity")
-            ))
+            )
+            )
         }
         allObstacles = list
         nextObstacleIndex = 0

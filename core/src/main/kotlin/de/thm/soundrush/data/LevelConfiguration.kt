@@ -1,4 +1,4 @@
-package de.thm.soundrush.utils
+package de.thm.soundrush.data
 
 import com.badlogic.gdx.math.Rectangle
 

@@ -1,4 +1,4 @@
-package de.thm.soundrush.entities
+package de.thm.soundrush.data
 
 data class ObstacleData(
     val id: Int,
