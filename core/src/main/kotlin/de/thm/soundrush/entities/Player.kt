@@ -6,88 +6,67 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
 import de.thm.soundrush.systems.LaneSystem
 
-enum class PlayerColor { CYAN, MAGENTA }
-
 class Player(
     val texture: Texture,
     private val laneSystem: LaneSystem
 ) {
-
+    // ... (Deine existierenden Variablen: x, y, width, height, bounds) ...
     var x = 0f
     var width = laneSystem.laneHeight
     val height = laneSystem.laneHeight
-
-    // Logik
     private var currentLane = laneSystem.numberOfLanes / 2
-    private val maxLane = laneSystem.numberOfLanes -1
-    var currentColor: PlayerColor = PlayerColor.CYAN
+    private val maxLane = laneSystem.numberOfLanes
+    var y: Float = 0f
         private set
-    // Y-Position
-    var y: Float = 0f // Alle anderen dürfen lesen
-        private set // Nur Player klasse darf ändern
-
-    private var targetY: Float = 0f // Ziel Y --> Für Smoothen Übergang nach oben oder unten
+    private var targetY: Float = 0f
     private val moveSpeed = 15f
-
-    // Collision bounds
     val bounds = Rectangle(x, y, width, height)
 
+    // NEU: Wann haben wir uns zuletzt bewegt?
+    var lastLaneChangeTime: Float = -100f // Startwert weit in der Vergangenheit
+        private set
+
     init {
-        // Initiale Y-Position setzen
         setTargetPosition()
         y = targetY
         updateBounds()
     }
 
+    // NEU: moveUp und moveDown brauchen jetzt die aktuelle Zeit!
+    fun moveUp(currentTime: Float) {
+        if (currentLane < maxLane - 1) {
+            currentLane++
+            setTargetPosition()
+            // Zeitstempel speichern
+            lastLaneChangeTime = currentTime
+        }
+    }
+
+    fun moveDown(currentTime: Float) {
+        if (currentLane > 0) {
+            currentLane--
+            setTargetPosition()
+            // Zeitstempel speichern
+            lastLaneChangeTime = currentTime
+        }
+    }
+
+    // ... (Restlicher Code: setPositionX, setTargetPosition, update, render bleibt gleich) ...
     fun setPositionX(newX: Float) {
         this.x = newX
         updateBounds()
     }
-
-    private fun updateBounds() {
-        bounds.set(x, y, width, height)
-    }
-
+    private fun updateBounds() { bounds.set(x, y, width, height) }
     private fun setTargetPosition() {
         val lane = laneSystem.getLane(currentLane)
         targetY = lane.centerY - (height / 2f)
     }
-
-    fun moveUp() {
-        if (currentLane < maxLane) {
-            currentLane++
-            setTargetPosition()
-        }
-    }
-
-    fun moveDown() {
-        if (currentLane > 0) {
-            currentLane--
-            setTargetPosition()
-        }
-    }
-
     fun getCurrentLaneIndex(): Int = currentLane
-    fun switchColor() {
-        currentColor = if (currentColor == PlayerColor.CYAN)
-            PlayerColor.MAGENTA else PlayerColor.CYAN
-    }
     fun update(delta: Float) {
-        // Y-Animation (Lerp)
-        y = MathUtils.lerp(y, targetY, delta * moveSpeed) // Lineare Interpolation
+        y = MathUtils.lerp(y, targetY, delta * moveSpeed)
         updateBounds()
     }
-
     fun render(batch: SpriteBatch) {
-        // Farbe basierend auf aktuellem Modus setzen
-        when (currentColor) {
-            PlayerColor.CYAN -> batch.setColor(0f, 1f, 1f, 1f)
-            PlayerColor.MAGENTA -> batch.setColor(1f, 0f, 1f, 1f)
-        }
-
         batch.draw(texture, x, y, width, height)
-
-
-        batch.setColor(1f, 1f, 1f, 1f)
     }
 }

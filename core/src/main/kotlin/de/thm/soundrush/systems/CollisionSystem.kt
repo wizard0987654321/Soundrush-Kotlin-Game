@@ -1,6 +1,6 @@
 package de.thm.soundrush.systems
 
-import de.thm.soundrush.entities.HitQuality
+import de.thm.soundrush.entities.HitResult
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
 import kotlin.math.abs
@@ -15,53 +15,59 @@ class CollisionSystem(
         var isMusicActiveThisFrame = false
 
         for (platform in levelManager.activePlatforms) {
-
-            // Wenn schon erledigt -> Nur prüfen ob Musik laufen soll
             if (platform.isFinished) {
-                // Musik läuft weiter, solange es kein MISS war
-                if (platform.hitQuality != HitQuality.MISS) {
-                    isMusicActiveThisFrame = true
-                }
+                if (platform.hitResult != HitResult.MISSED) isMusicActiveThisFrame = true
                 continue
             }
 
-            val timeDiff = platform.targetTime - currentTime
+            val timeDiff = platform.targetTime - currentTime // +: kommt noch, -: vorbei
             val absDiff = abs(timeDiff)
 
-            // --- AUTO-COLLECT LOGIK ---
-
-            // 1. Sind wir im Zeitfenster? (Nutze das größte Fenster)
+            // 1. GENERELLES FENSTER (Fangen möglich?)
             if (absDiff <= Constants.WINDOW_OKAY) {
 
-                // 2. Ist der Spieler auf der Lane?
-                if (player.getCurrentLaneIndex() == platform.laneIndex) {
+                if (platform.laneIndex == player.getCurrentLaneIndex()) {
 
-                    // JA! AUTOMATISCH EINSAMMELN (Kein Klick nötig)
+                    // --- DIE NEUE LOGIK ---
 
-                    // Bewertung vergeben (optional, für Highscore später)
-                    if (absDiff <= Constants.WINDOW_PERFECT) {
-                        platform.hitQuality = HitQuality.PERFECT
-                    } else if (absDiff <= Constants.WINDOW_GOOD) {
-                        platform.hitQuality = HitQuality.GOOD
-                    } else {
-                        platform.hitQuality = HitQuality.OKAY
+                    // Wir warten, bis die Note nah genug für ein potentielles "Perfect" ist
+                    // ODER bis sie uns gerade passiert (timeDiff < 0).
+                    if (timeDiff <= Constants.WINDOW_PERFECT) {
+
+                        // Wie lange ist der letzte Lane-Wechsel her?
+                        val timeSinceSwitch = abs(player.lastLaneChangeTime - currentTime)
+                        // Oder präziser: Wie gut passte der Switch zur Note?
+                        val switchAccuracy = abs(player.lastLaneChangeTime - platform.targetTime)
+
+                        // ENTSCHEIDUNG:
+                        // PERFECT = Note ist nah UND Switch war präzise zur Note (Skill)
+                        // GOOD    = Note ist nah, aber Switch ist schon länger her (Camping)
+
+                        // Wir erlauben eine kleine Toleranz für den Switch (z.B. 0.15s)
+                        val isFreshSwitch = switchAccuracy <= 0.15f
+
+                        if (isFreshSwitch) {
+                            platform.hitResult = HitResult.PERFECT
+                        } else {
+                            // Wer campt, kriegt maximal GOOD (Grün)
+                            // Wer noch ungenauer war, kriegt OKAY (Gelb)
+                            if (absDiff <= Constants.WINDOW_GOOD) {
+                                platform.hitResult = HitResult.GOOD
+                            } else {
+                                platform.hitResult = HitResult.OKAY
+                            }
+                        }
+
+                        isMusicActiveThisFrame = true
                     }
-
-                    // Musik aktivieren!
-                    isMusicActiveThisFrame = true
-
-                    // TODO: Sound "Collect" abspielen
                 }
             }
 
-            // --- MISS LOGIK ---
-            // Wenn Note vorbei ist
+            // Miss Check
             else if (timeDiff < -Constants.WINDOW_OKAY) {
-                platform.hitQuality = HitQuality.MISS
-                // Musik bleibt aus (isMusicActiveThisFrame bleibt false)
+                platform.hitResult = HitResult.MISSED
             }
         }
-
         audioManager.isMelodyActive = isMusicActiveThisFrame
     }
 }

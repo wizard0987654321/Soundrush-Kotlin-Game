@@ -3,95 +3,110 @@ package de.thm.soundrush.systems
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
-import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.math.Circle
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
 import de.thm.soundrush.entities.Player
-import de.thm.soundrush.utils.Constants
 
 class InputSystem(
-    private val player: Player,
-    private val uiViewport: Viewport
+    private val player: Player
 ) : InputAdapter() {
 
-    // Hitboxen für Buttons
-    val colorSwitchButton = Circle()
-    val upButton = Circle()
-    val downButton = Circle()
+    private val touchStart = Vector2()
+    private var isTouching = false
+    private var hasSwipedThisTouch = false
 
-    // Status (Für Logik und Renderer)
-    var isColorSwitchPressed = false
-    var isUpPressed = false
-    var isDownPressed = false
+    private val SWIPE_THRESHOLD = 80f
+
+    // Diese Variable wird im GameScreen.updateLogic() jeden Frame aktualisiert
+    var currentInputTime: Float = 0f
+
+    // Pause Button
+    val pauseButton = Circle()
+    var isPausePressed = false
+        private set
+
+    // UI Viewport für Button-Erkennung
+    private var uiViewport: Viewport? = null
 
     init {
         Gdx.input.inputProcessor = this
     }
 
+    fun setUiViewport(viewport: Viewport) {
+        uiViewport = viewport
+    }
+
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
-        uiViewport.unproject(touchPos)
+        // 1. Prüfe Pause Button (UI Klick)
+        uiViewport?.let { viewport ->
+            val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
+            viewport.unproject(touchPos)
 
+            if (pauseButton.contains(touchPos.x, touchPos.y)) {
+                isPausePressed = true
+                return true
+            }
+        }
 
-        if (colorSwitchButton.contains(touchPos.x, touchPos.y)) {
-            player.switchColor()
-            isColorSwitchPressed = true
+        // 2. Swipe-Logik Start
+        touchStart.set(screenX.toFloat(), screenY.toFloat())
+        isTouching = true
+        hasSwipedThisTouch = false
+        return true
+    }
+
+    override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
+        if (!isTouching || hasSwipedThisTouch) return false
+
+        // LibGDX Screen-Koordinaten: Y=0 ist oben (meistens), oder unten je nach Config.
+        // Bei Standard InputProcessor ist y=0 oben.
+        // Wenn man nach Oben wischt, wird Y kleiner.
+        // deltaY = Start (Groß) - Aktuell (Klein) = Positiv
+        val deltaY = touchStart.y - screenY
+
+        if (deltaY > SWIPE_THRESHOLD) {
+            // WICHTIG: Zeit übergeben!
+            player.moveUp(currentInputTime)
+            hasSwipedThisTouch = true
             return true
         }
-        if (upButton.contains(touchPos.x, touchPos.y)) {
-            player.moveUp()
-            isUpPressed = true
+        else if (deltaY < -SWIPE_THRESHOLD) {
+            // WICHTIG: Zeit übergeben!
+            player.moveDown(currentInputTime)
+            hasSwipedThisTouch = true
             return true
         }
-        if (downButton.contains(touchPos.x, touchPos.y)) {
-            player.moveDown()
-            isDownPressed = true
-            return true
-        }
+
         return false
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        // Reset Visuals
-        isColorSwitchPressed = false
-        isUpPressed = false
-        isDownPressed = false
-        return false
+        isTouching = false
+        hasSwipedThisTouch = false
+        return true
     }
 
-    // PC Support
     override fun keyDown(keycode: Int): Boolean {
         when (keycode) {
-            Input.Keys.SPACE -> {
-                player.switchColor()
-                isColorSwitchPressed = true
-            }
-            Input.Keys.W, Input.Keys.UP -> {
-                player.moveUp()
-                isUpPressed = true
-            }
-            Input.Keys.S, Input.Keys.DOWN -> {
-                player.moveDown()
-                isDownPressed = true
-            }
+            // WICHTIG: Auch bei Tastatur die Zeit übergeben!
+            Input.Keys.W, Input.Keys.UP -> player.moveUp(currentInputTime)
+            Input.Keys.S, Input.Keys.DOWN -> player.moveDown(currentInputTime)
+
+            Input.Keys.ESCAPE -> isPausePressed = true
         }
         return true
     }
 
-    override fun keyUp(keycode: Int): Boolean {
-        when (keycode) {
-            Input.Keys.SPACE -> isColorSwitchPressed = false
-            Input.Keys.W, Input.Keys.UP -> isUpPressed = false
-            Input.Keys.S, Input.Keys.DOWN -> isDownPressed = false
-        }
-        return true
+    fun resetPausePressed() {
+        isPausePressed = false
     }
-
 
     fun resize(width: Int, height: Int) {
-        colorSwitchButton.set(width - Constants.BUTTON_PADDING_X, Constants.BUTTON_PADDING_X, Constants.BUTTON_RADIUS)
-        downButton.set(Constants.BUTTON_PADDING_X, Constants.BUTTON_BOTTOM_MARGIN, Constants.BUTTON_RADIUS)
-        upButton.set(Constants.BUTTON_PADDING_X, Constants.BUTTON_BOTTOM_MARGIN + Constants.BUTTON_SPACING_Y, Constants.BUTTON_RADIUS)
+        // Pause Button oben rechts positionieren
+        val buttonRadius = 40f
+        val padding = 60f
+        pauseButton.set(width - padding, height - padding, buttonRadius)
     }
 }

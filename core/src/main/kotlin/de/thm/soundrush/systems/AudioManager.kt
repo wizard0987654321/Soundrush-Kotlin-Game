@@ -2,107 +2,100 @@ package de.thm.soundrush.systems
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
-import com.badlogic.gdx.math.MathUtils
+import kotlin.math.abs
 
 class AudioManager {
     private lateinit var backingMusic: Music
     private lateinit var melodyMusic: Music
 
-    // Status
+    // Status von außen steuerbar
     var isMelodyActive = false
 
-    // Zeit tracking für den Soft-Start
-    private var timeSinceStart = 0f
+    // Interner Status
     private var isPlaying = false
 
+    // Gibt die aktuelle Zeit zurück (für Spiellogik)
     val position: Float
-        get() = if (::backingMusic.isInitialized && backingMusic.isPlaying) backingMusic.position else 0f
+        get() = if (::backingMusic.isInitialized) backingMusic.position else 0f
 
     fun load(backingPath: String, melodyPath: String) {
         backingMusic = Gdx.audio.newMusic(Gdx.files.internal(backingPath))
         melodyMusic = Gdx.audio.newMusic(Gdx.files.internal(melodyPath))
 
-        // WICHTIG: Wir laden sie, aber setzen Volume auf 0 (Absolute Stille)
-        backingMusic.volume = 0.0f
-        melodyMusic.volume = 0.0f
-
-        // Loop aktivieren, falls gewünscht (meistens sicherer)
+        // Beide Spuren laden, aber Loop aus
         backingMusic.isLooping = false
         melodyMusic.isLooping = false
+
+        // Initiale Lautstärke
+        backingMusic.volume = 1.0f // Backing immer voll da
+        melodyMusic.volume = 0.0f  // Melodie startet stumm
     }
 
     fun play() {
-        // Starten mit Lautstärke 0 -> Verhindert das Start-Ploppen physikalisch!
-        backingMusic.volume = 0.0f
-        melodyMusic.volume = 0.0f
+        if (!::backingMusic.isInitialized) return
 
         backingMusic.play()
         melodyMusic.play()
 
         isPlaying = true
-        timeSinceStart = 0f
     }
 
     fun update(delta: Float) {
-        if (!isPlaying || !backingMusic.isPlaying) return
+        if (!isPlaying) return
 
-        timeSinceStart += delta
-
-        // --- 1. SOFT START (Das Maskieren des Ploppens) ---
-        // In den ersten 0.5 Sekunden faden wir die Backing Music von 0.0 auf 0.8
-        if (timeSinceStart < 0.5f) {
-            // Backing einfaden
-            backingMusic.volume = MathUtils.lerp(0.0f, 0.8f, timeSinceStart / 0.5f)
-            // Melodie bleibt stumm (0.0), um Artefakte zu vermeiden
-            melodyMusic.volume = 0.0f
-            return
+        // 1. HARD SWITCH LAUTSTÄRKE
+        // Kein Fading, kein Lerp. Einfach An oder Aus.
+        // Das reagiert sofort und macht keine Rechenfehler.
+        if (isMelodyActive) {
+            if (melodyMusic.volume != 1.0f) melodyMusic.volume = 1.0f
         } else {
-            // Sicherstellen, dass Backing auf Standard ist
-            if (backingMusic.volume < 0.8f) backingMusic.volume = 0.8f
+            if (melodyMusic.volume != 0.0f) melodyMusic.volume = 0.0f
         }
 
-        // --- 2. DRIFT KORREKTUR (Sync) ---
-        if (melodyMusic.isPlaying) {
-            val drift = Math.abs(backingMusic.position - melodyMusic.position)
-            // Nur korrigieren, wenn der Fehler groß ist (> 50ms), sonst erzeugt das "Seek" selbst ein Knacken
-            if (drift > 0.05f) {
+        // 2. NOTFALL SYNC
+        // Wir prüfen nur, ob die Spuren extrem auseinanderlaufen (> 0.1s).
+        // Kleine Abweichungen ignorieren wir, weil "seek" (position setzen) teuer ist.
+        if (backingMusic.isPlaying && melodyMusic.isPlaying) {
+            val drift = abs(backingMusic.position - melodyMusic.position)
+            if (drift > 0.1f) {
                 melodyMusic.position = backingMusic.position
             }
         }
-
-        // --- 3. MELODIE REGELUNG (Active Mute) ---
-
-        // ZIEL: 0.8f (An) oder 0.01f (Standby). NIEMALS 0.0f im laufenden Betrieb!
-        // Das 0.01f verhindert, dass Android den Kanal schlafen legt (Ursache für In-Game Ploppen).
-        val targetVolume = if (isMelodyActive) 0.8f else 0.01f
-
-        // Weicheres Fading (3f statt 10f)
-        val fadeSpeed = if (targetVolume > melodyMusic.volume) 5.0f else 3.0f
-
-        val newVolume = MathUtils.lerp(melodyMusic.volume, targetVolume, fadeSpeed * delta)
-
-        // Performance & Anti-Zipper Noise: Nur setzen, wenn Änderung signifikant
-        if (Math.abs(melodyMusic.volume - newVolume) > 0.001f) {
-            melodyMusic.volume = newVolume
+        // Fallback: Falls Melodie stehen geblieben ist
+        else if (backingMusic.isPlaying && !melodyMusic.isPlaying) {
+            melodyMusic.play()
+            melodyMusic.position = backingMusic.position
         }
     }
-    fun stop() {
-        // Prüfen, ob initialisiert, um Crashes zu vermeiden
-        if (::backingMusic.isInitialized && backingMusic.isPlaying) {
-            backingMusic.stop()
-        }
-        if (::melodyMusic.isInitialized && melodyMusic.isPlaying) {
-            melodyMusic.stop()
-        }
 
-        // WICHTIG: Status zurücksetzen
+    fun pause() {
+        if (::backingMusic.isInitialized && backingMusic.isPlaying) backingMusic.pause()
+        if (::melodyMusic.isInitialized && melodyMusic.isPlaying) melodyMusic.pause()
+    }
+
+    fun resume() {
+        if (!::backingMusic.isInitialized) return
+
+        // Beide starten
+        backingMusic.play()
+        melodyMusic.play()
+
+        // Einmalig hart synchronisieren beim Fortsetzen
+        melodyMusic.position = backingMusic.position
+    }
+
+    fun stop() {
+        if (::backingMusic.isInitialized) backingMusic.stop()
+        if (::melodyMusic.isInitialized) melodyMusic.stop()
         isPlaying = false
         isMelodyActive = false
-        timeSinceStart = 0f
     }
+
     fun isSongFinished(): Boolean {
-        return isPlaying && !backingMusic.isPlaying
+        // Wenn wir spielen wollten, aber Backing fertig ist -> Ende
+        return isPlaying && !backingMusic.isPlaying && backingMusic.position > 1.0f
     }
+
     fun dispose() {
         if (::backingMusic.isInitialized) backingMusic.dispose()
         if (::melodyMusic.isInitialized) melodyMusic.dispose()

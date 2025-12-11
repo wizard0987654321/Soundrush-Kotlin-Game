@@ -17,48 +17,41 @@ class GameScreen(
     val levelId: Int
 ) : Screen {
 
-    // --- TOOLS ---
-
     private val shapeRenderer = ShapeRenderer()
 
-    // --- LOGIC SYSTEMS (Stateless / Data) ---
     private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT, 5)
     private val audioManager = AudioManager()
     private val levelManager = LevelManager(laneSystem)
 
-    // --- ENTITIES (Lateinit, werden in show() erstellt) ---
     private lateinit var player: Player
     private lateinit var background: Background
 
-    // --- GAME SYSTEMS (Lateinit) ---
     private lateinit var inputSystem: InputSystem
     private lateinit var collisionSystem: CollisionSystem
     private lateinit var gameRenderer: GameRenderer
 
-    // --- GAME STATE ---
+    // Pause System
+    private var isPaused = false
+    private lateinit var pauseOverlay: PauseOverlay
+
     private var isPlaying = false
     private var startTimer = 0f
 
-    // Song Ende Logik
     private var isGameFinished = false
     private var endTimer = 0f
 
-    // Zeit-Synchronisation für den Renderer
     private var renderTime: Float = 0f
 
     override fun show() {
         val levelData = LevelConfiguration.getLevelById(levelId)
         Gdx.app.log("GameScreen", "Starte Level: ${levelData.name}")
 
-        // 1. Entities initialisieren
         player = Player(Texture("sprites/testimage.png"), laneSystem)
 
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
         val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
-
         val texMid1 = Texture(Gdx.files.internal(levelData.middleLayer1Path))
         val texMid2 = Texture(Gdx.files.internal(levelData.middleLayer2Path))
-
         val texFront1 = Texture(Gdx.files.internal(levelData.frontLayer1Path))
         val texFront2 = Texture(Gdx.files.internal(levelData.frontLayer2Path))
 
@@ -72,61 +65,91 @@ class GameScreen(
             worldHeight = Constants.WORLD_HEIGHT
         )
 
-        // 2. Manager laden
         levelManager.loadLevel(levelData.levelDataPath)
         audioManager.load(levelData.musicBackPath, levelData.musicLeadPath)
 
-        // 3. SYSTEM INITIALISIERUNG
-        gameRenderer = GameRenderer(game.batch, shapeRenderer, player, background,  levelManager,)
-        inputSystem = InputSystem(player, gameRenderer.uiViewport)
+        gameRenderer = GameRenderer(game.batch, shapeRenderer, player, background, levelManager)
+        inputSystem = InputSystem(player)
+        inputSystem.setUiViewport(gameRenderer.uiViewport)
         gameRenderer.inputSystem = inputSystem
         collisionSystem = CollisionSystem(levelManager, player, audioManager)
         Gdx.input.inputProcessor = inputSystem
+
+        // Pause Overlay erstellen
+        pauseOverlay = PauseOverlay(
+            onResume = { resumeGame() },
+            onExit = { exitToLevelSelect() }
+        )
 
         Gdx.app.log("GameScreen", "All systems initialized & linked.")
     }
 
     override fun render(delta: Float) {
-        updateLogic(delta)
+        // Prüfe ob Pause gedrückt wurde
+        if (inputSystem.isPausePressed) {
+            inputSystem.resetPausePressed()
+            pauseGame()
+        }
+
+        if (!isPaused) {
+            updateLogic(delta)
+        }
 
         if (isGameFinished && endTimer > 2.0f) {
             return
         }
 
+        // Spiel immer rendern (auch wenn pausiert)
         if (::gameRenderer.isInitialized) {
             gameRenderer.render(renderTime)
         }
 
+        // Pause Overlay drüber rendern
+        if (isPaused) {
+            pauseOverlay.render()
+        }
+    }
 
+    private fun pauseGame() {
+        isPaused = true
+        audioManager.pause()
+        pauseOverlay.show()
+    }
+
+    private fun resumeGame() {
+        isPaused = false
+        audioManager.resume()
+        Gdx.input.inputProcessor = inputSystem
+    }
+
+    private fun exitToLevelSelect() {
+        dispose()
+        game.setScreen(LevelSelectionScreen(game))
     }
 
     private fun updateLogic(delta: Float) {
-        // --- ZEIT & POSITION berechnen
-        val songPosition = if (isPlaying) audioManager.position else 0f // Position im Song
-        val adjustedTime = max(0f, songPosition - Constants.AUDIO_LATENCY_OFFSET) // Mehr Anpassung für besseres Gefühl
+        val songPosition = if (isPlaying) audioManager.position else 0f
+        val adjustedTime = max(0f, songPosition - Constants.AUDIO_LATENCY_OFFSET)
         renderTime = adjustedTime
         val currentX = adjustedTime * Constants.SCROLL_SPEED
 
-        // Kamera & Player Position IMMER setzen
         gameRenderer.camera.position.x = currentX + (gameRenderer.viewport.worldWidth * 0.3f)
         gameRenderer.camera.position.y = gameRenderer.viewport.worldHeight / 2f
         gameRenderer.camera.update()
         gameRenderer.uiCamera.update()
 
-        player.setPositionX(currentX)
+        player.setPositionX(currentX + Constants.PLAYER_VISUAL_OFFSET_X)
         player.update(delta)
 
-        // --- START VERZÖGERUNG ---
         if (!isPlaying) {
             startTimer += delta
             if (startTimer > 1.0f) {
                 audioManager.play()
                 isPlaying = true
             }
-            return  // Keine weitere Logik während Countdown
+            return
         }
 
-        // --- SONG ENDE CHECK ---
         if (audioManager.isSongFinished() || isGameFinished) {
             isGameFinished = true
             endTimer += delta
@@ -137,8 +160,9 @@ class GameScreen(
                 return
             }
         }
-
-        // --- SYSTEM UPDATES ---
+        if (::inputSystem.isInitialized) {
+            inputSystem.currentInputTime = adjustedTime
+        }
         levelManager.updateSpawning(adjustedTime, 4.0f)
         levelManager.cleanUp(currentX)
         audioManager.update(delta)
@@ -148,6 +172,7 @@ class GameScreen(
     override fun resize(width: Int, height: Int) {
         if (::gameRenderer.isInitialized) gameRenderer.resize(width, height)
         if (::inputSystem.isInitialized) inputSystem.resize(width, height)
+        if (::pauseOverlay.isInitialized) pauseOverlay.resize(width, height)
     }
 
     override fun hide() {
@@ -156,13 +181,16 @@ class GameScreen(
     }
 
     override fun dispose() {
-
         shapeRenderer.dispose()
         audioManager.dispose()
         background.dispose()
         player.texture.dispose()
+        if (::pauseOverlay.isInitialized) pauseOverlay.dispose()
     }
 
-    override fun pause() {}
+    override fun pause() {
+        pauseGame()
+    }
+
     override fun resume() {}
 }

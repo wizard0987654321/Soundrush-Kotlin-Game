@@ -4,15 +4,13 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.JsonReader
 import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.data.ObstacleData
+import de.thm.soundrush.data.ArrowDirection
 import de.thm.soundrush.utils.Constants
-
-
 
 class LevelManager(private val laneSystem: LaneSystem) {
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0
 
-    // Liste der aktiven Objekte im Spiel (wird vom GameScreen genutzt)
     val activePlatforms = mutableListOf<NotePlatform>()
 
     fun loadLevel(jsonPath: String) {
@@ -21,15 +19,22 @@ class LevelManager(private val laneSystem: LaneSystem) {
         val list = mutableListOf<ObstacleData>()
 
         for (item in jsonArray) {
+            val arrowString = item.getString("arrow", "NONE")
+
+            val arrow = when (arrowString) {
+                "UP" -> ArrowDirection.UP
+                "DOWN" -> ArrowDirection.DOWN
+                else -> ArrowDirection.NONE
+            }
+
             list.add(
                 ObstacleData(
-                id = item.getInt("id", 0),
-                time = item.getFloat("time"),
-                duration = item.getFloat("duration"),
-                lane = item.getInt("lane"),
-                note = item.getInt("note"),
-                velocity = item.getInt("velocity")
-            )
+                    id = item.getInt("id", 0),
+                    time = item.getFloat("time"),
+                    duration = item.getFloat("duration"),
+                    lane = item.getInt("lane"),
+                    arrow = arrow
+                )
             )
         }
         allObstacles = list
@@ -44,14 +49,12 @@ class LevelManager(private val laneSystem: LaneSystem) {
 
             val data = allObstacles[nextObstacleIndex]
 
-            // Note erstellen
             val platform = NotePlatform(
                 id = data.id,
                 startX = data.time * Constants.SCROLL_SPEED,
                 laneIndex = data.lane,
                 width = data.duration * Constants.SCROLL_SPEED,
-                midiNote = data.note,
-                velocity = data.velocity,
+                arrow = data.arrow,
                 targetTime = data.time,
                 laneSystem = laneSystem
             )

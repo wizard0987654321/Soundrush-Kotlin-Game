@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
-import de.thm.soundrush.entities.PlayerColor
+
 import de.thm.soundrush.utils.Constants
 
 class GameRenderer(
@@ -40,51 +40,64 @@ class GameRenderer(
         viewport.apply()
         batch.projectionMatrix = camera.combined
         batch.begin()
-
         background.render(batch, camera.position.x, viewport.worldWidth, viewport.worldHeight)
         batch.setColor(Color.WHITE)
         player.render(batch)
         batch.end()
+
+        // 2. WELT (Formen)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+
         shapeRenderer.projectionMatrix = camera.combined
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+
+
+
         for (platform in levelManager.activePlatforms) {
             if (platform.startX > camera.position.x - viewport.worldWidth &&
                 platform.startX < camera.position.x + viewport.worldWidth) {
                 platform.render(shapeRenderer, renderTime)
             }
         }
+
         shapeRenderer.end()
+        Gdx.gl.glDisable(GL20.GL_BLEND)
+        renderPauseButton()
 
-        if (::inputSystem.isInitialized) {
-            renderUI()
-        }
+
+
     }
-
-    private fun renderUI() {
+    private fun renderPauseButton() {
         uiViewport.apply()
+
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = uiCamera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        val switchColor = when (player.currentColor) {
-            PlayerColor.CYAN -> Color.CYAN
-            PlayerColor.MAGENTA -> Color.MAGENTA
-        }
-        drawButton(inputSystem.colorSwitchButton, inputSystem.isColorSwitchPressed, switchColor)
-        drawButton(inputSystem.upButton, inputSystem.isUpPressed, Color.ORANGE)
-        drawButton(inputSystem.downButton, inputSystem.isDownPressed, Color.ORANGE)
+        // Button Hintergrund
+        shapeRenderer.color = Color(1f, 1f, 1f, 0.3f)
+        shapeRenderer.circle(inputSystem.pauseButton.x, inputSystem.pauseButton.y, inputSystem.pauseButton.radius)
+
+        // Pause Symbol (zwei Balken)
+        shapeRenderer.color = Color.WHITE
+        val barWidth = 10f
+        val barHeight = 30f
+        val spacing = 8f
+        val cx = inputSystem.pauseButton.x
+        val cy = inputSystem.pauseButton.y
+
+        shapeRenderer.rect(cx - spacing - barWidth, cy - barHeight / 2, barWidth, barHeight)
+        shapeRenderer.rect(cx + spacing, cy - barHeight / 2, barWidth, barHeight)
 
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
     }
 
-    private fun drawButton(circle: Circle, isPressed: Boolean, color: Color) {
-        if (isPressed) shapeRenderer.color = Color(color.r, color.g, color.b, 0.8f)
-        else shapeRenderer.color = Color(color.r, color.g, color.b, 0.4f)
-        shapeRenderer.circle(circle.x, circle.y, circle.radius)
-    }
+
+
 
     fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
