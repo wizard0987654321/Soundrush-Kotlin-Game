@@ -39,16 +39,16 @@ object LevelConfiguration {
             levelDataPath = "music/levels/level_data.json",
             musicBackPath = "music/levels/tetris_background.ogg",
             musicLeadPath = "music/levels/tetris_melody.ogg",
-            cardBackgroundPath = "images/backgrounds/sharedLandscape.png",
+            cardBackgroundPath = "images/backgrounds/test_neon_background.png",
 
-            backLayer1Path = "images/backgrounds/sharedLandscape.png",
-            backLayer2Path = "images/backgrounds/sharedLandscape.png",
+            backLayer1Path = "images/backgrounds/landscape1.png",
+            backLayer2Path = "images/backgrounds/landscape1.png",
 
-            middleLayer1Path = "images/backgrounds/mountains1.1.png",
-            middleLayer2Path = "images/backgrounds/mountains1.2.png",
+            middleLayer1Path = "images/backgrounds/area1.1.png",
+            middleLayer2Path = "images/backgrounds/area1.2.png",
 
-            frontLayer1Path = "images/backgrounds/cloudsAndDrones1.1.png",
-            frontLayer2Path = "images/backgrounds/cloudsAndDrones1.2.png"
+            frontLayer1Path = "images/backgrounds/sky1.1.png",
+            frontLayer2Path = "images/backgrounds/sky1.2.png"
         ),
         Level(
             id = 2,
@@ -59,16 +59,16 @@ object LevelConfiguration {
             levelDataPath = "music/levels/level_data.json",
             musicBackPath = "music/levels/tetris_background.ogg",
             musicLeadPath = "music/levels/tetris_melody.ogg",
-            cardBackgroundPath = "images/backgrounds/test_forest_background.png",
+            cardBackgroundPath = "images/backgrounds/test_alien_background.png",
 
-            backLayer1Path = "images/backgrounds/test_forest_background.png",
-            backLayer2Path = "images/backgrounds/test_forest_background.png",
+            backLayer1Path = "images/backgrounds/landscape2.png",
+            backLayer2Path = "images/backgrounds/landscape2.png",
 
-            middleLayer1Path = "images/backgrounds/mountains1.1.png",
-            middleLayer2Path = "images/backgrounds/mountains1.2.png",
+            middleLayer1Path = "images/backgrounds/area2.1.png",
+            middleLayer2Path = "images/backgrounds/area2.2.png",
 
-            frontLayer1Path = "images/backgrounds/cloudsAndDrones1.1.png",
-            frontLayer2Path = "images/backgrounds/cloudsAndDrones1.2.png"
+            frontLayer1Path = "images/backgrounds/sky2.1.png",
+            frontLayer2Path = "images/backgrounds/sky2.2.png"
         ),
         // Das muss noch gemacht werden
         Level(
@@ -85,11 +85,11 @@ object LevelConfiguration {
             backLayer1Path = "images/backgrounds/test_neon_background.png",
             backLayer2Path = "images/backgrounds/test_neon_background.png",
 
-            middleLayer1Path = "images/backgrounds/mountains1.1.png",
-            middleLayer2Path = "images/backgrounds/mountains1.2.png",
+            middleLayer1Path = "images/backgrounds/test_neon_background.png",
+            middleLayer2Path = "images/backgrounds/test_neon_background.png",
 
-            frontLayer1Path = "images/backgrounds/cloudsAndDrones1.1.png",
-            frontLayer2Path = "images/backgrounds/cloudsAndDrones1.2.png"
+            frontLayer1Path = "images/backgrounds/test_neon_background.png",
+            frontLayer2Path = "images/backgrounds/test_neon_background.png"
         ),
         Level(
             id = 4,
@@ -105,11 +105,11 @@ object LevelConfiguration {
             backLayer1Path = "images/backgrounds/test_neon_background.png",
             backLayer2Path = "images/backgrounds/test_neon_background.png",
 
-            middleLayer1Path = "images/backgrounds/mountains1.1.png",
-            middleLayer2Path = "images/backgrounds/mountains1.2.png",
+            middleLayer1Path = "images/backgrounds/test_neon_background.png",
+            middleLayer2Path = "images/backgrounds/test_neon_background.png",
 
-            frontLayer1Path = "images/backgrounds/cloudsAndDrones1.1.png",
-            frontLayer2Path = "images/backgrounds/cloudsAndDrones1.2.png"
+            frontLayer1Path = "images/backgrounds/test_neon_background.png",
+            frontLayer2Path = "images/backgrounds/test_neon_background.png"
         )
     )
 
