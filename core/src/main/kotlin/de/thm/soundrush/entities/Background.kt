@@ -5,24 +5,36 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import kotlin.math.abs
 
 class Background(
-    private val landscape1: Texture,
-    private val clouds1: Texture,
-    private val mountains1: Texture,
-    private val landscape2: Texture,
-    private val clouds2: Texture,
-    private val mountains2: Texture,
-    private val worldHeight: Float
+    // 1. Hintergrund-Ebene
+    private val back1: Texture,
+    private val back2: Texture,
+
+    // 2. Mittlere Ebene
+    private val mid1: Texture,
+    private val mid2: Texture,
+
+    // 3. Vordere Ebene
+    private val front1: Texture,
+    private val front2: Texture,
+
+    private val worldHeight: Float,
+
+    // Vertikale Offsets für jede Ebene (Standard: 0)
+    private val backOffsetY: Float = 0f,
+    private val midOffsetY: Float = 0.05f,
+    private val frontOffsetY: Float = 0f
 ) {
     private data class ParallaxLayer(
         val texture1: Texture,
         val texture2: Texture,
-        val speedFactor: Float
+        val speedFactor: Float,
+        val offsetY: Float
     )
 
     private val layers: List<ParallaxLayer> = listOf(
-        ParallaxLayer(landscape1, landscape2, 0.85f),  // 1. Hinten - Grundhintergrund
-        ParallaxLayer(clouds1, clouds2, 0.2f),         // 2. Darüber - Wolken
-        ParallaxLayer(mountains1, mountains2, 0.5f)    // 3. Ganz vorne - Berge
+        ParallaxLayer(back1, back2, 0.95f, backOffsetY),  // Himmel - fast still
+        ParallaxLayer(mid1, mid2, 0.75f, midOffsetY),     // Berge - langsam
+        ParallaxLayer(front1, front2, 0.3f, frontOffsetY) // Wolken/Drohnen - schnell
     )
 
     fun render(batch: SpriteBatch, cameraX: Float, viewportWidth: Float, viewportHeight: Float) {
@@ -31,10 +43,8 @@ class Background(
             val effectiveCameraX = cameraX - parallaxOffset
             val startX = effectiveCameraX - viewportWidth / 2
 
-            // We assume the tile width is the viewport width
             val tileWidth = viewportWidth
 
-            // Determine which tile index we are starting at
             val firstTileIndex = Math.floor((startX / tileWidth).toDouble()).toInt()
 
             var drawX = firstTileIndex * tileWidth + parallaxOffset
@@ -43,12 +53,11 @@ class Background(
             val endX = cameraX + viewportWidth / 2 + tileWidth
 
             while (drawX < endX) {
-                //abs() - for negative coordinates correctly if camera goes left
                 val useTexture1 = abs(currentTileIndex) % 2 == 0
-
                 val currentTexture = if (useTexture1) layer.texture1 else layer.texture2
 
-                batch.draw(currentTexture, drawX, 0f, tileWidth, viewportHeight)
+                // Y-Position mit Offset
+                batch.draw(currentTexture, drawX, layer.offsetY, tileWidth, viewportHeight)
 
                 drawX += tileWidth
                 currentTileIndex++
@@ -57,12 +66,9 @@ class Background(
     }
 
     fun dispose() {
-        landscape1.dispose()
-        clouds1.dispose()
-        mountains1.dispose()
-        landscape2.dispose()
-        clouds2.dispose()
-        mountains2.dispose()
+        val texturesToDispose = setOf(back1, back2, mid1, mid2, front1, front2)
+        for (tex in texturesToDispose) {
+            tex.dispose()
+        }
     }
 }
-

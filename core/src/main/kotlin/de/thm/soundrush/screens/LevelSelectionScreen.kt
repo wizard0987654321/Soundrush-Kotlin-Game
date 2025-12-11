@@ -18,7 +18,7 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.Main
-
+import de.thm.soundrush.utils.LevelConfiguration
 // Datenklasse für ein Level
 data class Level(
     val id: Int,
@@ -44,10 +44,12 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val MIN_WORLD_WIDTH = 1920f
     private val MIN_WORLD_HEIGHT = 1080f
 
-    private val levels = mutableListOf<Level>()
+    private val levels = LevelConfiguration.levels
     private val levelTextures = mutableMapOf<Int, Texture>()
 
     private val backButton = Rectangle(50f, 950f, 220f, 90f) // Position oben links
+
+
 
     // --- KARUSSELL EINSTELLUNGEN ---
     private val cardWidth = 1000f
@@ -67,22 +69,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
         font.data.setScale(3f)
 
-        // 1. Level-Daten initialisieren
-        levels.add(Level(1, "Neon City", "Easy", 0, true, Rectangle(),
-            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
-            "images/backgrounds/test_neon_background.png"))
-
-        levels.add(Level(2, "Crystal Canyon", "Medium", 0, true, Rectangle(),
-            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
-            "images/backgrounds/test_forest_background.png"))
-
-        levels.add(Level(3, "Cyber Mountains", "Hard", 0, false, Rectangle(),
-            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
-            "images/backgrounds/mountains1.1.png"))
-
-        levels.add(Level(4, "Dark Void", "Expert", 0, false, Rectangle(),
-            "music/levels/level_data.json", "music/levels/tetris_background.ogg", "music/levels/tetris_melody.ogg",
-            "images/backgrounds/mountains1.2.png"))
 
         // 2. Bilder laden
         for (level in levels) {
@@ -90,7 +76,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 levelTextures[level.id] = Texture(Gdx.files.internal(level.cardBackgroundPath))
             } catch (e: Exception) {
                 Gdx.app.error("LevelSelect", "Bild fehlt: ${level.cardBackgroundPath}")
-                levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/mainmenu_background.png"))
+                // Fallback Textur
+                levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/test_forest_background.png"))
             }
         }
     }
@@ -124,13 +111,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                     if (level.unlocked) {
                         // Spiel starten -> HIER WAR DER FEHLER
                         // Wir müssen 'game' jetzt als ersten Parameter übergeben!
-                        game.setScreen(GameScreen(
-                            game, // <--- DAS WURDE HINZUGEFÜGT
-                            level.levelDataPath,
-                            level.musicBackPath,
-                            level.musicLeadPath,
-                            level.id
-                        ))
+                        game.setScreen(GameScreen(game, level.id))
                     }
                     return true
                 }

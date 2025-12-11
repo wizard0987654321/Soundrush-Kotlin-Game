@@ -11,12 +11,9 @@ import de.thm.soundrush.entities.Player
 import de.thm.soundrush.systems.*
 import de.thm.soundrush.utils.Constants
 import kotlin.math.max
-
+import de.thm.soundrush.utils.LevelConfiguration
 class GameScreen(
-    private val game: Main, // Wichtig für den Screen-Wechsel
-    val levelPath: String,
-    val audioBackPath: String,
-    val audioLeadPath: String,
+    private val game: Main,
     val levelId: Int
 ) : Screen {
 
@@ -50,16 +47,37 @@ class GameScreen(
     private var renderTime: Float = 0f
 
     override fun show() {
+
+        val levelData = LevelConfiguration.getLevelById(levelId)
+        Gdx.app.log("GameScreen", "Starte Level: ${levelData.name}")
         // 1. Entities initialisieren
         player = Player(Texture("sprites/testimage.png"), laneSystem)
-        val bgTex = Texture("images/backgrounds/test_forest_background.png")
+        val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
+        val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
 
-        // Hintergrund initialisieren (hier vereinfacht mit der gleichen Textur, passe es an deine Assets an)
-        background = Background(bgTex, bgTex, bgTex, bgTex, bgTex, bgTex, Constants.WORLD_HEIGHT)
+        val texMid1 = Texture(Gdx.files.internal(levelData.middleLayer1Path))
+        val texMid2 = Texture(Gdx.files.internal(levelData.middleLayer2Path))
+
+        val texFront1 = Texture(Gdx.files.internal(levelData.frontLayer1Path))
+        val texFront2 = Texture(Gdx.files.internal(levelData.frontLayer2Path))
+
+
+        background = Background(
+            back1 = texBack1,
+            back2 = texBack2,
+
+            mid1 = texMid1,
+            mid2 = texMid2,
+
+            front1 = texFront1,
+            front2 = texFront2,
+
+            worldHeight = Constants.WORLD_HEIGHT
+        )
 
         // 2. Manager laden
-        levelManager.loadLevel(levelPath)
-        audioManager.load(audioBackPath, audioLeadPath)
+        levelManager.loadLevel(levelData.levelDataPath)
+        audioManager.load(levelData.musicBackPath, levelData.musicLeadPath)
 
         // 3. SYSTEM INITIALISIERUNG (Reihenfolge ist kritisch!)
 
