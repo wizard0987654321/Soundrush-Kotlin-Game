@@ -21,7 +21,8 @@ class NotePlatform(
     val width: Float, // Das ist jetzt die tatsächliche Länge der Note
     val arrow: ArrowDirection,
     val targetTime: Float,
-    laneSystem: LaneSystem
+    laneSystem: LaneSystem,
+    val isVirus: Boolean
 ) {
     var hitResult = HitResult.NONE
 
@@ -49,11 +50,14 @@ class NotePlatform(
         val drawY = centerY - noteHeight / 2f
 
         shapeRenderer.color = when (hitResult) {
-            HitResult.PERFECT -> Color.GOLD   // Super!
-            HitResult.GOOD    -> Color.GREEN  // Gut
-            HitResult.OKAY    -> Color.YELLOW // Okay/Knapp
-            HitResult.MISSED  -> Color.GRAY   // Verpasst
-            HitResult.NONE    -> Color.CYAN   // Normal
+            HitResult.PERFECT -> Color.GOLD
+            HitResult.GOOD    -> Color.GREEN
+            HitResult.OKAY    -> Color.YELLOW
+            HitResult.MISSED  -> Color.GRAY
+            HitResult.NONE    -> {
+                // check if its a virus when it hasnt been hit yet
+                if (isVirus) Color.RED else Color.CYAN
+            }
         }
 
         // 2. FORM ZEICHNEN (Ellipse statt Circle)
@@ -62,7 +66,7 @@ class NotePlatform(
 
         // 3. PFEIL ZEICHNEN (Immer mittig)
         if (hitResult == HitResult.NONE) {
-            drawArrow(shapeRenderer, centerX, centerY, noteHeight * 0.6f)
+            drawArrow(shapeRenderer, centerX, centerY, noteHeight * 0.6f, drawWidth)
         }
 
         // 4. APPROACH ANIMATION
@@ -75,7 +79,12 @@ class NotePlatform(
                 val animWidth = drawWidth * scaleFactor
                 val animHeight = noteHeight * scaleFactor
 
-                shapeRenderer.color = Color(0f, 1f, 1f, 0.3f)
+                // change the ring color to reddish if its a virus
+                if (isVirus) {
+                    shapeRenderer.color = Color(1f, 0f, 0f, 0.4f) // Semi-transparent Red
+                } else {
+                    shapeRenderer.color = Color(0f, 1f, 1f, 0.3f) // Semi-transparent Cyan
+                }
 
                 // Zentriert um den Mittelpunkt zeichnen
                 shapeRenderer.ellipse(
@@ -88,12 +97,44 @@ class NotePlatform(
         }
     }
 
-    private fun drawArrow(shapeRenderer: ShapeRenderer, centerX: Float, centerY: Float, size: Float) {
+    private fun drawArrow(shapeRenderer: ShapeRenderer, centerX: Float, centerY: Float, size: Float, drawWidth: Float) {
         shapeRenderer.color = Color.WHITE
         when (arrow) {
             ArrowDirection.UP -> shapeRenderer.triangle(centerX, centerY + size * 0.5f, centerX - size * 0.5f, centerY - size * 0.5f, centerX + size * 0.5f, centerY - size * 0.5f)
             ArrowDirection.DOWN -> shapeRenderer.triangle(centerX, centerY - size * 0.5f, centerX - size * 0.5f, centerY + size * 0.5f, centerX + size * 0.5f, centerY + size * 0.5f)
             ArrowDirection.NONE -> shapeRenderer.circle(centerX, centerY, size * 0.2f)
+        }
+
+        // ai help
+        if (isVirus && hitResult == HitResult.NONE) {
+            shapeRenderer.color = Color.RED
+
+            val spikeCount = 12 // Increased count for a more "filled" look
+            val spikeLength = (size / 0.6f) * 0.15f // Small, sharp spikes
+            val radiusX = drawWidth / 2f
+            val radiusY = (size / 0.6f)
+
+            // The "width" of the triangle base in radians
+            val baseSpread = 0.15f
+
+            for (i in 0 until spikeCount) {
+                val angle = (i * (360f / spikeCount)) * (Math.PI.toFloat() / 180f)
+
+                // 1. THE TIP (Outside)
+                val tipX = centerX + Math.cos(angle.toDouble()).toFloat() * (radiusX + spikeLength)
+                val tipY = centerY + Math.sin(angle.toDouble()).toFloat() * (radiusY + spikeLength)
+
+                // 2. BASE POINT A (On edge, slightly left of angle)
+                val baseAX = centerX + Math.cos((angle - baseSpread).toDouble()).toFloat() * radiusX
+                val baseAY = centerY + Math.sin((angle - baseSpread).toDouble()).toFloat() * radiusY
+
+                // 3. BASE POINT B (On edge, slightly right of angle)
+                val baseBX = centerX + Math.cos((angle + baseSpread).toDouble()).toFloat() * radiusX
+                val baseBY = centerY + Math.sin((angle + baseSpread).toDouble()).toFloat() * radiusY
+
+                // Draw the triangle spike
+                shapeRenderer.triangle(tipX, tipY, baseAX, baseAY, baseBX, baseBY)
+            }
         }
     }
 }

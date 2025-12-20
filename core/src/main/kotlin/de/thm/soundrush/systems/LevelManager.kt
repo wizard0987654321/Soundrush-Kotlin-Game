@@ -18,14 +18,15 @@ class LevelManager(private val laneSystem: LaneSystem) {
         val jsonArray = JsonReader().parse(jsonFile)
         val list = mutableListOf<ObstacleData>()
 
-        for (item in jsonArray) {
+        for ((index, item) in jsonArray.withIndex()) {
             val arrowString = item.getString("arrow", "NONE")
-
             val arrow = when (arrowString) {
                 "UP" -> ArrowDirection.UP
                 "DOWN" -> ArrowDirection.DOWN
                 else -> ArrowDirection.NONE
             }
+
+            val isVirus = (index + 1) % 15 == 0
 
             list.add(
                 ObstacleData(
@@ -33,7 +34,8 @@ class LevelManager(private val laneSystem: LaneSystem) {
                     time = item.getFloat("time"),
                     duration = item.getFloat("duration"),
                     lane = item.getInt("lane"),
-                    arrow = arrow
+                    arrow = arrow,
+                    isVirus = isVirus
                 )
             )
         }
@@ -56,7 +58,8 @@ class LevelManager(private val laneSystem: LaneSystem) {
                 width = data.duration * Constants.SCROLL_SPEED,
                 arrow = data.arrow,
                 targetTime = data.time,
-                laneSystem = laneSystem
+                laneSystem = laneSystem,
+                isVirus = data.isVirus
             )
 
             activePlatforms.add(platform)

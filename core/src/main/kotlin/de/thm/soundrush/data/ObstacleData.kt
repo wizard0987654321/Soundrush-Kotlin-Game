@@ -7,5 +7,6 @@ data class ObstacleData(
     val time: Float,
     val duration: Float,
     val lane: Int,
-    val arrow: ArrowDirection
+    val arrow: ArrowDirection,
+    val isVirus: Boolean = false
 )
