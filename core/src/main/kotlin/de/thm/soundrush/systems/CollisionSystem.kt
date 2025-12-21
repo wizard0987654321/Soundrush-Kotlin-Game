@@ -4,11 +4,13 @@ import de.thm.soundrush.entities.HitResult
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
 import kotlin.math.abs
+import com.badlogic.gdx.Gdx
 
 class CollisionSystem(
     private val levelManager: LevelManager,
     private val player: Player,
-    private val audioManager: AudioManager
+    private val audioManager: AudioManager,
+    private val inputSystem: InputSystem
 ) {
 
     fun checkTiming(currentTime: Float) {
@@ -24,13 +26,35 @@ class CollisionSystem(
             val absDiff = abs(timeDiff)
 
             if (platform.isVirus) {
-                // If the player is in the same lane and the virus is "passing" the player
-                if (platform.laneIndex == player.getCurrentLaneIndex() && absDiff <= Constants.WINDOW_OKAY) {
-                    // PLAYER TOUCHED THE VIRUS
-                    platform.hitResult = HitResult.MISSED // Mark as missed/penalty
-                    // You could trigger player.reduceHealth() here
+                val playerLane = player.getCurrentLaneIndex()
+                val virusLane = platform.laneIndex
+                val isWithinXWindow = absDiff <= Constants.WINDOW_OKAY
+                val laneDiff = abs(playerLane - virusLane)
+                val didTap = inputSystem.wasTappedThisFrame
+
+                if (isWithinXWindow) {
+                    if (laneDiff == 0) {
+                        // CASE 1: Direct Collision (Same Lane) -> Always BAD
+                        Gdx.app.log("VIRUS_LOG", "CRASH! You walked into the virus.")
+                        platform.hitResult = HitResult.MISSED
+                    }
+                    else if (laneDiff == 1 && didTap) {
+                        // CASE 2: Neighbor Lane + Tap -> GOOD
+                        Gdx.app.log("VIRUS_LOG", "CLEANSED! Sound blast successful.")
+                        platform.hitResult = HitResult.GOOD
+                    }
+                    // If laneDiff is 1 but NO tap, we do nothing (Result stays NONE),
+                    // allowing the loop to check again next frame while the virus is still in range.
                 }
-                continue // Skip the rest of the scoring logic for viruses
+
+                // Optional: If the virus passes the player completely without being cleansed or hit
+                if (timeDiff < -Constants.WINDOW_OKAY && platform.hitResult == HitResult.NONE) {
+                    // The virus passed safely in a neighbor lane or far away
+                    // We can mark it as MISSED or just let it finish so it stops checking
+                    // platform.hitResult = HitResult.MISSED
+                }
+
+                continue
             }
 
             // 1. GENERELLES FENSTER (Fangen möglich?)

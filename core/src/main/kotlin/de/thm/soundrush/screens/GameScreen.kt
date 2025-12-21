@@ -72,7 +72,7 @@ class GameScreen(
         inputSystem = InputSystem(player)
         inputSystem.setUiViewport(gameRenderer.uiViewport)
         gameRenderer.inputSystem = inputSystem
-        collisionSystem = CollisionSystem(levelManager, player, audioManager)
+        collisionSystem = CollisionSystem(levelManager, player, audioManager, inputSystem)
         Gdx.input.inputProcessor = inputSystem
 
         // Pause Overlay erstellen
@@ -85,6 +85,7 @@ class GameScreen(
     }
 
     override fun render(delta: Float) {
+
         // Prüfe ob Pause gedrückt wurde
         if (inputSystem.isPausePressed) {
             inputSystem.resetPausePressed()
@@ -108,6 +109,9 @@ class GameScreen(
         if (isPaused) {
             pauseOverlay.render()
         }
+
+        inputSystem.clearTap()
+
     }
 
     private fun pauseGame() {

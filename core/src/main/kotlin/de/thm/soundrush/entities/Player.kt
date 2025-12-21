@@ -1,5 +1,6 @@
 package de.thm.soundrush.entities
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.math.MathUtils
@@ -25,6 +26,8 @@ class Player(
     // NEU: Wann haben wir uns zuletzt bewegt?
     var lastLaneChangeTime: Float = -100f // Startwert weit in der Vergangenheit
         private set
+    var lastTapTime: Float = -100f
+        private set
 
     init {
         setTargetPosition()
@@ -49,6 +52,10 @@ class Player(
             // Zeitstempel speichern
             lastLaneChangeTime = currentTime
         }
+    }
+
+    fun tap() {
+        Gdx.app.log("TAP_TRACKER", "Blast at Lane: $currentLane | X-Pos: $x")
     }
 
     // ... (Restlicher Code: setPositionX, setTargetPosition, update, render bleibt gleich) ...

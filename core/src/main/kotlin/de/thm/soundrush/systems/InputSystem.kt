@@ -92,8 +92,8 @@ class InputSystem(
         if (isTouching && !hasSwipedThisTouch) {
             wasTappedThisFrame = true
 
-            // This is like console.log in JavaScript
-            Gdx.app.log("INPUT", "Tap Detected!")
+            // for debugging
+            player.tap()
         }
 
         isTouching = false
@@ -113,6 +113,10 @@ class InputSystem(
     }
 
     fun clearTap() {
+        if (wasTappedThisFrame) {
+            Gdx.app.log("TAP_TRACKER", "3. Tap was TRUE and is now being Cleared")
+        }
+
         wasTappedThisFrame = false
     }
 
