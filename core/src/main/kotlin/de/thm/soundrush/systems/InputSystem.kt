@@ -17,6 +17,9 @@ class InputSystem(
     private var isTouching = false
     private var hasSwipedThisTouch = false
 
+    var wasTappedThisFrame = false
+        private set
+
     private val SWIPE_THRESHOLD = 80f
 
     // Diese Variable wird im GameScreen.updateLogic() jeden Frame aktualisiert
@@ -54,6 +57,8 @@ class InputSystem(
         touchStart.set(screenX.toFloat(), screenY.toFloat())
         isTouching = true
         hasSwipedThisTouch = false
+        // Reset tap status at the start of a new touch
+        wasTappedThisFrame = false
         return true
     }
 
@@ -83,6 +88,14 @@ class InputSystem(
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        // 2. LOGIC: If we never swiped, it must be a tap!
+        if (isTouching && !hasSwipedThisTouch) {
+            wasTappedThisFrame = true
+
+            // This is like console.log in JavaScript
+            Gdx.app.log("INPUT", "Tap Detected!")
+        }
+
         isTouching = false
         hasSwipedThisTouch = false
         return true
@@ -97,6 +110,10 @@ class InputSystem(
             Input.Keys.ESCAPE -> isPausePressed = true
         }
         return true
+    }
+
+    fun clearTap() {
+        wasTappedThisFrame = false
     }
 
     fun resetPausePressed() {

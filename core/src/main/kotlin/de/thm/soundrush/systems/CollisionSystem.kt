@@ -23,6 +23,16 @@ class CollisionSystem(
             val timeDiff = platform.targetTime - currentTime // +: kommt noch, -: vorbei
             val absDiff = abs(timeDiff)
 
+            if (platform.isVirus) {
+                // If the player is in the same lane and the virus is "passing" the player
+                if (platform.laneIndex == player.getCurrentLaneIndex() && absDiff <= Constants.WINDOW_OKAY) {
+                    // PLAYER TOUCHED THE VIRUS
+                    platform.hitResult = HitResult.MISSED // Mark as missed/penalty
+                    // You could trigger player.reduceHealth() here
+                }
+                continue // Skip the rest of the scoring logic for viruses
+            }
+
             // 1. GENERELLES FENSTER (Fangen möglich?)
             if (absDiff <= Constants.WINDOW_OKAY) {
 
