@@ -43,6 +43,11 @@ class GameScreen(
     private var renderTime: Float = 0f
 
     override fun show() {
+        // --- STOP MENU MUSIC HERE ---
+        // This ensures the menu music stops exactly when the game starts.
+        game.menuMusic?.stop()
+        // -----------------------------
+
         val levelData = LevelConfiguration.getLevelById(levelId)
         Gdx.app.log("GameScreen", "Starte Level: ${levelData.name}")
 
@@ -86,7 +91,7 @@ class GameScreen(
 
     override fun render(delta: Float) {
 
-        // Prüfe ob Pause gedrückt wurde
+        // Check if pause was pressed
         if (inputSystem.isPausePressed) {
             inputSystem.resetPausePressed()
             pauseGame()
@@ -100,18 +105,17 @@ class GameScreen(
             return
         }
 
-        // Spiel immer rendern (auch wenn pausiert)
+        // Always render the game (even when paused)
         if (::gameRenderer.isInitialized) {
             gameRenderer.render(renderTime)
         }
 
-        // Pause Overlay drüber rendern
+        // Render Pause Overlay on top
         if (isPaused) {
             pauseOverlay.render()
         }
 
         inputSystem.clearTap()
-
     }
 
     private fun pauseGame() {
@@ -128,6 +132,7 @@ class GameScreen(
 
     private fun exitToLevelSelect() {
         dispose()
+        // When going back, LevelSelectionScreen will restart the menu music automatically
         game.setScreen(LevelSelectionScreen(game))
     }
 
@@ -160,6 +165,7 @@ class GameScreen(
 
             if (endTimer > 2.0f) {
                 dispose()
+                // Return to main menu on game finish (logic from your code)
                 game.setScreen(MainMenuScreen(game))
                 return
             }

@@ -61,6 +61,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     }
 
     override fun show() {
+
+        if (game.menuMusic?.isPlaying == false) {
+            game.menuMusic?.play()
+        }
         val multiplexer = InputMultiplexer()
 
         multiplexer.addProcessor(GestureDetector(this))

@@ -13,18 +13,25 @@ class SplashScreen(private val game: Main) : Screen {
 
     private val batch = SpriteBatch()
     private val camera = OrthographicCamera()
-
     private val viewport = FillViewport(1920f, 1080f, camera)
 
     private var splashTexture: Texture? = null
+
     private var timer = 0f
     private val SPLASH_DURATION = 2.5f
 
     override fun show() {
         try {
             splashTexture = Texture(Gdx.files.internal("images/backgrounds/splash_background.jpeg"))
+
+            if (game.menuMusic == null) {
+                game.menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmenu_soundtrack.ogg"))
+                game.menuMusic?.isLooping = true
+                game.menuMusic?.volume = 0.5f
+            }
+
         } catch (e: Exception) {
-            Gdx.app.error("SplashScreen", "Bild nicht gefunden!", e)
+            Gdx.app.error("SplashScreen", "Fehler", e)
         }
     }
 
@@ -33,6 +40,12 @@ class SplashScreen(private val game: Main) : Screen {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
         timer += delta
+
+        if (timer > 1.0f && game.menuMusic?.isPlaying == false) {
+            game.menuMusic?.play()
+        }
+
+        // --- ÜBERGANG ZUM MENÜ ---
         if (timer > SPLASH_DURATION) {
             game.setScreen(MainMenuScreen(game))
             dispose()
