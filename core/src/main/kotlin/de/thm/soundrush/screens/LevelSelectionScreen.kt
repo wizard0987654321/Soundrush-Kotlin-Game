@@ -21,9 +21,7 @@ import de.thm.soundrush.data.LevelConfiguration
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
 
-
     private val font = BitmapFont()
-
     private val camera = OrthographicCamera()
     private val viewport: ExtendViewport
 
@@ -33,7 +31,16 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val levels = LevelConfiguration.levels
     private val levelTextures = mutableMapOf<Int, Texture>()
 
-    private val backButton = Rectangle(50f, 950f, 220f, 90f)
+    private lateinit var titleTexture: Texture
+
+    private lateinit var backTexture: Texture
+    private lateinit var backPressedTexture: Texture
+
+    // --- FIX IS HERE ---
+    // Image is 151x142 (almost square).
+    // We set it to 150x140 to keep the correct shape.
+    private val backButton = Rectangle(50f, 900f, 150f, 140f)
+    // -------------------
 
     private val cardWidth = 1000f
     private val cardHeight = 560f
@@ -44,29 +51,42 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private var scrollX = 0f
     private var targetScrollX = 0f
 
-    private val cyanColor = Color(0f, 0.9f, 0.95f, 1f)
-
     init {
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
         font.data.setScale(3f)
+
+        try {
+            titleTexture = Texture(Gdx.files.internal("images/LevelAuswahl.png"))
+        } catch (e: Exception) {
+            Gdx.app.error("LevelSelection", "Title image not found!", e)
+            titleTexture = Texture(Gdx.files.internal("images/title.png"))
+        }
+
+        try {
+            backTexture = Texture(Gdx.files.internal("images/buttons/btn_back.png"))
+            backPressedTexture = Texture(Gdx.files.internal("images/buttons/btn_back_pressed.png"))
+        } catch (e: Exception) {
+            Gdx.app.error("LevelSelection", "Back button images not found!", e)
+            backTexture = Texture(Gdx.files.internal("images/buttons/btn_play.png"))
+            backPressedTexture = backTexture
+        }
 
         for (level in levels) {
             try {
                 levelTextures[level.id] = Texture(Gdx.files.internal(level.cardBackgroundPath))
             } catch (e: Exception) {
-                Gdx.app.error("LevelSelect", "Bild fehlt: ${level.cardBackgroundPath}")
+                Gdx.app.error("LevelSelect", "Image missing: ${level.cardBackgroundPath}")
                 levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/test_forest_background.png"))
             }
         }
     }
 
     override fun show() {
-
         if (game.menuMusic?.isPlaying == false) {
             game.menuMusic?.play()
         }
-        val multiplexer = InputMultiplexer()
 
+        val multiplexer = InputMultiplexer()
         multiplexer.addProcessor(GestureDetector(this))
 
         multiplexer.addProcessor(object : InputAdapter() {
@@ -86,6 +106,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                     val level = levels[currentLevelIndex]
                     if (level.unlocked) {
+                        game.menuMusic?.stop()
                         game.setScreen(GameScreen(game, level.id))
                     }
                     return true
@@ -106,7 +127,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         viewport.apply()
         camera.update()
-        game.batch.projectionMatrix = camera.combined  // ← game.batch
+        game.batch.projectionMatrix = camera.combined
 
         targetScrollX = currentLevelIndex * itemWidth
         scrollX = MathUtils.lerp(scrollX, targetScrollX, 10f * delta)
@@ -114,7 +135,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val centerX = camera.position.x
         val centerY = camera.position.y
 
-        game.batch.begin()  // ← game.batch
+        game.batch.begin()
 
         for (i in levels.indices) {
             val level = levels[i]
@@ -148,20 +169,30 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             font.draw(game.batch, "Stars: ${level.stars}/3", x + 30f, textY)
         }
 
-        font.data.setScale(4f)
-        font.color = cyanColor
-        val titleY = centerY + cardHeight/2 + 100f
-        font.draw(game.batch, "LEVEL AUSWAHL", centerX, titleY, 0f, Align.center, false)
+        val titleTargetWidth = 800f
+        val aspectRatio = titleTexture.height.toFloat() / titleTexture.width.toFloat()
+        val titleTargetHeight = titleTargetWidth * aspectRatio
+
+        val titleX = centerX - (titleTargetWidth / 2)
+        val titleY = centerY + cardHeight/2 + 50f
+
+        game.batch.draw(titleTexture, titleX, titleY, titleTargetWidth, titleTargetHeight)
 
         font.data.setScale(3f)
         font.color = Color.WHITE
         font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}", centerX, centerY - cardHeight/2 - 60f, 0f, Align.center, false)
 
-        font.data.setScale(2.5f)
-        font.color = cyanColor
-        font.draw(game.batch, "< BACK", backButton.x, backButton.y + backButton.height/2 + 10f)
+        // Draw Back Button
+        val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
+        viewport.unproject(touchPos)
+        val isTouching = Gdx.input.isTouched
+        val isBackHovered = backButton.contains(touchPos.x, touchPos.y)
 
-        game.batch.end()  // ← game.batch
+        val currentBackTexture = if (isTouching && isBackHovered) backPressedTexture else backTexture
+
+        game.batch.draw(currentBackTexture, backButton.x, backButton.y, backButton.width, backButton.height)
+
+        game.batch.end()
     }
 
     override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
@@ -200,8 +231,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun resume() {}
 
     override fun dispose() {
-        // ENTFERNT: batch.dispose()
         font.dispose()
+        titleTexture.dispose()
+        backTexture.dispose()
+        backPressedTexture.dispose()
         for (tex in levelTextures.values) {
             tex.dispose()
         }
