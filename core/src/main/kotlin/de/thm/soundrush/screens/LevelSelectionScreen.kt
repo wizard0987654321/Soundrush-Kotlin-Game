@@ -7,6 +7,7 @@ import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.input.GestureDetector
@@ -36,11 +37,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private lateinit var backTexture: Texture
     private lateinit var backPressedTexture: Texture
 
-    // --- FIX IS HERE ---
-    // Image is 151x142 (almost square).
-    // We set it to 150x140 to keep the correct shape.
     private val backButton = Rectangle(50f, 900f, 150f, 140f)
-    // -------------------
 
     private val cardWidth = 1000f
     private val cardHeight = 560f
@@ -53,6 +50,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     init {
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
+
+        // Default scale fallback
         font.data.setScale(3f)
 
         try {
@@ -71,14 +70,25 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             backPressedTexture = backTexture
         }
 
+        // --- NEW: Load textures and make them ROUND ---
         for (level in levels) {
             try {
-                levelTextures[level.id] = Texture(Gdx.files.internal(level.cardBackgroundPath))
+                // 1. Load the original square image
+                val originalTexture = Texture(Gdx.files.internal(level.cardBackgroundPath))
+
+                // 2. Cut the corners (Radius: 60px)
+                val roundedTexture = createRoundedTexture(originalTexture, 60)
+
+                // 3. Save the rounded one and dispose the square one to save memory
+                levelTextures[level.id] = roundedTexture
+                originalTexture.dispose()
+
             } catch (e: Exception) {
                 Gdx.app.error("LevelSelect", "Image missing: ${level.cardBackgroundPath}")
                 levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/test_forest_background.png"))
             }
         }
+        // ----------------------------------------------
     }
 
     override fun show() {
@@ -151,14 +161,15 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             } else {
                 game.batch.setColor(0.3f, 0.3f, 0.3f, 1f)
             }
+            // Draw the texture (it is already rounded now!)
             game.batch.draw(texture, x, y, cardWidth, cardHeight)
 
             game.batch.setColor(1f, 1f, 1f, 1f)
             val textY = y + 40f
 
-            font.data.setScale(2f)
+            font.data.setScale(3.5f)
             font.color = getDifficultyColor(level.difficulty)
-            font.draw(game.batch, level.difficulty, x + cardWidth - 20f, y + cardHeight - 20f, 0f, Align.right, false)
+            font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
 
             font.data.setScale(3.5f)
             font.color = Color.WHITE
@@ -182,7 +193,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = Color.WHITE
         font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}", centerX, centerY - cardHeight/2 - 60f, 0f, Align.center, false)
 
-        // Draw Back Button
         val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
         viewport.unproject(touchPos)
         val isTouching = Gdx.input.isTouched
@@ -238,5 +248,47 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         for (tex in levelTextures.values) {
             tex.dispose()
         }
+    }
+
+    // --- HELPER FUNCTION TO MAKE IMAGES ROUND ---
+    private fun createRoundedTexture(source: Texture, radius: Int): Texture {
+        if (!source.textureData.isPrepared) {
+            source.textureData.prepare()
+        }
+        val sourcePixmap = source.textureData.consumePixmap()
+        val w = sourcePixmap.width
+        val h = sourcePixmap.height
+
+        // 1. Create a mask (White shape on transparent background)
+        val mask = Pixmap(w, h, Pixmap.Format.RGBA8888)
+        mask.setColor(Color.WHITE)
+        // Draw circles at corners
+        mask.fillCircle(radius, radius, radius)
+        mask.fillCircle(w - radius, radius, radius)
+        mask.fillCircle(radius, h - radius, radius)
+        mask.fillCircle(w - radius, h - radius, radius)
+        // Draw connecting rectangles
+        mask.fillRectangle(radius, 0, w - 2 * radius, h)
+        mask.fillRectangle(0, radius, w, h - 2 * radius)
+
+        // 2. Apply mask to source
+        // We create a NEW pixmap for the result
+        val result = Pixmap(w, h, Pixmap.Format.RGBA8888)
+
+        // Loop through every pixel (this is a bit slow but okay for loading screens)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val maskVal = mask.getPixel(x, y)
+                if ((maskVal and 0x000000ff) != 0) { // If mask is not transparent
+                    result.drawPixel(x, y, sourcePixmap.getPixel(x, y))
+                }
+            }
+        }
+
+        // 3. Clean up
+        mask.dispose()
+        // Note: We do NOT dispose sourcePixmap here because it belongs to source textureData
+
+        return Texture(result)
     }
 }
