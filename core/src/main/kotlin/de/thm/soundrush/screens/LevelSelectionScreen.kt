@@ -51,6 +51,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     init {
         viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
 
+        font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         // Default scale fallback
         font.data.setScale(3f)
 
