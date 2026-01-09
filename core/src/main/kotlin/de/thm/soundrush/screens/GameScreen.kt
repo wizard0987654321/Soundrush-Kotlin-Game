@@ -21,7 +21,7 @@ class GameScreen(
 ) : Screen {
 
     private val shapeRenderer = ShapeRenderer()
-
+    private val scoreManager = ScoreManager()
     private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT, 5)
     private val audioManager = AudioManager()
     private val levelManager = LevelManager(laneSystem)
@@ -87,7 +87,7 @@ class GameScreen(
         inputSystem = InputSystem(player)
         inputSystem.setUiViewport(gameRenderer.uiViewport)
         gameRenderer.inputSystem = inputSystem
-        collisionSystem = CollisionSystem(levelManager, player, audioManager, inputSystem)
+        collisionSystem = CollisionSystem(levelManager, player, audioManager, inputSystem, scoreManager)
 
         Gdx.input.inputProcessor = inputSystem
 
@@ -124,7 +124,8 @@ class GameScreen(
 
         // --- 3. RENDER GAME ---
         if (::gameRenderer.isInitialized) {
-            gameRenderer.render(renderTime)
+            gameRenderer.render(renderTime, scoreManager)
+
         }
 
         // --- 4. RENDER PAUSE BUTTON (On Top) ---
@@ -211,8 +212,12 @@ class GameScreen(
             isGameFinished = true
             endTimer += delta
             if (endTimer > 2.0f) {
+                scoreManager.saveHighscore(levelId)  // NEU: Score speichern
+
+                Gdx.app.log("GameEnd", "Final Score: ${scoreManager.currentScore} | Rank: ${scoreManager.getRank()}")
+
                 dispose()
-                game.setScreen(MainMenuScreen(game))
+                game.setScreen(LevelSelectionScreen(game))  // Zu Level Selection statt Main Menu
                 return
             }
         }

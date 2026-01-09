@@ -168,17 +168,36 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             game.batch.setColor(1f, 1f, 1f, 1f)
             val textY = y + 40f
 
+            // NEU: Highscore & Rank dynamisch laden
+            val highscore = level.getHighscore()
+            val rank = level.getRank()
+
+// Difficulty
             font.data.setScale(3.5f)
             font.color = getDifficultyColor(level.difficulty)
             font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
 
+// Level Name
             font.data.setScale(3.5f)
             font.color = Color.WHITE
             font.draw(game.batch, level.name, x + 30f, textY + 60f)
 
-            font.data.setScale(2f)
-            font.color = Color.YELLOW
-            font.draw(game.batch, "Stars: ${level.stars}/3", x + 30f, textY)
+// Highscore anzeigen
+            font.data.setScale(2.5f)
+            font.color = Color.CYAN
+            if (highscore > 0) {
+                font.draw(game.batch, "Highscore: $highscore", x + 30f, textY - 40f)
+            } else {
+                font.draw(game.batch, "Highscore: ---", x + 30f, textY - 40f)
+            }
+            font.data.setScale(3f)
+            font.color = getRankColor(rank)
+            if (rank != "-") {
+                font.draw(game.batch, "Rank: $rank", x + 30f, textY - 100f)
+            } else {
+                font.color = Color.GRAY
+                font.draw(game.batch, "Rank: -", x + 30f, textY - 100f)
+            }
         }
 
         val titleTargetWidth = 800f
@@ -240,6 +259,17 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     override fun pause() {}
     override fun resume() {}
+
+    private fun getRankColor(rank: String): Color {
+        return when (rank) {
+            "S" -> Color(1f, 0.84f, 0f, 1f)  // Gold
+            "A" -> Color(0.75f, 0.75f, 0.75f, 1f)  // Silber
+            "B" -> Color(0.8f, 0.5f, 0.2f, 1f)  // Bronze
+            "C" -> Color.ORANGE
+            "D" -> Color.RED
+            else -> Color.GRAY
+        }
+    }
 
     override fun dispose() {
         font.dispose()

@@ -1,5 +1,6 @@
 package de.thm.soundrush.data
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
 
 data class Level(
@@ -25,6 +26,18 @@ data class Level(
     val frontLayer2Path: String
 ) {
     val bounds: Rectangle = Rectangle()
+
+    // NEU: Highscore aus Preferences laden
+    fun getHighscore(): Int {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        return prefs.getInteger("level_${id}_highscore", 0)
+    }
+
+    // NEU: Rank aus Preferences laden
+    fun getRank(): String {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        return prefs.getString("level_${id}_rank", "-")
+    }
 }
 
 object LevelConfiguration {
