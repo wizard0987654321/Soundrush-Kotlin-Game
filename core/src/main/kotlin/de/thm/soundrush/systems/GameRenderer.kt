@@ -62,7 +62,7 @@ class GameRenderer(
         screenShake.update(delta, camera)
         camera.update()
 
-        // === WELT ===
+        // === WORLD ===
         viewport.apply()
         batch.projectionMatrix = camera.combined
 
@@ -146,21 +146,11 @@ class GameRenderer(
         shapeRenderer.projectionMatrix = uiCamera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Pause Button
-        shapeRenderer.color = Color(1f, 1f, 1f, 0.3f)
-        shapeRenderer.circle(inputSystem.pauseButton.x, inputSystem.pauseButton.y, inputSystem.pauseButton.radius)
+        // --- OLD PAUSE BUTTON REMOVED ---
+        // I deleted the "circle" and "rect" calls here.
+        // Now it will only draw the Accuracy Bar below.
 
-        shapeRenderer.color = Color.WHITE
-        val barWidth = 10f
-        val barHeight = 30f
-        val spacing = 8f
-        val cx = inputSystem.pauseButton.x
-        val cy = inputSystem.pauseButton.y
-
-        shapeRenderer.rect(cx - spacing - barWidth, cy - barHeight / 2, barWidth, barHeight)
-        shapeRenderer.rect(cx + spacing, cy - barHeight / 2, barWidth, barHeight)
-
-        // Accuracy Bar Hintergrund
+        // Accuracy Bar Background
         val barX = 20f
         val barY = uiViewport.worldHeight - 100f
         val barW = 200f
