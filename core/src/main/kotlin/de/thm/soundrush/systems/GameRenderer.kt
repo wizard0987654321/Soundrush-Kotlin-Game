@@ -139,76 +139,93 @@ class GameRenderer(
 
     private fun renderUI(currentTime: Float) {
         uiViewport.apply()
+        val width = uiViewport.worldWidth
+        val height = uiViewport.worldHeight
 
+        val headerHeight = 120f
+
+        // --- 1. HEADER BAR & ACCURACY LINE ---
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = uiCamera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        // --- OLD PAUSE BUTTON REMOVED ---
-        // I deleted the "circle" and "rect" calls here.
-        // Now it will only draw the Accuracy Bar below.
+        // Header Background
+        shapeRenderer.color = Color(0f, 0f, 0f, 0.6f)
+        shapeRenderer.rect(0f, height - headerHeight, width, headerHeight)
 
-        // Accuracy Bar Background
-        val barX = 20f
-        val barY = uiViewport.worldHeight - 100f
-        val barW = 200f
-        val barH = 12f
+        // Accuracy Line (Bottom of header)
+        val lineThickness = 6f
+        val lineY = height - headerHeight - lineThickness
 
         shapeRenderer.color = Color(0.2f, 0.2f, 0.2f, 0.8f)
-        shapeRenderer.rect(barX, barY, barW, barH)
+        shapeRenderer.rect(0f, lineY, width, lineThickness)
 
-        // Accuracy Bar Fill
         val accPercent = (scoreManager.accuracy / 100f).coerceIn(0f, 1f)
         val accColor = when {
-            scoreManager.accuracy >= 95f -> Color.GOLD
+            scoreManager.accuracy >= 95f -> Color.CYAN
             scoreManager.accuracy >= 85f -> Color.GREEN
             scoreManager.accuracy >= 70f -> Color.YELLOW
-            scoreManager.accuracy >= 50f -> Color.ORANGE
-            else -> Color.RED
+            else -> Color.ORANGE
         }
+
         shapeRenderer.color = accColor
-        shapeRenderer.rect(barX, barY, barW * accPercent, barH)
+        shapeRenderer.rect(0f, lineY, width * accPercent, lineThickness)
 
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
+
+        // --- 2. TEXT RENDERER ---
         batch.projectionMatrix = uiCamera.combined
         batch.begin()
 
-        // Score
+        val textY = height - 45f // Common Y position for one-line layout
+
+        // A. Score (Combined Line, Left Side)
+        font.data.setScale(3.0f) // Nice and big
         font.color = Color.WHITE
-        font.draw(batch, "SCORE: ${scoreManager.currentScore}", 20f, uiViewport.worldHeight - 20f)
+        font.draw(batch, "SCORE: ${scoreManager.currentScore}", 40f, textY)
 
-        // Accuracy Text
+        // B. Accuracy (Next to Score, Much Bigger)
+        accuracyFont.data.setScale(2.5f) // Increased scale for visibility
         accuracyFont.color = accColor
-        accuracyFont.draw(batch, String.format("%.1f%%", scoreManager.accuracy), 20f, barY - 5f)
+        val accText = String.format("ACC: %.1f%%", scoreManager.accuracy)
 
-        // Combo
+        // Positioned further right to avoid overlapping big scores (approx 600px from left)
+        accuracyFont.draw(batch, accText, 600f, textY)
+
+        // C. Combo (Center Screen)
         if (scoreManager.combo > 1) {
-            comboFont.color = Color.YELLOW
-            comboFont.draw(batch, "${scoreManager.combo}x", uiViewport.worldWidth - 200f, uiViewport.worldHeight / 2f + 50f)
+            val pulse = 1f + (kotlin.math.sin(currentTime * 10f) * 0.1f).toFloat()
+            comboFont.data.setScale(4f * pulse)
+            comboFont.color = Color.GOLD
+
+            val text = "${scoreManager.combo}x"
+            val textWidth = text.length * 40f
+            comboFont.draw(batch, text, (width / 2f) - textWidth, height / 2f + 100f)
         }
 
-        // Hit Text
+        // D. Hit Text (Center)
         val timeSinceHit = currentTime - collisionSystem.lastHitTime
         if (timeSinceHit < 0.5f) {
             val alpha = 1f - (timeSinceHit / 0.5f)
-            val yOffset = timeSinceHit * 80f
-            val scale = 1f + (1f - alpha) * 0.3f
+            val yOffset = timeSinceHit * 100f
+            val scale = 1f + (1f - alpha) * 0.5f
 
             hitFont.data.setScale(3f * scale)
             hitFont.color = when (collisionSystem.lastHitText) {
-                "PERFECT" -> Color(1f, 1f, 0f, alpha)
+                "PERFECT" -> Color(0f, 1f, 1f, alpha)
                 "GOOD" -> Color(0f, 1f, 0f, alpha)
-                "OKAY" -> Color(1f, 0.5f, 0f, alpha)
+                "OKAY" -> Color(1f, 0.8f, 0f, alpha)
                 "MISS" -> Color(1f, 0f, 0f, alpha)
                 else -> Color(1f, 1f, 1f, alpha)
             }
 
-            hitFont.draw(batch, collisionSystem.lastHitText, uiViewport.worldWidth / 2f - 100f, uiViewport.worldHeight / 2f + yOffset)
-            hitFont.data.setScale(3f)
+            val hitText = collisionSystem.lastHitText
+            val hitWidth = hitText.length * 30f
+            hitFont.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
         }
 
         batch.end()
