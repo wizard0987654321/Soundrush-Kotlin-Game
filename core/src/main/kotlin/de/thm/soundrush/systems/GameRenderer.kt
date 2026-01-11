@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
+import com.badlogic.gdx.graphics.Texture
 
 class GameRenderer(
     private val batch: SpriteBatch,
@@ -44,6 +45,8 @@ class GameRenderer(
     private val baseCameraX: Float
     private val baseCameraY: Float
 
+    private val noteTexture = Texture("images/notes/note2test.png")
+
     init {
         camera.position.set(Constants.WORLD_WIDTH / 2f, Constants.WORLD_HEIGHT / 2f, 0f)
         baseCameraX = camera.position.x
@@ -53,6 +56,8 @@ class GameRenderer(
         comboFont.data.setScale(4f)
         accuracyFont.data.setScale(1.5f)
         milestoneFont.data.setScale(2f)
+
+        noteTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
     fun render(currentTime: Float, delta: Float) {
@@ -66,9 +71,13 @@ class GameRenderer(
         viewport.apply()
         batch.projectionMatrix = camera.combined
 
+        batch.enableBlending()
         batch.begin()
         background.render(batch, 0f, viewport.worldWidth, viewport.worldHeight)
         player.render(batch)
+        for (note in levelManager.activeNotes) {
+            note.render(batch, noteTexture, currentTime)
+        }
         batch.end()
 
         // === SHAPES ===
@@ -79,10 +88,6 @@ class GameRenderer(
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
         renderHitZone()
-
-        for (note in levelManager.activeNotes) {
-            note.render(shapeRenderer, currentTime)
-        }
 
         effectManager.render(shapeRenderer)
 
@@ -242,5 +247,6 @@ class GameRenderer(
         comboFont.dispose()
         accuracyFont.dispose()
         milestoneFont.dispose()
+        noteTexture.dispose()
     }
 }

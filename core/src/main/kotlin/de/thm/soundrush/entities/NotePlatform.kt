@@ -1,7 +1,8 @@
 package de.thm.soundrush.entities
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import de.thm.soundrush.systems.LaneSystem
 import de.thm.soundrush.utils.Constants
 
@@ -30,6 +31,7 @@ class NotePlatform(
     val laneHeight: Float = laneSystem.laneHeight
     val laneCenterY: Float = laneY + laneHeight / 2f
 
+    private val noteSize: Float = laneHeight * 0.8f
     private val baseColor: Color = if (laneIndex == 1) Color.CYAN else Color.MAGENTA
 
     fun getX(currentTime: Float): Float {
@@ -37,41 +39,49 @@ class NotePlatform(
         return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED)
     }
 
-    fun render(shapeRenderer: ShapeRenderer, currentTime: Float) {
+    fun render(batch: SpriteBatch, texture: Texture, currentTime: Float) {
         val x = getX(currentTime)
 
+        // Culling
         if (x > Constants.WORLD_WIDTH + 2f) return
         if (x < Constants.HIT_ZONE_X - 2f) return
 
-        // Getroffen - nicht mehr rendern
         if (hitResult == HitResult.PERFECT || hitResult == HitResult.GOOD || hitResult == HitResult.OKAY) {
             return
         }
 
-        // Miss - grau und verblassend
+        // Miss animation
         if (hitResult == HitResult.MISSED) {
             val timeSinceMiss = currentTime - hitTime
             val alpha = (1f - timeSinceMiss * 2f).coerceIn(0f, 1f)
             if (alpha <= 0f) return
 
-            shapeRenderer.color = Color(0.4f, 0.4f, 0.4f, alpha)
-            shapeRenderer.circle(x, laneCenterY, laneHeight * 0.2f)
+            batch.setColor(0.4f, 0.4f, 0.4f, alpha)
+            drawCentered(batch, texture, x, laneCenterY, noteSize * 0.8f)
+            batch.setColor(Color.WHITE)
             return
         }
 
-        val radius = laneHeight * 0.25f
+        val radius = noteSize / 2f
 
-        // === TRAIL (Schweif) ===
-        renderTrail(shapeRenderer, x, radius)
+        // === TRAIL ===
+        // Fixed: Now accepts batch and texture
+        renderTrail(batch, texture, x, radius)
 
         // === APPROACH RING ===
-        renderApproachRing(shapeRenderer, x, radius, currentTime)
+        // Fixed: Now accepts batch and texture
+        renderApproachRing(batch, texture, x, radius, currentTime)
 
-        // === HAUPTNOTE ===
-        renderMainNote(shapeRenderer, x, radius)
+        // === MAIN NOTE ===
+        renderMainNote(batch, texture, x, radius)
+
+        // Always reset color to avoid tinting everything else in the game
+        batch.setColor(Color.WHITE)
     }
 
-    private fun renderTrail(shapeRenderer: ShapeRenderer, x: Float, radius: Float) {
+    // --- HELPER METHODS UPDATED TO USE SPRITEBATCH ---
+
+    private fun renderTrail(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
         val trailLength = 2.5f
         val trailSegments = 8
 
@@ -79,53 +89,54 @@ class NotePlatform(
             val progress = i.toFloat() / trailSegments
             val segmentX = x + (progress * trailLength)
             val segmentAlpha = 0.4f * (1f - progress)
-            val segmentRadius = radius * (0.8f - progress * 0.5f)
+            // Scale the texture down for the tail
+            val segmentSize = (radius * 2f) * (0.8f - progress * 0.5f)
 
-            shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
-            shapeRenderer.circle(segmentX, laneCenterY, segmentRadius)
+            batch.setColor(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
+            drawCentered(batch, texture, segmentX, laneCenterY, segmentSize)
         }
 
-        // Leuchtender Kern-Trail
-        shapeRenderer.color = Color(1f, 1f, 1f, 0.15f)
-        shapeRenderer.rect(x, laneCenterY - radius * 0.3f, trailLength * 0.8f, radius * 0.6f)
+        // Optional: If you want a "core" trail line, you can stretch the texture
+        // batch.setColor(1f, 1f, 1f, 0.15f)
+        // batch.draw(texture, x, laneCenterY - radius * 0.3f, trailLength * 0.8f, radius * 0.6f)
     }
 
-    private fun renderApproachRing(shapeRenderer: ShapeRenderer, x: Float, radius: Float, currentTime: Float) {
+    private fun renderApproachRing(batch: SpriteBatch, texture: Texture, x: Float, radius: Float, currentTime: Float) {
         val timeDiff = targetTime - currentTime
         if (timeDiff in 0f..0.8f) {
             val scale = 1f + timeDiff * 2f
             val alpha = 0.5f * (timeDiff / 0.8f)
-            shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, alpha)
-            drawRing(shapeRenderer, x, laneCenterY, radius * scale, 0.08f)
+
+            batch.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
+
+            // Draw a much larger version of the note texture to simulate a ring closing in
+            drawCentered(batch, texture, x, laneCenterY, (radius * 2f) * scale)
         }
     }
 
-    private fun renderMainNote(shapeRenderer: ShapeRenderer, x: Float, radius: Float) {
-        // Äußerer Glow
-        shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, 0.3f)
-        shapeRenderer.circle(x, laneCenterY, radius * 1.4f)
+    private fun renderMainNote(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
+        val diameter = radius * 2f
 
-        // Hauptkreis
-        shapeRenderer.color = baseColor
-        shapeRenderer.circle(x, laneCenterY, radius)
+        // 1. Outer Glow
+        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 0.3f)
+        drawCentered(batch, texture, x, laneCenterY, diameter * 1.4f)
 
-        // Innerer heller Kern
-        shapeRenderer.color = Color.WHITE
-        shapeRenderer.circle(x, laneCenterY, radius * 0.4f)
+        // 2. Main Body
+        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
+        drawCentered(batch, texture, x, laneCenterY, diameter)
+
+        // 3. Inner Core
+        batch.setColor(Color.WHITE)
+        drawCentered(batch, texture, x, laneCenterY, diameter * 0.4f)
     }
 
-    private fun drawRing(shapeRenderer: ShapeRenderer, cx: Float, cy: Float, radius: Float, thickness: Float) {
-        val segments = 24
-        for (i in 0 until segments) {
-            val angle1 = (i.toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
-            val angle2 = ((i + 1).toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
-
-            val x1 = cx + kotlin.math.cos(angle1) * radius
-            val y1 = cy + kotlin.math.sin(angle1) * radius
-            val x2 = cx + kotlin.math.cos(angle2) * radius
-            val y2 = cy + kotlin.math.sin(angle2) * radius
-
-            shapeRenderer.rectLine(x1, y1, x2, y2, thickness)
-        }
+    private fun drawCentered(batch: SpriteBatch, texture: Texture, cx: Float, cy: Float, size: Float) {
+        batch.draw(
+            texture,
+            cx - size / 2f,
+            cy - size / 2f,
+            size,
+            size
+        )
     }
 }
