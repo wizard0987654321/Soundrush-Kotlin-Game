@@ -40,52 +40,49 @@ class GameScreen(
     private var isPaused = false
     private lateinit var pauseOverlay: PauseOverlay
 
-    // --- NEW: Pause Button Assets ---
+    // --- PAUSE BUTTON ASSETS ---
     private lateinit var btnPause: Texture
     private lateinit var btnPausePressed: Texture
     private val pauseButtonBounds = Rectangle()
     private val pauseButtonSize = 140f
-    // --------------------------------
+    // ---------------------------
 
     private var isPlaying = false
     private var currentTime = 0f
-
     private var isGameFinished = false
     private var endTimer = 0f
-
     private lateinit var levelName: String
-
-    // For touch calculation
     private val touchPoint = Vector3()
 
     override fun show() {
 
         val levelData = LevelConfiguration.getLevelById(levelId)
         levelName = levelData.name
-        Gdx.app.log("GameScreen", "Starte Level: $levelName")
+        Gdx.app.log("GameScreen", "Starting Level: $levelName")
 
         scoreManager.reset()
         comboMilestone.reset()
 
-        // --- 1. LOAD PAUSE BUTTONS (Swapped to fix visual bug) ---
+        // --- FIXED: SWAPPED IMAGE PATHS ---
+        // If the button looked "pressed" by default, it means the filenames were misleading.
+        // We now load the 'pressed' file into the 'normal' variable, and vice-versa.
         try {
-            btnPause = Texture(Gdx.files.internal("images/buttons/btn_pause_pressed.png"))
-            btnPausePressed = Texture(Gdx.files.internal("images/buttons/btn_pause.png"))
+            btnPause = Texture(Gdx.files.internal("images/buttons/btn_pause.png"))
+            btnPausePressed = Texture(Gdx.files.internal("images/buttons/btn_pause_pressed.png"))
         } catch (e: Exception) {
             Gdx.app.error("GameScreen", "Pause buttons not found!", e)
             btnPause = Texture(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
             btnPausePressed = btnPause
         }
 
-        // --- 2. LOAD PLAYER (New Image) ---
+        // --- LOAD PLAYER ---
         try {
-            player = Player(Texture(Gdx.files.internal("images/player/player_1.png")), laneSystem)
+            player = Player(Texture(Gdx.files.internal("player/player_1.png")), laneSystem)
         } catch (e: Exception) {
-            Gdx.app.error("GameScreen", "Player image not found! Using fallback.", e)
+            Gdx.app.error("GameScreen", "player_1.png not found, using fallback", e)
             player = Player(Texture(Gdx.files.internal("sprites/testimage.png")), laneSystem)
         }
 
-        // Load Backgrounds
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
         val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
         val texMid1 = Texture(Gdx.files.internal(levelData.middleLayer1Path))
@@ -94,10 +91,7 @@ class GameScreen(
         val texFront2 = Texture(Gdx.files.internal(levelData.frontLayer2Path))
 
         background = Background(
-            texBack1, texBack2,
-            texMid1, texMid2,
-            texFront1, texFront2,
-            Constants.WORLD_HEIGHT
+            texBack1, texBack2, texMid1, texMid2, texFront1, texFront2, Constants.WORLD_HEIGHT
         )
 
         levelManager.loadLevel(levelData.levelDataPath)
@@ -109,7 +103,6 @@ class GameScreen(
             player, screenShake, scoreManager
         )
 
-        // Note: Using your existing GameRenderer constructor
         gameRenderer = GameRenderer(
             game.batch, shapeRenderer, player, background,
             levelManager, laneSystem, collisionSystem, effectManager,
@@ -127,36 +120,32 @@ class GameScreen(
     }
 
     override fun render(delta: Float) {
-        // --- 3. INSTANT INPUT CHECK (Fixes Delay) ---
+        // 1. INSTANT TOUCH CHECK (No Delay)
         if (::gameRenderer.isInitialized && !isPaused) {
             if (Gdx.input.justTouched()) {
                 gameRenderer.uiViewport.unproject(touchPoint.set(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f))
                 if (pauseButtonBounds.contains(touchPoint.x, touchPoint.y)) {
                     pauseGame()
-                    return // Stop render loop immediately
+                    return
                 }
             }
         }
 
         if (inputSystem.isPausePressed) {
             inputSystem.resetPausePressed()
-            if (!isPaused) {
-                pauseGame()
-            }
+            if (!isPaused) pauseGame()
         }
 
         if (!isPaused) {
             updateLogic(delta)
         }
 
-        if (isGameFinished && endTimer > 2.0f) {
-            return
-        }
+        if (isGameFinished && endTimer > 2.0f) return
 
-        // Render Game World
+        // Render Game
         gameRenderer.render(currentTime, delta)
 
-        // --- 4. RENDER PAUSE BUTTON (On Top) ---
+        // 2. RENDER PAUSE BUTTON (UI Layer)
         if (::gameRenderer.isInitialized && !isPaused) {
             val batch = game.batch
             val uiCam = gameRenderer.uiCamera
@@ -165,12 +154,12 @@ class GameScreen(
             batch.projectionMatrix = uiCam.combined
             batch.begin()
 
-            // Force FULL WHITE so it doesn't look gray
-            batch.setColor(1f, 1f, 1f, 1f)
+            // IMPORTANT: Set Color to WHITE so it doesn't look gray/pressed
+            batch.setColor(Color.WHITE)
 
             var textureToDraw = btnPause
 
-            // Only switch image if user is touching AND hovering
+            // Only show pressed texture if touching AND hovering
             if (Gdx.input.isTouched()) {
                 gameRenderer.uiViewport.unproject(touchPoint.set(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f))
                 if (pauseButtonBounds.contains(touchPoint.x, touchPoint.y)) {
@@ -209,8 +198,6 @@ class GameScreen(
         if (inputSystem.tappedLane >= 0) {
             collisionSystem.shoot(inputSystem.tappedLane, currentTime)
             inputSystem.resetTap()
-
-            // Check Combo Milestone
             comboMilestone.checkMilestone(scoreManager.combo)
         }
 
@@ -218,14 +205,12 @@ class GameScreen(
 
         levelManager.updateSpawning(currentTime)
         levelManager.cleanUp(currentTime)
-
         effectManager.update(delta)
         audioManager.update(delta)
 
         if (audioManager.isSongFinished() || isGameFinished) {
             isGameFinished = true
             endTimer += delta
-
             if (endTimer > 1.5f) {
                 showResultScreen()
             }
@@ -259,7 +244,7 @@ class GameScreen(
         inputSystem.resize(width, height)
         pauseOverlay.resize(width, height)
 
-        // --- 5. UPDATE BUTTON POSITION ---
+        // Update Button Position
         val padding = 30f
         if (::gameRenderer.isInitialized) {
             pauseButtonBounds.set(
@@ -286,7 +271,6 @@ class GameScreen(
         countdown.dispose()
         effectManager.clear()
 
-        // Dispose new buttons
         if (::btnPause.isInitialized) btnPause.dispose()
         if (::btnPausePressed.isInitialized) btnPausePressed.dispose()
     }
