@@ -2,6 +2,7 @@ package de.thm.soundrush.entities
 
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.math.MathUtils
 
 class Background(
     private val back1: Texture,
@@ -35,15 +36,20 @@ class Background(
             val tileWidth = viewportWidth
 
             // Berechne Start-Position (looped)
-            val offsetInTile = scrollOffset % (tileWidth * 2)
+            val firstVisibleTileIndex = MathUtils.floor(scrollOffset / tileWidth)
+
+            val localOffset = scrollOffset % tileWidth
 
             // Zeichne genug Tiles um den Screen zu füllen
             for (i in -1..2) {
-                val baseX = i * tileWidth - offsetInTile
-                val useTexture1 = (i + (scrollOffset / tileWidth).toInt()) % 2 == 0
+                val absoluteTileIndex = firstVisibleTileIndex + i
+                val useTexture1 = Math.floorMod(absoluteTileIndex, 2) == 0
                 val texture = if (useTexture1) layer.texture1 else layer.texture2
 
-                batch.draw(texture, baseX, layer.offsetY, tileWidth, viewportHeight)
+                // Die X-Position berechnet sich nun relativ zum i-Index
+                val drawX = (i * tileWidth) - localOffset
+
+                batch.draw(texture, drawX, layer.offsetY, tileWidth, viewportHeight)
             }
         }
     }
