@@ -5,7 +5,5 @@ data class Lane(
     val yPosition: Float,
     val height: Float
 ) {
-    val bottomY: Float = yPosition
-    val topY: Float = yPosition + height
-    val centerY: Float = yPosition + (height / 2f)
+    val centerY: Float = yPosition + height / 2f
 }

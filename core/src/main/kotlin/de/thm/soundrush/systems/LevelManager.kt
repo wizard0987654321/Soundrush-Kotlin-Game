@@ -2,72 +2,67 @@ package de.thm.soundrush.systems
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.JsonReader
-import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.data.ObstacleData
-import de.thm.soundrush.data.ArrowDirection
+import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.utils.Constants
 
 class LevelManager(private val laneSystem: LaneSystem) {
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0
 
-    val activePlatforms = mutableListOf<NotePlatform>()
+    val activeNotes = mutableListOf<NotePlatform>()
 
     fun loadLevel(jsonPath: String) {
         val jsonFile = Gdx.files.internal(jsonPath)
         val jsonArray = JsonReader().parse(jsonFile)
         val list = mutableListOf<ObstacleData>()
 
-        for ((index, item) in jsonArray.withIndex()) {
-            val arrowString = item.getString("arrow", "NONE")
-            val arrow = when (arrowString) {
-                "UP" -> ArrowDirection.UP
-                "DOWN" -> ArrowDirection.DOWN
-                else -> ArrowDirection.NONE
-            }
-
-            val isVirus = (index + 1) % 15 == 0
-
+        for (item in jsonArray) {
             list.add(
                 ObstacleData(
                     id = item.getInt("id", 0),
                     time = item.getFloat("time"),
-                    duration = item.getFloat("duration"),
-                    lane = item.getInt("lane"),
-                    arrow = arrow,
-                    isVirus = isVirus
+                    duration = item.getFloat("duration", 0.1f),
+                    lane = item.getInt("lane").coerceIn(0, Constants.LANES - 1)
                 )
             )
         }
-        allObstacles = list
+
+        allObstacles = list.sortedBy { it.time }
         nextObstacleIndex = 0
+        activeNotes.clear()
     }
 
-    fun updateSpawning(songTime: Float, spawnAheadTime: Float) {
-        val spawnUntilTime = songTime + spawnAheadTime
+    fun updateSpawning(currentTime: Float) {
+        val spawnUntil = currentTime + Constants.SPAWN_AHEAD_TIME
 
         while (nextObstacleIndex < allObstacles.size &&
-            allObstacles[nextObstacleIndex].time <= spawnUntilTime) {
+            allObstacles[nextObstacleIndex].time <= spawnUntil) {
 
             val data = allObstacles[nextObstacleIndex]
 
-            val platform = NotePlatform(
-                id = data.id,
-                startX = data.time * Constants.SCROLL_SPEED,
-                laneIndex = data.lane,
-                width = data.duration * Constants.SCROLL_SPEED,
-                arrow = data.arrow,
-                targetTime = data.time,
-                laneSystem = laneSystem,
-                isVirus = data.isVirus
+            activeNotes.add(
+                NotePlatform(
+                    id = data.id,
+                    targetTime = data.time,
+                    duration = data.duration,
+                    laneIndex = data.lane,
+                    laneSystem = laneSystem
+                )
             )
-
-            activePlatforms.add(platform)
             nextObstacleIndex++
         }
     }
 
-    fun cleanUp(currentX: Float) {
-        activePlatforms.removeAll { it.startX < currentX - 15f }
+    fun cleanUp(currentTime: Float) {
+        activeNotes.removeAll { note ->
+            note.isFinished && (currentTime - note.targetTime) > 1.0f
+        }
+    }
+
+    fun getNextUnhitNote(lane: Int): NotePlatform? {
+        return activeNotes
+            .filter { !it.isFinished && it.laneIndex == lane }
+            .minByOrNull { it.targetTime }
     }
 }

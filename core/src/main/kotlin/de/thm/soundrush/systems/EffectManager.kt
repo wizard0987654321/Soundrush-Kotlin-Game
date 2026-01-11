@@ -1,0 +1,75 @@
+package de.thm.soundrush.systems
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import de.thm.soundrush.entities.Explosion
+import de.thm.soundrush.entities.MuzzleFlash
+import de.thm.soundrush.entities.Projectile
+import de.thm.soundrush.utils.Constants
+
+class EffectManager(private val laneSystem: LaneSystem) {
+
+    private val projectiles = mutableListOf<Projectile>()
+    private val explosions = mutableListOf<Explosion>()
+    private val muzzleFlashes = mutableListOf<MuzzleFlash>()
+
+    fun shoot(lane: Int, playerX: Float) {
+        val laneData = laneSystem.getLane(lane)
+        val gunY = laneData.centerY
+
+        // Muzzle Flash
+        muzzleFlashes.add(MuzzleFlash(playerX + 0.5f, gunY, lane))
+
+        // Projektil
+        projectiles.add(
+            Projectile(
+                lane = lane,
+                startX = playerX + 0.5f,
+                targetX = Constants.HIT_ZONE_X,
+                laneY = laneData.yPosition,
+                laneHeight = laneSystem.laneHeight
+            )
+        )
+    }
+
+    fun explode(x: Float, y: Float, lane: Int, hitQuality: String) {
+        val color = when (hitQuality) {
+            "PERFECT" -> Color.YELLOW
+            "GOOD" -> Color.GREEN
+            "OKAY" -> Color.ORANGE
+            else -> if (lane == 1) Color.CYAN else Color.MAGENTA
+        }
+        explosions.add(Explosion(x, y, color, hitQuality))
+    }
+
+    fun update(delta: Float) {
+        // Update Projektile
+        projectiles.forEach { it.update(delta) }
+        projectiles.removeAll { it.isFinished }
+
+        // Update Explosionen
+        explosions.forEach { it.update(delta) }
+        explosions.removeAll { it.isFinished }
+
+        // Update Muzzle Flashes
+        muzzleFlashes.forEach { it.update(delta) }
+        muzzleFlashes.removeAll { it.isFinished }
+    }
+
+    fun render(shapeRenderer: ShapeRenderer) {
+        // Muzzle Flashes zuerst (hinter allem)
+        muzzleFlashes.forEach { it.render(shapeRenderer) }
+
+        // Projektile
+        projectiles.forEach { it.render(shapeRenderer) }
+
+        // Explosionen zuletzt (über allem)
+        explosions.forEach { it.render(shapeRenderer) }
+    }
+
+    fun clear() {
+        projectiles.clear()
+        explosions.clear()
+        muzzleFlashes.clear()
+    }
+}

@@ -1,38 +1,39 @@
 package de.thm.soundrush.systems
 
-import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import de.thm.soundrush.data.Lane
+import de.thm.soundrush.utils.Constants
 
-
-class LaneSystem (
+class LaneSystem(
     private val worldHeight: Float,
-    var numberOfLanes: Int
+    numberOfLanes: Int = Constants.LANES
 ) {
-    private val lanes: MutableList<Lane>
-    var laneHeight: Float
+    private val lanes: MutableList<Lane> = mutableListOf()
+    val laneHeight: Float
+    val numberOfLanes: Int = Constants.LANES
 
-    init{
-        laneHeight = calculateLaneHeight()
-        lanes = mutableListOf<Lane>()
+    init {
+        laneHeight = worldHeight / this.numberOfLanes
         createLanes()
-    }
-    private fun calculateLaneHeight(): Float {
-        return worldHeight / numberOfLanes // Abhängig von Höhe des Bildschirms
     }
 
     private fun createLanes() {
-        lanes.clear() // Cleart akutelle List komplett
+        lanes.clear()
         for (i in 0 until numberOfLanes) {
             val yPos = i * laneHeight
             lanes.add(Lane(i, yPos, laneHeight))
         }
     }
+
     fun getLane(index: Int): Lane {
-        require(index in 0 until numberOfLanes) {
-            "Lane index $index out of bounds (0-${numberOfLanes - 1})"
-        }
-        return lanes[index]
+        return lanes[index.coerceIn(0, numberOfLanes - 1)]
+    }
+
+    fun render(shapeRenderer: ShapeRenderer, screenWidth: Float, cameraX: Float) {
+        // Trennlinie zwischen den Lanes
+        shapeRenderer.color = Color(1f, 1f, 1f, 0.1f)
+        val y = laneHeight
+        shapeRenderer.rect(cameraX, y - 0.02f, screenWidth, 0.04f)
     }
 }

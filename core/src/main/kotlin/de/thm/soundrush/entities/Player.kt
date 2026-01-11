@@ -1,79 +1,28 @@
 package de.thm.soundrush.entities
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.math.MathUtils
-import com.badlogic.gdx.math.Rectangle
 import de.thm.soundrush.systems.LaneSystem
+import de.thm.soundrush.utils.Constants
 
 class Player(
     val texture: Texture,
     private val laneSystem: LaneSystem
 ) {
-    // ... (Deine existierenden Variablen: x, y, width, height, bounds) ...
-    var x = 0f
-    var width = laneSystem.laneHeight
-    val height = laneSystem.laneHeight
-    private var currentLane = laneSystem.numberOfLanes / 2
-    private val maxLane = laneSystem.numberOfLanes
-    var y: Float = 0f
-        private set
-    private var targetY: Float = 0f
-    private val moveSpeed = 15f
-    val bounds = Rectangle(x, y, width, height)
+    val x = Constants.PLAYER_X
+    val width = laneSystem.laneHeight * 0.9f
+    val height = Constants.WORLD_HEIGHT * 0.6f
 
-    // NEU: Wann haben wir uns zuletzt bewegt?
-    var lastLaneChangeTime: Float = -100f // Startwert weit in der Vergangenheit
-        private set
-    var lastTapTime: Float = -100f
-        private set
+    val y: Float = (Constants.WORLD_HEIGHT / 2f) - (height / 2f)
 
-    init {
-        setTargetPosition()
-        y = targetY
-        updateBounds()
+    fun getGunPosition(lane: Int): Pair<Float, Float> {
+        val gunX = x + width * 0.4f
+        val laneData = laneSystem.getLane(lane)
+        val gunY = laneData.centerY
+        return Pair(gunX, gunY)
     }
 
-    // NEU: moveUp und moveDown brauchen jetzt die aktuelle Zeit!
-    fun moveUp(currentTime: Float) {
-        if (currentLane < maxLane - 1) {
-            currentLane++
-            setTargetPosition()
-            // Zeitstempel speichern
-            lastLaneChangeTime = currentTime
-        }
-    }
-
-    fun moveDown(currentTime: Float) {
-        if (currentLane > 0) {
-            currentLane--
-            setTargetPosition()
-            // Zeitstempel speichern
-            lastLaneChangeTime = currentTime
-        }
-    }
-
-    fun tap() {
-        Gdx.app.log("TAP_TRACKER", "Blast at Lane: $currentLane | X-Pos: $x")
-    }
-
-    // ... (Restlicher Code: setPositionX, setTargetPosition, update, render bleibt gleich) ...
-    fun setPositionX(newX: Float) {
-        this.x = newX
-        updateBounds()
-    }
-    private fun updateBounds() { bounds.set(x, y, width, height) }
-    private fun setTargetPosition() {
-        val lane = laneSystem.getLane(currentLane)
-        targetY = lane.centerY - (height / 2f)
-    }
-    fun getCurrentLaneIndex(): Int = currentLane
-    fun update(delta: Float) {
-        y = MathUtils.lerp(y, targetY, delta * moveSpeed)
-        updateBounds()
-    }
     fun render(batch: SpriteBatch) {
-        batch.draw(texture, x, y, width, height)
+        batch.draw(texture, x - width / 2f, y, width, height)
     }
 }

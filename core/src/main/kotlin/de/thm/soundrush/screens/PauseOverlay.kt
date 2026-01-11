@@ -5,7 +5,6 @@ import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
-import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Circle
 import com.badlogic.gdx.math.Vector3
@@ -17,18 +16,12 @@ class PauseOverlay(
 ) : InputAdapter() {
 
     private val shapeRenderer = ShapeRenderer()
-    private val font = BitmapFont()
 
     private val camera = OrthographicCamera()
     private val viewport = ScreenViewport(camera)
 
-    // Buttons
     private val resumeButton = Circle()
     private val exitButton = Circle()
-
-    init {
-        font.data.setScale(2f)
-    }
 
     fun show() {
         Gdx.input.inputProcessor = this
@@ -42,7 +35,6 @@ class PauseOverlay(
         val buttonRadius = 80f
         val spacing = 200f
 
-        // Resume links, Exit rechts
         resumeButton.set(centerX - spacing / 2, centerY, buttonRadius)
         exitButton.set(centerX + spacing / 2, centerY, buttonRadius)
     }
@@ -50,14 +42,13 @@ class PauseOverlay(
     fun render() {
         viewport.apply()
 
-        // Dunkler Overlay-Hintergrund
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = camera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Halbtransparenter schwarzer Hintergrund
+        // Dunkler Hintergrund
         shapeRenderer.color = Color(0f, 0f, 0f, 0.7f)
         shapeRenderer.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
 
@@ -71,10 +62,10 @@ class PauseOverlay(
 
         shapeRenderer.end()
 
-        // Icons zeichnen
+        // Icons
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Play-Symbol im Resume Button (Dreieck)
+        // Play Symbol (Dreieck)
         shapeRenderer.color = Color.WHITE
         val playSize = resumeButton.radius * 0.5f
         shapeRenderer.triangle(
@@ -83,7 +74,7 @@ class PauseOverlay(
             resumeButton.x + playSize, resumeButton.y
         )
 
-        // Liste-Symbol im Exit Button (3 Linien)
+        // Exit Symbol (3 Linien)
         shapeRenderer.color = Color.WHITE
         val lineWidth = exitButton.radius * 0.6f
         val lineHeight = 8f
@@ -114,6 +105,5 @@ class PauseOverlay(
 
     fun dispose() {
         shapeRenderer.dispose()
-        font.dispose()
     }
 }

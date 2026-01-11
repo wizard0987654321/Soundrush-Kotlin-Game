@@ -1,26 +1,34 @@
 package de.thm.soundrush.utils
 
 object Constants {
-    // --- WELT & PHYSIK (ExtendViewport - World Units) ---
-    // Diese Einheiten sind abstrakt (Meter), nicht Pixel!
     const val WORLD_WIDTH = 16f
     const val WORLD_HEIGHT = 9f
-    const val SCROLL_SPEED = 5.0f
 
-    // --- TIMING & AUDIO (Sekunden) ---
-    // Globaler Offset: Schiebt die Zeit für Visuals/Logik zurück, um Audio-Verzögerung auszugleichen.
-    // Android hat oft 100-200ms Verzögerung.
-    // Zu weit vorne (Spieler trifft vor Ton)? -> Wert ERHÖHEN (z.B. 0.20f)
-    // Zu weit hinten (Ton kommt vor Spieler)? -> Wert VERRINGERN (z.B. 0.05f)
+    const val SCROLL_SPEED = 8.0f
     const val AUDIO_LATENCY_OFFSET = 0.0f
-    const val PLAYER_VISUAL_OFFSET_X = 0.0f
 
-    const val HIT_WINDOW_TIME = 0.13f
+    // Timing Windows
+    const val WINDOW_PERFECT = 0.05f
+    const val WINDOW_GOOD = 0.10f
+    const val WINDOW_OKAY = 0.18f
 
+    // Lanes
+    const val LANES = 2
 
-    const val WINDOW_PERFECT = 0.06f // Sehr streng (Gold)
-    const val WINDOW_GOOD = 0.15f    // Normal (Grün)
-    const val WINDOW_OKAY = 0.25f    // Großzügig (Gelb)
+    // Note Approach
+    const val SPAWN_AHEAD_TIME = 3.0f
 
+    // Positionen
+    const val PLAYER_X = 2.0f
+    const val HIT_ZONE_X = 6.0f
 
+    // Projektil
+    const val PROJECTILE_SPEED = 35.0f
+
+    // Screen Shake
+    const val SHAKE_DURATION = 0.15f
+    const val SHAKE_INTENSITY = 0.15f
+
+    // Countdown
+    const val COUNTDOWN_DURATION = 3.0f
 }

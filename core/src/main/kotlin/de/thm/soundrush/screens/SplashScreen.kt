@@ -4,35 +4,20 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
-import com.badlogic.gdx.graphics.Texture
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.utils.viewport.FillViewport
 import de.thm.soundrush.Main
 
 class SplashScreen(private val game: Main) : Screen {
 
-    private val batch = SpriteBatch()
     private val camera = OrthographicCamera()
     private val viewport = FillViewport(1920f, 1080f, camera)
 
-    private var splashTexture: Texture? = null
-
     private var timer = 0f
     private val SPLASH_DURATION = 2.5f
+    private var assetsLoaded = false
 
     override fun show() {
-        try {
-            splashTexture = Texture(Gdx.files.internal("images/backgrounds/splash_background.jpeg"))
-
-            if (game.menuMusic == null) {
-                game.menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmenu_soundtrack.ogg"))
-                game.menuMusic?.isLooping = true
-                game.menuMusic?.volume = 0.5f
-            }
-
-        } catch (e: Exception) {
-            Gdx.app.error("SplashScreen", "Fehler", e)
-        }
+        // Assets im Hintergrund laden
     }
 
     override fun render(delta: Float) {
@@ -41,25 +26,34 @@ class SplashScreen(private val game: Main) : Screen {
 
         timer += delta
 
-        if (timer > 1.0f && game.menuMusic?.isPlaying == false) {
-            game.menuMusic?.play()
+        // Assets laden nach kurzer Verzögerung (damit Splash sichtbar ist)
+        if (!assetsLoaded && timer > 0.1f) {
+            game.assets.loadAll()
+            assetsLoaded = true
         }
 
-        // --- ÜBERGANG ZUM MENÜ ---
-        if (timer > SPLASH_DURATION) {
+        // Musik starten nach 1 Sekunde
+        if (assetsLoaded && timer > 1.0f && game.assets.menuMusic?.isPlaying == false) {
+            game.assets.menuMusic?.play()
+        }
+
+        // Übergang zum Menü
+        if (timer > SPLASH_DURATION && assetsLoaded) {
             game.setScreen(MainMenuScreen(game))
-            dispose()
             return
         }
 
         viewport.apply()
-        batch.projectionMatrix = camera.combined
+        game.batch.projectionMatrix = camera.combined
 
-        batch.begin()
-        if (splashTexture != null) {
-            batch.draw(splashTexture, 0f, 0f, viewport.worldWidth, viewport.worldHeight)
-        }
-        batch.end()
+        game.batch.begin()
+        // Splash aus Main, NICHT aus AssetManager
+        game.batch.draw(
+            game.splashTexture,
+            0f, 0f,
+            viewport.worldWidth, viewport.worldHeight
+        )
+        game.batch.end()
     }
 
     override fun resize(width: Int, height: Int) {
@@ -69,9 +63,5 @@ class SplashScreen(private val game: Main) : Screen {
     override fun pause() {}
     override fun resume() {}
     override fun hide() {}
-
-    override fun dispose() {
-        batch.dispose()
-        splashTexture?.dispose()
-    }
+    override fun dispose() {}
 }

@@ -1,110 +1,131 @@
 package de.thm.soundrush.entities
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.Texture
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import de.thm.soundrush.data.ArrowDirection
 import de.thm.soundrush.systems.LaneSystem
-import kotlin.math.max
+import de.thm.soundrush.utils.Constants
 
 enum class HitResult {
-    NONE,       // Noch unterwegs
-    PERFECT,    // Gold (Sehr genau)
-    GOOD,       // Grün (Gut)
-    OKAY,       // Gelb (Knapp)
-    MISSED      // Grau/Rot (Verfehlt)
+    NONE,
+    PERFECT,
+    GOOD,
+    OKAY,
+    MISSED
 }
 
 class NotePlatform(
     val id: Int,
-    val startX: Float,
-    val laneIndex: Int,
-    val width: Float,
-    val arrow: ArrowDirection,
     val targetTime: Float,
-    laneSystem: LaneSystem,
-    val isVirus: Boolean
+    val duration: Float,
+    val laneIndex: Int,
+    laneSystem: LaneSystem
 ) {
     var hitResult = HitResult.NONE
-    val isFinished: Boolean get() = hitResult != HitResult.NONE
+    var hitTime: Float = 0f
 
-    private val laneY: Float = laneSystem.getLane(laneIndex).yPosition
-    private val laneHeight: Float = laneSystem.laneHeight
-    private val APPROACH_DURATION = 2.0f
+    val isFinished: Boolean
+        get() = hitResult != HitResult.NONE
 
-    // texture rendre
-    fun renderTexture(batch: SpriteBatch, noteTexture: Texture) {
-        val noteHeight = laneHeight * 0.7f
-        val drawWidth = max(width, noteHeight)
-        val centerY = laneY + laneHeight / 2f
-        val drawY = centerY - noteHeight / 2f
+    val laneY: Float = laneSystem.getLane(laneIndex).yPosition
+    val laneHeight: Float = laneSystem.laneHeight
+    val laneCenterY: Float = laneY + laneHeight / 2f
 
+    private val baseColor: Color = if (laneIndex == 1) Color.CYAN else Color.MAGENTA
 
-        batch.color = when (hitResult) {
-            HitResult.PERFECT -> Color.GOLD
-            HitResult.GOOD    -> Color.GREEN
-            HitResult.OKAY    -> Color.YELLOW
-            HitResult.MISSED  -> Color.GRAY
-            HitResult.NONE    -> if (isVirus) Color.RED else Color.CYAN
-        }
-
-        batch.draw(noteTexture, startX, drawY, drawWidth, noteHeight)
-        batch.color = Color.WHITE // Always reset
+    fun getX(currentTime: Float): Float {
+        val timeDiff = targetTime - currentTime
+        return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED)
     }
 
-    // 2 shape render (arrows, virus spikes)
-    fun renderShapes(shapeRenderer: ShapeRenderer, currentSongTime: Float) {
-        val noteHeight = laneHeight * 0.7f
-        val drawWidth = max(width, noteHeight)
-        val centerX = startX + drawWidth / 2f
-        val centerY = laneY + laneHeight / 2f
+    fun render(shapeRenderer: ShapeRenderer, currentTime: Float) {
+        val x = getX(currentTime)
 
-        // Draw Arrow
-        if (hitResult == HitResult.NONE) {
-            drawArrow(shapeRenderer, centerX, centerY, noteHeight * 0.6f, drawWidth)
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+
+        // Getroffen - nicht mehr rendern
+        if (hitResult == HitResult.PERFECT || hitResult == HitResult.GOOD || hitResult == HitResult.OKAY) {
+            return
         }
 
-        // Approach Animation
-        if (hitResult == HitResult.NONE) {
-            val timeDiff = targetTime - currentSongTime
-            if (timeDiff in 0f..APPROACH_DURATION) {
-                val scaleFactor = 1f + (timeDiff / APPROACH_DURATION) * 1.5f
-                val animWidth = drawWidth * scaleFactor
-                val animHeight = noteHeight * scaleFactor
+        // Miss - grau und verblassend
+        if (hitResult == HitResult.MISSED) {
+            val timeSinceMiss = currentTime - hitTime
+            val alpha = (1f - timeSinceMiss * 2f).coerceIn(0f, 1f)
+            if (alpha <= 0f) return
 
-                shapeRenderer.color = if (isVirus) Color(1f, 0f, 0f, 0.4f) else Color(0f, 1f, 1f, 0.3f)
-                shapeRenderer.ellipse(centerX - animWidth / 2f, centerY - animHeight / 2f, animWidth, animHeight)
-            }
+            shapeRenderer.color = Color(0.4f, 0.4f, 0.4f, alpha)
+            shapeRenderer.circle(x, laneCenterY, laneHeight * 0.2f)
+            return
+        }
+
+        val radius = laneHeight * 0.25f
+
+        // === TRAIL (Schweif) ===
+        renderTrail(shapeRenderer, x, radius)
+
+        // === APPROACH RING ===
+        renderApproachRing(shapeRenderer, x, radius, currentTime)
+
+        // === HAUPTNOTE ===
+        renderMainNote(shapeRenderer, x, radius)
+    }
+
+    private fun renderTrail(shapeRenderer: ShapeRenderer, x: Float, radius: Float) {
+        val trailLength = 2.5f
+        val trailSegments = 8
+
+        for (i in 0 until trailSegments) {
+            val progress = i.toFloat() / trailSegments
+            val segmentX = x + (progress * trailLength)
+            val segmentAlpha = 0.4f * (1f - progress)
+            val segmentRadius = radius * (0.8f - progress * 0.5f)
+
+            shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
+            shapeRenderer.circle(segmentX, laneCenterY, segmentRadius)
+        }
+
+        // Leuchtender Kern-Trail
+        shapeRenderer.color = Color(1f, 1f, 1f, 0.15f)
+        shapeRenderer.rect(x, laneCenterY - radius * 0.3f, trailLength * 0.8f, radius * 0.6f)
+    }
+
+    private fun renderApproachRing(shapeRenderer: ShapeRenderer, x: Float, radius: Float, currentTime: Float) {
+        val timeDiff = targetTime - currentTime
+        if (timeDiff in 0f..0.8f) {
+            val scale = 1f + timeDiff * 2f
+            val alpha = 0.5f * (timeDiff / 0.8f)
+            shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, alpha)
+            drawRing(shapeRenderer, x, laneCenterY, radius * scale, 0.08f)
         }
     }
 
-    private fun drawArrow(shapeRenderer: ShapeRenderer, centerX: Float, centerY: Float, size: Float, drawWidth: Float) {
+    private fun renderMainNote(shapeRenderer: ShapeRenderer, x: Float, radius: Float) {
+        // Äußerer Glow
+        shapeRenderer.color = Color(baseColor.r, baseColor.g, baseColor.b, 0.3f)
+        shapeRenderer.circle(x, laneCenterY, radius * 1.4f)
+
+        // Hauptkreis
+        shapeRenderer.color = baseColor
+        shapeRenderer.circle(x, laneCenterY, radius)
+
+        // Innerer heller Kern
         shapeRenderer.color = Color.WHITE
-        when (arrow) {
-            ArrowDirection.UP -> shapeRenderer.triangle(centerX, centerY + size * 0.5f, centerX - size * 0.5f, centerY - size * 0.5f, centerX + size * 0.5f, centerY - size * 0.5f)
-            ArrowDirection.DOWN -> shapeRenderer.triangle(centerX, centerY - size * 0.5f, centerX - size * 0.5f, centerY + size * 0.5f, centerX + size * 0.5f, centerY + size * 0.5f)
-            ArrowDirection.NONE -> shapeRenderer.circle(centerX, centerY, size * 0.2f)
-        }
+        shapeRenderer.circle(x, laneCenterY, radius * 0.4f)
+    }
 
-        if (isVirus && hitResult == HitResult.NONE) {
-            shapeRenderer.color = Color.RED
-            val spikeCount = 12
-            val radiusX = drawWidth / 2f
-            val radiusY = (size / 0.6f)
-            val spikeLength = radiusY * 0.15f
-            val baseSpread = 0.15f
+    private fun drawRing(shapeRenderer: ShapeRenderer, cx: Float, cy: Float, radius: Float, thickness: Float) {
+        val segments = 24
+        for (i in 0 until segments) {
+            val angle1 = (i.toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
+            val angle2 = ((i + 1).toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
 
-            for (i in 0 until spikeCount) {
-                val angle = (i * (360f / spikeCount)) * (Math.PI.toFloat() / 180f)
-                val tipX = centerX + Math.cos(angle.toDouble()).toFloat() * (radiusX + spikeLength)
-                val tipY = centerY + Math.sin(angle.toDouble()).toFloat() * (radiusY + spikeLength)
-                val baseAX = centerX + Math.cos((angle - baseSpread).toDouble()).toFloat() * radiusX
-                val baseAY = centerY + Math.sin((angle - baseSpread).toDouble()).toFloat() * radiusY
-                val baseBX = centerX + Math.cos((angle + baseSpread).toDouble()).toFloat() * radiusX
-                val baseBY = centerY + Math.sin((angle + baseSpread).toDouble()).toFloat() * radiusY
-                shapeRenderer.triangle(tipX, tipY, baseAX, baseAY, baseBX, baseBY)
-            }
+            val x1 = cx + kotlin.math.cos(angle1) * radius
+            val y1 = cy + kotlin.math.sin(angle1) * radius
+            val x2 = cx + kotlin.math.cos(angle2) * radius
+            val y2 = cy + kotlin.math.sin(angle2) * radius
+
+            shapeRenderer.rectLine(x1, y1, x2, y2, thickness)
         }
     }
 }

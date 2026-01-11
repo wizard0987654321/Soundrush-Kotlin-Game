@@ -1,104 +1,81 @@
 package de.thm.soundrush.systems
 
 import de.thm.soundrush.entities.HitResult
+import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
 import kotlin.math.abs
-import com.badlogic.gdx.Gdx
 
 class CollisionSystem(
     private val levelManager: LevelManager,
-    private val player: Player,
     private val audioManager: AudioManager,
-    private val inputSystem: InputSystem,
+    private val effectManager: EffectManager,
+    private val player: Player,
+    private val screenShake: ScreenShake,
     private val scoreManager: ScoreManager
 ) {
+    var lastHitText: String = ""
+        private set
+    var lastHitTime: Float = 0f
+        private set
 
-    fun checkTiming(currentTime: Float) {
-        var isMusicActiveThisFrame = false
+    fun shoot(lane: Int, currentTime: Float) {
+        effectManager.shoot(lane, player.x)
 
-        for (platform in levelManager.activePlatforms) {
-            if (platform.isFinished) {
-                if (platform.hitResult != HitResult.MISSED) isMusicActiveThisFrame = true
-                continue
+        val note = levelManager.getNextUnhitNote(lane) ?: return
+
+        val timeDiff = abs(note.targetTime - currentTime)
+
+        when {
+            timeDiff <= Constants.WINDOW_PERFECT -> {
+                hit(note, HitResult.PERFECT, currentTime, 300, "PERFECT")
             }
-
-            val timeDiff = platform.targetTime - currentTime
-            val absDiff = abs(timeDiff)
-
-            // WICHTIG: Merke altes Result!
-            val oldResult = platform.hitResult
-
-            if (platform.isVirus) {
-                val playerLane = player.getCurrentLaneIndex()
-                val virusLane = platform.laneIndex
-                val isWithinXWindow = absDiff <= Constants.WINDOW_OKAY
-                val laneDiff = abs(playerLane - virusLane)
-                val didTap = inputSystem.wasTappedThisFrame
-
-                if (isWithinXWindow) {
-                    if (laneDiff == 0) {
-                        Gdx.app.log("VIRUS_LOG", "CRASH! You walked into the virus.")
-                        platform.hitResult = HitResult.MISSED
-                    }
-                    else if (laneDiff == 1 && didTap) {
-                        Gdx.app.log("VIRUS_LOG", "CLEANSED! Sound blast successful.")
-                        platform.hitResult = HitResult.GOOD
-                    }
-                }
-
-                // NUR wenn Result sich geändert hat!
-                if (oldResult == HitResult.NONE && platform.hitResult != HitResult.NONE) {
-                    when (platform.hitResult) {
-                        HitResult.GOOD -> scoreManager.addScore(75, "GOOD")
-                        HitResult.MISSED -> scoreManager.removeScore(50)
-                        else -> {}
-                    }
-                }
-
-                continue
+            timeDiff <= Constants.WINDOW_GOOD -> {
+                hit(note, HitResult.GOOD, currentTime, 200, "GOOD")
             }
-
-            if (absDiff <= Constants.WINDOW_OKAY) {
-
-                if (platform.laneIndex == player.getCurrentLaneIndex()) {
-
-                    if (timeDiff <= Constants.WINDOW_PERFECT) {
-
-                        val switchAccuracy = abs(player.lastLaneChangeTime - platform.targetTime)
-                        val isFreshSwitch = switchAccuracy <= 0.15f
-
-                        if (isFreshSwitch) {
-                            platform.hitResult = HitResult.PERFECT
-                        } else {
-                            if (absDiff <= Constants.WINDOW_GOOD) {
-                                platform.hitResult = HitResult.GOOD
-                            } else {
-                                platform.hitResult = HitResult.OKAY
-                            }
-                        }
-
-                        isMusicActiveThisFrame = true
-                    }
-                }
-            }
-            else if (timeDiff < -Constants.WINDOW_OKAY) {
-                platform.hitResult = HitResult.MISSED
-            }
-
-            // NUR wenn Result sich geändert hat!
-            if (oldResult == HitResult.NONE && platform.hitResult != HitResult.NONE) {
-                when (platform.hitResult) {
-                    HitResult.PERFECT -> scoreManager.addScore(100, "PERFECT")
-                    HitResult.GOOD -> scoreManager.addScore(75, "GOOD")
-                    HitResult.OKAY -> {
-                        scoreManager.addScore(25, "OKAY")
-                    }
-                    HitResult.MISSED -> scoreManager.removeScore(50)
-                    HitResult.NONE -> {}
-                }
+            timeDiff <= Constants.WINDOW_OKAY -> {
+                hit(note, HitResult.OKAY, currentTime, 100, "OKAY")
             }
         }
-        audioManager.isMelodyActive = isMusicActiveThisFrame
+    }
+
+    private fun hit(note: NotePlatform, result: HitResult, currentTime: Float, points: Int, text: String) {
+        note.hitResult = result
+        note.hitTime = currentTime
+
+        // ScoreManager handhabt alles
+        scoreManager.addScore(points * (scoreManager.combo + 1), text)
+
+        lastHitText = text
+        lastHitTime = currentTime
+        audioManager.isMelodyActive = true
+
+        effectManager.explode(
+            Constants.HIT_ZONE_X,
+            note.laneCenterY,
+            note.laneIndex,
+            text
+        )
+    }
+
+    fun checkMisses(currentTime: Float) {
+        for (note in levelManager.activeNotes) {
+            if (note.isFinished) continue
+
+            if (currentTime > note.targetTime + Constants.WINDOW_OKAY) {
+                note.hitResult = HitResult.MISSED
+                note.hitTime = currentTime
+
+                // ScoreManager handhabt Miss
+                scoreManager.removeScore(0)
+
+                lastHitText = "MISS"
+                lastHitTime = currentTime
+                audioManager.isMelodyActive = false
+
+                // Screen Shake
+                screenShake.shake()
+            }
+        }
     }
 }

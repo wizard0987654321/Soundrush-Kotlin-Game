@@ -7,7 +7,6 @@ import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
-import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.input.GestureDetector
@@ -24,18 +23,15 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     private val font = BitmapFont()
     private val camera = OrthographicCamera()
-    private val viewport: ExtendViewport
-
-    private val MIN_WORLD_WIDTH = 1920f
-    private val MIN_WORLD_HEIGHT = 1080f
+    private val viewport = ExtendViewport(1920f, 1080f, camera)
 
     private val levels = LevelConfiguration.levels
-    private val levelTextures = mutableMapOf<Int, Texture>()
 
-    private lateinit var titleTexture: Texture
-
-    private lateinit var backTexture: Texture
-    private lateinit var backPressedTexture: Texture
+    // Texturen aus AssetManager
+    private val levelTextures get() = game.assets.levelCardTextures
+    private val titleTexture: Texture get() = game.assets.levelSelectTitleTexture
+    private val backTexture: Texture get() = game.assets.getButton("back")
+    private val backPressedTexture: Texture get() = game.assets.getButton("back_pressed")
 
     private val backButton = Rectangle(50f, 900f, 150f, 140f)
 
@@ -48,53 +44,24 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private var scrollX = 0f
     private var targetScrollX = 0f
 
+    private val activeScale = 1.15f
+    private val inactiveScale = 0.85f
+    private val cardAlpha = 0.6f
+
+    // Swipe Detection
+    private var isSwiping = false
+    private var touchStartX = 0f
+    private var touchStartY = 0f
+    private val SWIPE_THRESHOLD = 30f
+
     init {
-        viewport = ExtendViewport(MIN_WORLD_WIDTH, MIN_WORLD_HEIGHT, camera)
-
         font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-        // Default scale fallback
         font.data.setScale(3f)
-
-        try {
-            titleTexture = Texture(Gdx.files.internal("images/LevelAuswahl.png"))
-        } catch (e: Exception) {
-            Gdx.app.error("LevelSelection", "Title image not found!", e)
-            titleTexture = Texture(Gdx.files.internal("images/title.png"))
-        }
-
-        try {
-            backTexture = Texture(Gdx.files.internal("images/buttons/btn_back.png"))
-            backPressedTexture = Texture(Gdx.files.internal("images/buttons/btn_back_pressed.png"))
-        } catch (e: Exception) {
-            Gdx.app.error("LevelSelection", "Back button images not found!", e)
-            backTexture = Texture(Gdx.files.internal("images/buttons/btn_play.png"))
-            backPressedTexture = backTexture
-        }
-
-        // --- NEW: Load textures and make them ROUND ---
-        for (level in levels) {
-            try {
-                // 1. Load the original square image
-                val originalTexture = Texture(Gdx.files.internal(level.cardBackgroundPath))
-
-                // 2. Cut the corners (Radius: 60px)
-                val roundedTexture = createRoundedTexture(originalTexture, 60)
-
-                // 3. Save the rounded one and dispose the square one to save memory
-                levelTextures[level.id] = roundedTexture
-                originalTexture.dispose()
-
-            } catch (e: Exception) {
-                Gdx.app.error("LevelSelect", "Image missing: ${level.cardBackgroundPath}")
-                levelTextures[level.id] = Texture(Gdx.files.internal("images/backgrounds/test_forest_background.png"))
-            }
-        }
-        // ----------------------------------------------
     }
 
     override fun show() {
-        if (game.menuMusic?.isPlaying == false) {
-            game.menuMusic?.play()
+        game.assets.menuMusic?.let {
+            if (!it.isPlaying) it.play()
         }
 
         val multiplexer = InputMultiplexer()
@@ -102,6 +69,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         multiplexer.addProcessor(object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                touchStartX = screenX.toFloat()
+                touchStartY = screenY.toFloat()
+                isSwiping = false
+
                 val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchPos)
 
@@ -109,22 +80,47 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                     game.setScreen(MainMenuScreen(game))
                     return true
                 }
+                return false
+            }
 
-                val centerX = camera.position.x
-                val centerY = camera.position.y
-                val currentCardBounds = Rectangle(centerX - cardWidth/2, centerY - cardHeight/2, cardWidth, cardHeight)
+            override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
+                val deltaX = Math.abs(screenX - touchStartX)
+                val deltaY = Math.abs(screenY - touchStartY)
 
-                if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
-                    val level = levels[currentLevelIndex]
-                    if (level.unlocked) {
-                        game.menuMusic?.stop()
-                        game.setScreen(GameScreen(game, level.id))
-                    }
-                    return true
+                if (deltaX > SWIPE_THRESHOLD || deltaY > SWIPE_THRESHOLD) {
+                    isSwiping = true
                 }
                 return false
             }
+
+            override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                if (!isSwiping) {
+                    val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
+                    viewport.unproject(touchPos)
+
+                    val centerX = camera.position.x
+                    val centerY = camera.position.y
+                    val currentCardBounds = Rectangle(
+                        centerX - cardWidth / 2,
+                        centerY - cardHeight / 2,
+                        cardWidth,
+                        cardHeight
+                    )
+
+                    if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
+                        val level = levels[currentLevelIndex]
+                        if (level.unlocked) {
+                            game.assets.menuMusic?.stop()
+                            game.setScreen(GameScreen(game, level.id))
+                        }
+                        return true
+                    }
+                }
+                isSwiping = false
+                return false
+            }
         })
+
         Gdx.input.inputProcessor = multiplexer
     }
 
@@ -133,125 +129,142 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     }
 
     override fun render(delta: Float) {
-        Gdx.gl.glClearColor(0.1f, 0.05f, 0.2f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        renderDynamicBackground()
 
         viewport.apply()
         camera.update()
         game.batch.projectionMatrix = camera.combined
 
         targetScrollX = currentLevelIndex * itemWidth
-        scrollX = MathUtils.lerp(scrollX, targetScrollX, 10f * delta)
+        scrollX = MathUtils.lerp(scrollX, targetScrollX, 8f * delta)
 
         val centerX = camera.position.x
         val centerY = camera.position.y
 
         game.batch.begin()
 
+        // Level Cards
         for (i in levels.indices) {
             val level = levels[i]
-            val texture = levelTextures[level.id]!!
+            val texture = levelTextures[level.id] ?: continue
 
-            val x = centerX - (cardWidth / 2) + (i * itemWidth) - scrollX
-            val y = centerY - (cardHeight / 2)
+            val relativePos = (centerX - (i * itemWidth - scrollX + centerX)) / itemWidth
+            val distanceFromCenter = MathUtils.clamp(Math.abs(relativePos), 0f, 1f)
+            val scale = MathUtils.lerp(activeScale, inactiveScale, distanceFromCenter)
+
+            val drawW = cardWidth * scale
+            val drawH = cardHeight * scale
+            val x = centerX - (drawW / 2) + (i * itemWidth) - scrollX
+            val y = centerY - (drawH / 2)
 
             level.bounds.set(x, y, cardWidth, cardHeight)
 
-            if (level.unlocked) {
-                game.batch.setColor(1f, 1f, 1f, 1f)
-            } else {
-                game.batch.setColor(0.3f, 0.3f, 0.3f, 1f)
-            }
-            // Draw the texture (it is already rounded now!)
+            game.batch.setColor(if (level.unlocked) Color.WHITE else Color.DARK_GRAY)
             game.batch.draw(texture, x, y, cardWidth, cardHeight)
+            game.batch.setColor(Color.WHITE)
 
-            game.batch.setColor(1f, 1f, 1f, 1f)
-            val textY = y + 40f
-
-            // NEU: Highscore & Rank dynamisch laden
-            val highscore = level.getHighscore()
-            val rank = level.getRank()
-
-// Difficulty
-            font.data.setScale(3.5f)
-            font.color = getDifficultyColor(level.difficulty)
-            font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
-
-// Level Name
-            font.data.setScale(3.5f)
-            font.color = Color.WHITE
-            font.draw(game.batch, level.name, x + 30f, textY + 60f)
-
-// Highscore anzeigen
-            font.data.setScale(2.5f)
-            font.color = Color.CYAN
-            if (highscore > 0) {
-                font.draw(game.batch, "Highscore: $highscore", x + 30f, textY - 40f)
-            } else {
-                font.draw(game.batch, "Highscore: ---", x + 30f, textY - 40f)
-            }
-            font.data.setScale(3f)
-            font.color = getRankColor(rank)
-            if (rank != "-") {
-                font.draw(game.batch, "Rank: $rank", x + 30f, textY - 100f)
-            } else {
-                font.color = Color.GRAY
-                font.draw(game.batch, "Rank: -", x + 30f, textY - 100f)
-            }
+            // Card Text
+            renderCardText(level, x, y)
         }
 
+        // Title
         val titleTargetWidth = 800f
         val aspectRatio = titleTexture.height.toFloat() / titleTexture.width.toFloat()
         val titleTargetHeight = titleTargetWidth * aspectRatio
-
         val titleX = centerX - (titleTargetWidth / 2)
-        val titleY = centerY + cardHeight/2 + 50f
+        val titleY = centerY + cardHeight / 2 + 50f
 
         game.batch.draw(titleTexture, titleX, titleY, titleTargetWidth, titleTargetHeight)
 
+        // Page Indicator
         font.data.setScale(3f)
         font.color = Color.WHITE
-        font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}", centerX, centerY - cardHeight/2 - 60f, 0f, Align.center, false)
+        font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}",
+            centerX, centerY - cardHeight / 2 - 60f, 0f, Align.center, false)
 
+        // Back Button
         val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
         viewport.unproject(touchPos)
-        val isTouching = Gdx.input.isTouched
-        val isBackHovered = backButton.contains(touchPos.x, touchPos.y)
+        val isBackPressed = Gdx.input.isTouched && backButton.contains(touchPos.x, touchPos.y)
+        val currentBackTex = if (isBackPressed) backPressedTexture else backTexture
 
-        val currentBackTexture = if (isTouching && isBackHovered) backPressedTexture else backTexture
-
-        game.batch.draw(currentBackTexture, backButton.x, backButton.y, backButton.width, backButton.height)
+        game.batch.draw(currentBackTex, backButton.x, backButton.y, backButton.width, backButton.height)
 
         game.batch.end()
     }
 
-    override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
-        if (velocityX < -1000) {
-            if (currentLevelIndex < levels.size - 1) currentLevelIndex++
-        } else if (velocityX > 1000) {
-            if (currentLevelIndex > 0) currentLevelIndex--
+    private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float) {
+        val textY = y + 40f
+        val highscore = level.getHighscore()
+        val rank = level.getRank()
+
+        // Difficulty
+        font.data.setScale(3.5f)
+        font.color = getDifficultyColor(level.difficulty)
+        font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
+
+        // Name
+        font.color = Color.WHITE
+        font.draw(game.batch, level.name, x + 30f, textY + 60f)
+
+        // Highscore
+        font.data.setScale(2.5f)
+        font.color = Color.CYAN
+        font.draw(game.batch, if (highscore > 0) "Highscore: $highscore" else "Highscore: ---",
+            x + 30f, textY - 40f)
+
+        // Rank
+        font.data.setScale(3f)
+        font.color = if (rank != "-") getRankColor(rank) else Color.GRAY
+        font.draw(game.batch, "Rank: $rank", x + 30f, textY - 100f)
+    }
+
+    private fun renderDynamicBackground() {
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+
+        game.batch.begin()
+        levelTextures[levels[currentLevelIndex].id]?.let { tex ->
+            game.batch.setColor(0.4f, 0.4f, 0.4f, 0.5f)
+            game.batch.draw(tex, 0f, 0f, viewport.worldWidth, viewport.worldHeight)
+            game.batch.setColor(Color.WHITE)
         }
+        game.batch.end()
+    }
+
+    private fun getDifficultyColor(diff: String): Color = when (diff) {
+        "Easy" -> Color.GREEN
+        "Medium" -> Color.YELLOW
+        "Hard" -> Color.ORANGE
+        "Expert" -> Color.RED
+        else -> Color.WHITE
+    }
+
+    private fun getRankColor(rank: String): Color = when (rank) {
+        "S" -> Color.GOLD
+        "A" -> Color(0.75f, 0.75f, 0.75f, 1f)
+        "B" -> Color(0.8f, 0.5f, 0.2f, 1f)
+        "C" -> Color.ORANGE
+        "D" -> Color.RED
+        else -> Color.GRAY
+    }
+
+    // GestureListener
+    override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
+        isSwiping = true
+        if (velocityX < -1000 && currentLevelIndex < levels.size - 1) currentLevelIndex++
+        if (velocityX > 1000 && currentLevelIndex > 0) currentLevelIndex--
         return true
     }
 
-    override fun touchDown(x: Float, y: Float, pointer: Int, button: Int): Boolean = false
-    override fun tap(x: Float, y: Float, count: Int, button: Int): Boolean = false
-    override fun longPress(x: Float, y: Float): Boolean = false
-    override fun pan(x: Float, y: Float, deltaX: Float, deltaY: Float): Boolean = false
-    override fun panStop(x: Float, y: Float, pointer: Int, button: Int): Boolean = false
-    override fun zoom(initialDistance: Float, distance: Float): Boolean = false
-    override fun pinch(initialPointer1: Vector2?, initialPointer2: Vector2?, pointer1: Vector2?, pointer2: Vector2?): Boolean = false
+    override fun touchDown(x: Float, y: Float, pointer: Int, button: Int) = false
+    override fun tap(x: Float, y: Float, count: Int, button: Int) = false
+    override fun longPress(x: Float, y: Float) = false
+    override fun pan(x: Float, y: Float, deltaX: Float, deltaY: Float) = false
+    override fun panStop(x: Float, y: Float, pointer: Int, button: Int) = false
+    override fun zoom(initialDistance: Float, distance: Float) = false
+    override fun pinch(p1: Vector2?, p2: Vector2?, p3: Vector2?, p4: Vector2?) = false
     override fun pinchStop() {}
-
-    private fun getDifficultyColor(diff: String): Color {
-        return when (diff) {
-            "Easy" -> Color.GREEN
-            "Medium" -> Color.YELLOW
-            "Hard" -> Color.ORANGE
-            "Expert" -> Color.RED
-            else -> Color.WHITE
-        }
-    }
 
     override fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
@@ -260,66 +273,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun pause() {}
     override fun resume() {}
 
-    private fun getRankColor(rank: String): Color {
-        return when (rank) {
-            "S" -> Color(1f, 0.84f, 0f, 1f)  // Gold
-            "A" -> Color(0.75f, 0.75f, 0.75f, 1f)  // Silber
-            "B" -> Color(0.8f, 0.5f, 0.2f, 1f)  // Bronze
-            "C" -> Color.ORANGE
-            "D" -> Color.RED
-            else -> Color.GRAY
-        }
-    }
-
+    // NUR font disposen - Texturen gehören AssetManager!
     override fun dispose() {
         font.dispose()
-        titleTexture.dispose()
-        backTexture.dispose()
-        backPressedTexture.dispose()
-        for (tex in levelTextures.values) {
-            tex.dispose()
-        }
-    }
-
-    // --- HELPER FUNCTION TO MAKE IMAGES ROUND ---
-    private fun createRoundedTexture(source: Texture, radius: Int): Texture {
-        if (!source.textureData.isPrepared) {
-            source.textureData.prepare()
-        }
-        val sourcePixmap = source.textureData.consumePixmap()
-        val w = sourcePixmap.width
-        val h = sourcePixmap.height
-
-        // 1. Create a mask (White shape on transparent background)
-        val mask = Pixmap(w, h, Pixmap.Format.RGBA8888)
-        mask.setColor(Color.WHITE)
-        // Draw circles at corners
-        mask.fillCircle(radius, radius, radius)
-        mask.fillCircle(w - radius, radius, radius)
-        mask.fillCircle(radius, h - radius, radius)
-        mask.fillCircle(w - radius, h - radius, radius)
-        // Draw connecting rectangles
-        mask.fillRectangle(radius, 0, w - 2 * radius, h)
-        mask.fillRectangle(0, radius, w, h - 2 * radius)
-
-        // 2. Apply mask to source
-        // We create a NEW pixmap for the result
-        val result = Pixmap(w, h, Pixmap.Format.RGBA8888)
-
-        // Loop through every pixel (this is a bit slow but okay for loading screens)
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                val maskVal = mask.getPixel(x, y)
-                if ((maskVal and 0x000000ff) != 0) { // If mask is not transparent
-                    result.drawPixel(x, y, sourcePixmap.getPixel(x, y))
-                }
-            }
-        }
-
-        // 3. Clean up
-        mask.dispose()
-        // Note: We do NOT dispose sourcePixmap here because it belongs to source textureData
-
-        return Texture(result)
     }
 }

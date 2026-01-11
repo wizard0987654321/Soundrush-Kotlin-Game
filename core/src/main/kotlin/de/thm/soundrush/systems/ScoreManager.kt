@@ -4,18 +4,15 @@ import com.badlogic.gdx.Gdx
 
 class ScoreManager {
 
-    // Der aktuelle Score
     var currentScore: Int = 0
-        private set  // Nur ScoreManager kann ihn direkt ändern
+        private set
 
-    // Combo-Zähler
     var combo: Int = 0
         private set
 
     var maxCombo: Int = 0
         private set
 
-    // Statistiken (optional, für später)
     var perfectHits: Int = 0
         private set
     var goodHits: Int = 0
@@ -25,23 +22,28 @@ class ScoreManager {
     var missedNotes: Int = 0
         private set
 
-    /**
-     * Füge Punkte hinzu (für getroffene Noten)
-     * @param points Die Anzahl der Punkte (z.B. 100 für Perfect, 75 für Good)
-     * @param hitType Optional: "PERFECT", "GOOD", "OKAY" für Statistiken
-     */
+    // Live Accuracy
+    val accuracy: Float
+        get() {
+            val total = perfectHits + goodHits + okayHits + missedNotes
+            if (total == 0) return 100f
+            val weighted = (perfectHits * 100f) + (goodHits * 75f) + (okayHits * 50f)
+            return weighted / total
+        }
+
+    val totalNotes: Int
+        get() = perfectHits + goodHits + okayHits + missedNotes
+
     fun addScore(points: Int, hitType: String = "") {
         currentScore += points
         combo++
 
-        // Statistik tracken
         when (hitType) {
             "PERFECT" -> perfectHits++
             "GOOD" -> goodHits++
             "OKAY" -> okayHits++
         }
 
-        // Max Combo updaten
         if (combo > maxCombo) {
             maxCombo = combo
         }
@@ -49,16 +51,11 @@ class ScoreManager {
         Gdx.app.log("Score", "+$points points! Total: $currentScore | Combo: ${combo}x")
     }
 
-    /**
-     * Ziehe Punkte ab (für rote Minen)
-     * @param points Die Anzahl der abzuziehenden Punkte (z.B. 50)
-     */
     fun removeScore(points: Int) {
         currentScore -= points
-        combo = 0  // Combo wird unterbrochen!
+        combo = 0
         missedNotes++
 
-        // Verhindere negativen Score
         if (currentScore < 0) {
             currentScore = 0
         }
@@ -66,9 +63,6 @@ class ScoreManager {
         Gdx.app.log("Score", "-$points points! Total: $currentScore | COMBO BROKEN!")
     }
 
-    /**
-     * Setze alles zurück (für neues Spiel)
-     */
     fun reset() {
         currentScore = 0
         combo = 0
@@ -79,28 +73,24 @@ class ScoreManager {
         missedNotes = 0
     }
 
-    /**
-     * Berechne Rang basierend auf Performance
-     */
     fun getRank(): String {
         val totalNotes = perfectHits + goodHits + okayHits + missedNotes
         if (totalNotes == 0) return "?"
 
-        val accuracy = (perfectHits + goodHits + okayHits).toFloat() / totalNotes.toFloat()
+        val acc = accuracy
         val perfectRatio = perfectHits.toFloat() / totalNotes.toFloat()
 
         return when {
-            perfectRatio >= 0.95f -> "S"  // 95%+ Perfect
-            accuracy >= 0.95f -> "A"      // 95%+ Genauigkeit
-            accuracy >= 0.85f -> "B"      // 85%+ Genauigkeit
-            accuracy >= 0.70f -> "C"      // 70%+ Genauigkeit
-            else -> "D"
+            perfectRatio >= 0.95f && missedNotes == 0 -> "S+"
+            perfectRatio >= 0.90f && missedNotes == 0 -> "S"
+            acc >= 95f -> "A"
+            acc >= 85f -> "B"
+            acc >= 70f -> "C"
+            acc >= 50f -> "D"
+            else -> "F"
         }
     }
 
-    /**
-     * Speichere Highscore für ein Level
-     */
     fun saveHighscore(levelId: Int) {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         val currentHighscore = prefs.getInteger("level_${levelId}_highscore", 0)
@@ -108,6 +98,7 @@ class ScoreManager {
         if (currentScore > currentHighscore) {
             prefs.putInteger("level_${levelId}_highscore", currentScore)
             prefs.putString("level_${levelId}_rank", getRank())
+            prefs.putFloat("level_${levelId}_accuracy", accuracy)
             prefs.flush()
             Gdx.app.log("Score", "NEW HIGHSCORE for Level $levelId: $currentScore (Rank: ${getRank()})")
         }
