@@ -51,7 +51,9 @@ class ResultScreen(
         buildUI()
         scoreManager.saveHighscore(levelId)
     }
-
+    override fun show() {
+        Gdx.input.inputProcessor = stage
+    }
     private fun createColorTexture(r: Float, g: Float, b: Float, a: Float): Texture {
         val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
         pixmap.setColor(r, g, b, a)
@@ -173,14 +175,14 @@ class ResultScreen(
 
         retryBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                dispose()
+
                 game.setScreen(GameScreen(game, levelId))
             }
         })
 
         menuBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                dispose()
+
                 game.setScreen(LevelSelectionScreen(game))
             }
         })
