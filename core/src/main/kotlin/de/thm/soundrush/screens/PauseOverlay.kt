@@ -5,8 +5,10 @@ import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import com.badlogic.gdx.math.Circle
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 
@@ -16,12 +18,35 @@ class PauseOverlay(
 ) : InputAdapter() {
 
     private val shapeRenderer = ShapeRenderer()
+    private val batch = SpriteBatch()
 
     private val camera = OrthographicCamera()
     private val viewport = ScreenViewport(camera)
 
-    private val resumeButton = Circle()
-    private val exitButton = Circle()
+    private val resumeBounds = Rectangle()
+    private val menuBounds = Rectangle()
+
+    private val buttonSize = 250f
+
+    // --- TEXTURES (No Pressed State) ---
+    private lateinit var texResume: Texture
+    private lateinit var texMenu: Texture
+
+    private val touchPoint = Vector3()
+
+    init {
+        try {
+            // Load only the normal images
+            texResume = Texture(Gdx.files.internal("images/buttons/btn_resume.png"))
+            texMenu = Texture(Gdx.files.internal("images/buttons/btn_menu.png"))
+        } catch (e: Exception) {
+            Gdx.app.error("PauseOverlay", "Buttons not found! Using fallback.", e)
+            val pix = com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
+            pix.setColor(Color.WHITE); pix.fill()
+            texResume = Texture(pix)
+            texMenu = Texture(pix)
+        }
+    }
 
     fun show() {
         Gdx.input.inputProcessor = this
@@ -32,78 +57,70 @@ class PauseOverlay(
 
         val centerX = width / 2f
         val centerY = height / 2f
-        val buttonRadius = 80f
-        val spacing = 200f
+        val spacing = 60f
 
-        resumeButton.set(centerX - spacing / 2, centerY, buttonRadius)
-        exitButton.set(centerX + spacing / 2, centerY, buttonRadius)
+        resumeBounds.set(
+            centerX - buttonSize - spacing,
+            centerY - buttonSize / 2,
+            buttonSize,
+            buttonSize
+        )
+
+        menuBounds.set(
+            centerX + spacing,
+            centerY - buttonSize / 2,
+            buttonSize,
+            buttonSize
+        )
     }
 
     fun render() {
         viewport.apply()
 
+        // 1. Dark Background
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = camera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-
-        // Dunkler Hintergrund
         shapeRenderer.color = Color(0f, 0f, 0f, 0.7f)
         shapeRenderer.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
-
-        // Resume Button (Grün)
-        shapeRenderer.color = Color.GREEN
-        shapeRenderer.circle(resumeButton.x, resumeButton.y, resumeButton.radius)
-
-        // Exit Button (Rot)
-        shapeRenderer.color = Color.RED
-        shapeRenderer.circle(exitButton.x, exitButton.y, exitButton.radius)
-
-        shapeRenderer.end()
-
-        // Icons
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-
-        // Play Symbol (Dreieck)
-        shapeRenderer.color = Color.WHITE
-        val playSize = resumeButton.radius * 0.5f
-        shapeRenderer.triangle(
-            resumeButton.x - playSize * 0.5f, resumeButton.y - playSize,
-            resumeButton.x - playSize * 0.5f, resumeButton.y + playSize,
-            resumeButton.x + playSize, resumeButton.y
-        )
-
-        // Exit Symbol (3 Linien)
-        shapeRenderer.color = Color.WHITE
-        val lineWidth = exitButton.radius * 0.6f
-        val lineHeight = 8f
-        val lineSpacing = 20f
-
-        shapeRenderer.rect(exitButton.x - lineWidth / 2, exitButton.y + lineSpacing - lineHeight / 2, lineWidth, lineHeight)
-        shapeRenderer.rect(exitButton.x - lineWidth / 2, exitButton.y - lineHeight / 2, lineWidth, lineHeight)
-        shapeRenderer.rect(exitButton.x - lineWidth / 2, exitButton.y - lineSpacing - lineHeight / 2, lineWidth, lineHeight)
-
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
+
+        // 2. Buttons
+        batch.projectionMatrix = camera.combined
+        batch.begin()
+        batch.setColor(Color.WHITE)
+
+        // Draw Resume (Always normal texture)
+        batch.draw(texResume, resumeBounds.x, resumeBounds.y, resumeBounds.width, resumeBounds.height)
+
+        // Draw Menu (Always normal texture)
+        batch.draw(texMenu, menuBounds.x, menuBounds.y, menuBounds.width, menuBounds.height)
+
+        batch.end()
     }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
         val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
         viewport.unproject(touchPos)
 
-        if (resumeButton.contains(touchPos.x, touchPos.y)) {
+        if (resumeBounds.contains(touchPos.x, touchPos.y)) {
             onResume()
             return true
         }
-        if (exitButton.contains(touchPos.x, touchPos.y)) {
+        if (menuBounds.contains(touchPos.x, touchPos.y)) {
             onExit()
             return true
         }
-        return false
+        return true
     }
 
     fun dispose() {
         shapeRenderer.dispose()
+        batch.dispose()
+        if (::texResume.isInitialized) texResume.dispose()
+        if (::texMenu.isInitialized) texMenu.dispose()
     }
 }
