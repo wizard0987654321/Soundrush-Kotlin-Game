@@ -20,21 +20,25 @@ class CollisionSystem(
         private set
 
     fun shoot(lane: Int, currentTime: Float) {
-        effectManager.shoot(lane, player.x)
+        val note = levelManager.getNextUnhitNote(lane)
 
-        val note = levelManager.getNextUnhitNote(lane) ?: return
+        val gunTipX = player.x + 2.5f
+        val gunTipY = player.y + 3.6f
 
-        val timeDiff = abs(note.targetTime - currentTime)
+        if (note != null) {
+            effectManager.shoot(lane, gunTipX, gunTipY, note)
 
-        when {
-            timeDiff <= Constants.WINDOW_PERFECT -> {
-                hit(note, HitResult.PERFECT, currentTime, 300, "PERFECT")
-            }
-            timeDiff <= Constants.WINDOW_GOOD -> {
-                hit(note, HitResult.GOOD, currentTime, 200, "GOOD")
-            }
-            timeDiff <= Constants.WINDOW_OKAY -> {
-                hit(note, HitResult.OKAY, currentTime, 100, "OKAY")
+            val timeDiff = abs(note.targetTime - currentTime)
+            when {
+                timeDiff <= Constants.WINDOW_PERFECT -> {
+                    hit(note, HitResult.PERFECT, currentTime, 300, "PERFECT")
+                }
+                timeDiff <= Constants.WINDOW_GOOD -> {
+                    hit(note, HitResult.GOOD, currentTime, 200, "GOOD")
+                }
+                timeDiff <= Constants.WINDOW_OKAY -> {
+                    hit(note, HitResult.OKAY, currentTime, 100, "OKAY")
+                }
             }
         }
     }

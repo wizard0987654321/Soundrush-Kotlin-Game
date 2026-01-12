@@ -6,6 +6,7 @@ import de.thm.soundrush.entities.Explosion
 import de.thm.soundrush.entities.MuzzleFlash
 import de.thm.soundrush.entities.Projectile
 import de.thm.soundrush.utils.Constants
+import de.thm.soundrush.entities.NotePlatform
 
 class EffectManager(private val laneSystem: LaneSystem) {
 
@@ -13,20 +14,18 @@ class EffectManager(private val laneSystem: LaneSystem) {
     private val explosions = mutableListOf<Explosion>()
     private val muzzleFlashes = mutableListOf<MuzzleFlash>()
 
-    fun shoot(lane: Int, playerX: Float) {
-        val laneData = laneSystem.getLane(lane)
-        val gunY = laneData.centerY
+    fun shoot(lane: Int, gunX: Float, gunY: Float, targetNote: NotePlatform) {
+        // 1. Muzzle Flash at the gun tip
+        muzzleFlashes.add(MuzzleFlash(gunX, gunY, lane))
 
-        // Muzzle Flash
-        muzzleFlashes.add(MuzzleFlash(playerX + 0.5f, gunY, lane))
-
-        // Projektil
+        // 2. Projectile aimed at the specific note's center
         projectiles.add(
             Projectile(
                 lane = lane,
-                startX = playerX + 0.5f,
-                targetX = Constants.HIT_ZONE_X,
-                laneY = laneData.yPosition,
+                startX = gunX,
+                startY = gunY,
+                targetX = Constants.HIT_ZONE_X, // The hit zone X
+                targetCenterY = targetNote.laneCenterY, // The specific lane's Y
                 laneHeight = laneSystem.laneHeight
             )
         )
