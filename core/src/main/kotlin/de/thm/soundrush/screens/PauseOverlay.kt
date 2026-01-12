@@ -11,8 +11,10 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.ScreenViewport
+import de.thm.soundrush.Main  // NEU: Import Main
 
 class PauseOverlay(
+    private val game: Main,  // NEU: Main als Parameter!
     private val onResume: () -> Unit,
     private val onExit: () -> Unit
 ) : InputAdapter() {
@@ -28,7 +30,6 @@ class PauseOverlay(
 
     private val buttonSize = 250f
 
-    // --- TEXTURES (No Pressed State) ---
     private lateinit var texResume: Texture
     private lateinit var texMenu: Texture
 
@@ -36,7 +37,6 @@ class PauseOverlay(
 
     init {
         try {
-            // Load only the normal images
             texResume = Texture(Gdx.files.internal("images/buttons/btn_resume.png"))
             texMenu = Texture(Gdx.files.internal("images/buttons/btn_menu.png"))
         } catch (e: Exception) {
@@ -77,7 +77,6 @@ class PauseOverlay(
     fun render() {
         viewport.apply()
 
-        // 1. Dark Background
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
@@ -88,15 +87,11 @@ class PauseOverlay(
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
-        // 2. Buttons
         batch.projectionMatrix = camera.combined
         batch.begin()
         batch.setColor(Color.WHITE)
 
-        // Draw Resume (Always normal texture)
         batch.draw(texResume, resumeBounds.x, resumeBounds.y, resumeBounds.width, resumeBounds.height)
-
-        // Draw Menu (Always normal texture)
         batch.draw(texMenu, menuBounds.x, menuBounds.y, menuBounds.width, menuBounds.height)
 
         batch.end()
@@ -107,10 +102,12 @@ class PauseOverlay(
         viewport.unproject(touchPos)
 
         if (resumeBounds.contains(touchPos.x, touchPos.y)) {
+            game.assets.playClick()  // NEU: Click-Sound!
             onResume()
             return true
         }
         if (menuBounds.contains(touchPos.x, touchPos.y)) {
+            game.assets.playClick()  // NEU: Click-Sound!
             onExit()
             return true
         }

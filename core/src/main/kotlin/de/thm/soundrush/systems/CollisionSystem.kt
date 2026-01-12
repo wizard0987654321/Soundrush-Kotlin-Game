@@ -3,6 +3,7 @@ package de.thm.soundrush.systems
 import de.thm.soundrush.entities.HitResult
 import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.entities.Player
+import de.thm.soundrush.managers.AssetManager
 import de.thm.soundrush.utils.Constants
 import kotlin.math.abs
 
@@ -12,7 +13,8 @@ class CollisionSystem(
     private val effectManager: EffectManager,
     private val player: Player,
     private val screenShake: ScreenShake,
-    private val scoreManager: ScoreManager
+    private val scoreManager: ScoreManager,
+    private val assets: AssetManager  // AssetManager statt SoundManager!
 ) {
     var lastHitText: String = ""
         private set
@@ -20,6 +22,8 @@ class CollisionSystem(
         private set
 
     fun shoot(lane: Int, currentTime: Float) {
+        assets.playShoot()  // Schuss-Sound!
+
         effectManager.shoot(lane, player.x)
 
         val note = levelManager.getNextUnhitNote(lane) ?: return
@@ -43,7 +47,8 @@ class CollisionSystem(
         note.hitResult = result
         note.hitTime = currentTime
 
-        // ScoreManager handhabt alles
+        assets.playHit()  // Hit-Sound!
+
         scoreManager.addScore(points * (scoreManager.combo + 1), text)
 
         lastHitText = text
@@ -66,14 +71,12 @@ class CollisionSystem(
                 note.hitResult = HitResult.MISSED
                 note.hitTime = currentTime
 
-                // ScoreManager handhabt Miss
                 scoreManager.removeScore(0)
 
                 lastHitText = "MISS"
                 lastHitTime = currentTime
                 audioManager.isMelodyActive = false
 
-                // Screen Shake
                 screenShake.shake()
             }
         }
