@@ -73,18 +73,16 @@ class GameScreen(
             btnPausePressed = btnPause
         }
 
-        // --- LOAD PLAYER (Fixed) ---
-        // Removed the try-catch fallback. If "player_1.png" is missing, the game will now
-        // crash with an error telling you exactly where it is looking, instead of showing the old char.
-        if (Gdx.files.internal("player/player_1.png").exists()) {
-            player = Player(Texture(Gdx.files.internal("player/player_1.png")), laneSystem)
+
+        if (Gdx.files.internal("player/player_2.png").exists()) {
+            player = Player(Texture(Gdx.files.internal("player/player_2.png")), laneSystem)
         } else {
             // Try alternate path if folder structure is different (common issue)
             // Check if it is inside "images/player/" instead
-            if (Gdx.files.internal("images/player/player_1.png").exists()) {
-                player = Player(Texture(Gdx.files.internal("images/player/player_1.png")), laneSystem)
+            if (Gdx.files.internal("images/player/player_2.png").exists()) {
+                player = Player(Texture(Gdx.files.internal("images/player/player_2.png")), laneSystem)
             } else {
-                throw RuntimeException("Could not find 'player_1.png'! Please check if the file is in 'assets/player/' or 'assets/images/player/'.")
+                throw RuntimeException("Could not find 'player_2.png'! Please check if the file is in 'assets/player/' or 'assets/images/player/'.")
             }
         }
 
