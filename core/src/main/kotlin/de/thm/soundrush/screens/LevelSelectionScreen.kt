@@ -27,7 +27,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     private val levels = LevelConfiguration.levels
 
-    // Texturen aus AssetManager
     private val levelTextures get() = game.assets.levelCardTextures
     private val titleTexture: Texture get() = game.assets.levelSelectTitleTexture
     private val backTexture: Texture get() = game.assets.getButton("back")
@@ -46,9 +45,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     private val activeScale = 1.15f
     private val inactiveScale = 0.85f
-    private val cardAlpha = 0.6f
 
-    // Swipe Detection
     private var isSwiping = false
     private var touchStartX = 0f
     private var touchStartY = 0f
@@ -77,6 +74,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                 viewport.unproject(touchPos)
 
                 if (backButton.contains(touchPos.x, touchPos.y)) {
+                    game.assets.playClick()  // Click-Sound!
                     game.setScreen(MainMenuScreen(game))
                     return true
                 }
@@ -110,6 +108,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                     if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                         val level = levels[currentLevelIndex]
                         if (level.unlocked) {
+                            game.assets.playClick()  // Click-Sound!
                             game.assets.menuMusic?.stop()
                             game.setScreen(GameScreen(game, level.id))
                         }
@@ -143,7 +142,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         game.batch.begin()
 
-        // Level Cards
         for (i in levels.indices) {
             val level = levels[i]
             val texture = levelTextures[level.id] ?: continue
@@ -163,11 +161,9 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             game.batch.draw(texture, x, y, cardWidth, cardHeight)
             game.batch.setColor(Color.WHITE)
 
-            // Card Text
             renderCardText(level, x, y)
         }
 
-        // Title
         val titleTargetWidth = 800f
         val aspectRatio = titleTexture.height.toFloat() / titleTexture.width.toFloat()
         val titleTargetHeight = titleTargetWidth * aspectRatio
@@ -176,13 +172,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         game.batch.draw(titleTexture, titleX, titleY, titleTargetWidth, titleTargetHeight)
 
-        // Page Indicator
         font.data.setScale(3f)
         font.color = Color.WHITE
         font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}",
             centerX, centerY - cardHeight / 2 - 60f, 0f, Align.center, false)
 
-        // Back Button
         val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
         viewport.unproject(touchPos)
         val isBackPressed = Gdx.input.isTouched && backButton.contains(touchPos.x, touchPos.y)
@@ -198,22 +192,18 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val highscore = level.getHighscore()
         val rank = level.getRank()
 
-        // Difficulty
         font.data.setScale(3.5f)
         font.color = getDifficultyColor(level.difficulty)
         font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
 
-        // Name
         font.color = Color.WHITE
         font.draw(game.batch, level.name, x + 30f, textY + 60f)
 
-        // Highscore
         font.data.setScale(2.5f)
         font.color = Color.CYAN
         font.draw(game.batch, if (highscore > 0) "Highscore: $highscore" else "Highscore: ---",
             x + 30f, textY - 40f)
 
-        // Rank
         font.data.setScale(3f)
         font.color = if (rank != "-") getRankColor(rank) else Color.GRAY
         font.draw(game.batch, "Rank: $rank", x + 30f, textY - 100f)
@@ -249,7 +239,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         else -> Color.GRAY
     }
 
-    // GestureListener
     override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
         isSwiping = true
         if (velocityX < -1000 && currentLevelIndex < levels.size - 1) currentLevelIndex++
@@ -273,7 +262,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun pause() {}
     override fun resume() {}
 
-    // NUR font disposen - Texturen gehören AssetManager!
     override fun dispose() {
         font.dispose()
     }

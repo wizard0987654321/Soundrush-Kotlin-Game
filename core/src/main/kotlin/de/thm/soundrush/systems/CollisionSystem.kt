@@ -4,6 +4,7 @@ import de.thm.soundrush.entities.HitResult
 import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
+import de.thm.soundrush.managers.AssetManager
 import kotlin.math.abs
 
 class CollisionSystem(
@@ -12,7 +13,9 @@ class CollisionSystem(
     private val effectManager: EffectManager,
     private val player: Player,
     private val screenShake: ScreenShake,
-    private val scoreManager: ScoreManager
+    private val scoreManager: ScoreManager,
+    private val assets: AssetManager
+
 ) {
     var lastHitText: String = ""
         private set
@@ -20,6 +23,8 @@ class CollisionSystem(
         private set
 
     fun shoot(lane: Int, currentTime: Float) {
+        assets.playShoot()
+
         val note = levelManager.getNextUnhitNote(lane)
 
         val gunTipX = player.x + 2.5f
@@ -46,6 +51,8 @@ class CollisionSystem(
     private fun hit(note: NotePlatform, result: HitResult, currentTime: Float, points: Int, text: String) {
         note.hitResult = result
         note.hitTime = currentTime
+
+        assets.playHit()
 
         // ScoreManager handhabt alles
         scoreManager.addScore(points * (scoreManager.combo + 1), text)

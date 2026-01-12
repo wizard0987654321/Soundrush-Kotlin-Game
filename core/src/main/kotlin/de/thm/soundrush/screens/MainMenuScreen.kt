@@ -18,7 +18,6 @@ class MainMenuScreen(private val game: Main) : Screen {
 
     private val playButton = Rectangle(0f, 0f, 400f, 400f)
     private val statsButton = Rectangle(0f, 0f, 220f, 220f)
-    // Renamed from settingsButton
     private val muteButton = Rectangle(0f, 0f, 220f, 220f)
 
     private var stateTime = 0f
@@ -33,24 +32,19 @@ class MainMenuScreen(private val game: Main) : Screen {
     private val statsPressed: Texture get() = game.assets.getButton("leaderboard_pressed")
 
     // --- NEW ASSETS (Loaded Locally) ---
-    private lateinit var btnUnmute: Texture        // Speaker Icon (Sound ON)
+    private lateinit var btnUnmute: Texture
     private lateinit var btnUnmutePressed: Texture
-    private lateinit var btnMute: Texture          // Crossed Speaker (Sound OFF)
+    private lateinit var btnMute: Texture
     private lateinit var btnMutePressed: Texture
 
     init {
-        // Load the new mute buttons directly
         try {
-            // Sound is ON images
             btnUnmute = Texture(Gdx.files.internal("images/buttons/btn_unmute.png"))
             btnUnmutePressed = Texture(Gdx.files.internal("images/buttons/btn_unmute_pressed.png"))
-
-            // Sound is OFF images
             btnMute = Texture(Gdx.files.internal("images/buttons/btn_mute.png"))
             btnMutePressed = Texture(Gdx.files.internal("images/buttons/btn_mute_pressed.png"))
         } catch (e: Exception) {
             Gdx.app.error("MainMenu", "Mute buttons missing!", e)
-            // Fallback (1x1 white pixel)
             val pix = com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
             pix.setColor(Color.WHITE); pix.fill()
             btnUnmute = Texture(pix)
@@ -61,7 +55,6 @@ class MainMenuScreen(private val game: Main) : Screen {
     }
 
     override fun show() {
-        // Ensure music plays if not muted
         if (!isMuted) {
             game.assets.menuMusic?.let {
                 if (!it.isPlaying) {
@@ -104,9 +97,6 @@ class MainMenuScreen(private val game: Main) : Screen {
         drawAnimatedButton(statsButton, stats, statsPressed, touchPos, isTouching, false)
         drawAnimatedButton(playButton, play, playPressed, touchPos, isTouching, true)
 
-        // Mute Button Logic:
-        // If isMuted is TRUE -> Show Mute Icon (Crossed)
-        // If isMuted is FALSE -> Show Unmute Icon (Speaker)
         val currentMuteNormal = if (isMuted) btnMute else btnUnmute
         val currentMutePressed = if (isMuted) btnMutePressed else btnUnmutePressed
 
@@ -122,16 +112,19 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         game.batch.end()
 
-        // --- INPUT HANDLING ---
+        // --- INPUT HANDLING (NEU: Mit Click-Sounds!) ---
         if (Gdx.input.justTouched()) {
             when {
                 playButton.contains(touchPos.x, touchPos.y) -> {
+                    game.assets.playClick()  // NEU: Click-Sound!
                     game.setScreen(LevelSelectionScreen(game))
                 }
                 statsButton.contains(touchPos.x, touchPos.y) -> {
+                    game.assets.playClick()  // NEU: Click-Sound!
                     println("Stats clicked")
                 }
                 muteButton.contains(touchPos.x, touchPos.y) -> {
+                    game.assets.playClick()  // NEU: Click-Sound!
                     toggleMute()
                 }
             }
@@ -144,8 +137,10 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         if (isMuted) {
             music?.volume = 0f
+            game.assets.setSoundsEnabled(false)  // NEU: Deaktiviert auch die Sound-Effekte!
         } else {
             music?.volume = 1f
+            game.assets.setSoundsEnabled(true)   // NEU: Aktiviert Sound-Effekte wieder!
             if (music?.isPlaying == false) music.play()
         }
     }
@@ -184,8 +179,6 @@ class MainMenuScreen(private val game: Main) : Screen {
     override fun hide() {}
 
     override fun dispose() {
-        // Dispose local textures.
-        // Note: Do NOT dispose textures from game.assets (background, title, etc)
         if (::btnUnmute.isInitialized) btnUnmute.dispose()
         if (::btnUnmutePressed.isInitialized) btnUnmutePressed.dispose()
         if (::btnMute.isInitialized) btnMute.dispose()

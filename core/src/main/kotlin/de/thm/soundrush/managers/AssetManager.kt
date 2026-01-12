@@ -2,6 +2,7 @@ package de.thm.soundrush.managers
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
+import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
@@ -21,6 +22,14 @@ class AssetManager {
     // Musik
     var menuMusic: Music? = null
 
+    // SOUNDS
+    private var shootSound: Sound? = null
+    private var hitSound: Sound? = null
+    private var clickSound: Sound? = null
+
+    private var soundsEnabled = true
+    private var volume = 1.0f  // MAXIMUM LAUTSTÄRKE!
+
     var isLoaded = false
         private set
 
@@ -29,6 +38,7 @@ class AssetManager {
         loadLevelCards()
         loadButtons()
         loadAudio()
+        loadSounds()
         isLoaded = true
     }
 
@@ -38,7 +48,6 @@ class AssetManager {
             splashBackgroundTexture = Texture(Gdx.files.internal("images/backgrounds/splash_background.jpeg"))
         } catch (e: Exception) {
             Gdx.app.error("AssetManager", "Splash background missing")
-            // Fallback: Einfarbige Textur
             val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
             pixmap.setColor(Color.BLACK)
             pixmap.fill()
@@ -102,6 +111,38 @@ class AssetManager {
         }
     }
 
+    private fun loadSounds() {
+        try {
+            shootSound = Gdx.audio.newSound(Gdx.files.internal("sounds/shoot.mp3"))
+            hitSound = Gdx.audio.newSound(Gdx.files.internal("sounds/hit.mp3"))
+            clickSound = Gdx.audio.newSound(Gdx.files.internal("sounds/click.mp3"))
+            Gdx.app.log("AssetManager", "All sounds loaded successfully!")
+        } catch (e: Exception) {
+            Gdx.app.error("AssetManager", "Error loading sounds: ${e.message}")
+        }
+    }
+
+    // SOUND-FUNKTIONEN (MAXIMALE LAUTSTÄRKE!)
+    fun playShoot() {
+        if (soundsEnabled) shootSound?.play(volume)  // 1.0f = Maximum!
+    }
+
+    fun playHit() {
+        if (soundsEnabled) hitSound?.play(volume)  // 1.0f = Maximum!
+    }
+
+    fun playClick() {
+        if (soundsEnabled) clickSound?.play(volume)  // 1.0f = Maximum! (Vorher 0.8f * volume)
+    }
+
+    fun setSoundsEnabled(enabled: Boolean) {
+        soundsEnabled = enabled
+    }
+
+    fun setSoundVolume(newVolume: Float) {
+        volume = newVolume.coerceIn(0f, 1f)
+    }
+
     fun getButton(name: String): Texture {
         return buttonTextures[name] ?: buttonTextures["play"] ?: titleTexture
     }
@@ -146,5 +187,10 @@ class AssetManager {
         if (::levelSelectTitleTexture.isInitialized) levelSelectTitleTexture.dispose()
         if (::splashBackgroundTexture.isInitialized) splashBackgroundTexture.dispose()
         menuMusic?.dispose()
+
+        // Sounds disposen
+        shootSound?.dispose()
+        hitSound?.dispose()
+        clickSound?.dispose()
     }
 }
