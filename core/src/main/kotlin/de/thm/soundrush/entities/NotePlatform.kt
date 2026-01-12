@@ -65,21 +65,17 @@ class NotePlatform(
         val radius = noteSize / 2f
 
         // === TRAIL ===
-        // Fixed: Now accepts batch and texture
         renderTrail(batch, texture, x, radius)
 
         // === APPROACH RING ===
-        // Fixed: Now accepts batch and texture
         renderApproachRing(batch, texture, x, radius, currentTime)
 
         // === MAIN NOTE ===
         renderMainNote(batch, texture, x, radius)
 
-        // Always reset color to avoid tinting everything else in the game
         batch.setColor(Color.WHITE)
     }
 
-    // --- HELPER METHODS UPDATED TO USE SPRITEBATCH ---
 
     private fun renderTrail(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
         val trailLength = 2.5f
@@ -89,16 +85,14 @@ class NotePlatform(
             val progress = i.toFloat() / trailSegments
             val segmentX = x + (progress * trailLength)
             val segmentAlpha = 0.4f * (1f - progress)
-            // Scale the texture down for the tail
+            // Scaling the texture down for the tail
             val segmentSize = (radius * 2f) * (0.8f - progress * 0.5f)
 
             batch.setColor(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
             drawCentered(batch, texture, segmentX, laneCenterY, segmentSize)
         }
 
-        // Optional: If you want a "core" trail line, you can stretch the texture
-        // batch.setColor(1f, 1f, 1f, 0.15f)
-        // batch.draw(texture, x, laneCenterY - radius * 0.3f, trailLength * 0.8f, radius * 0.6f)
+
     }
 
     private fun renderApproachRing(batch: SpriteBatch, texture: Texture, x: Float, radius: Float, currentTime: Float) {
@@ -109,7 +103,6 @@ class NotePlatform(
 
             batch.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
 
-            // Draw a much larger version of the note texture to simulate a ring closing in
             drawCentered(batch, texture, x, laneCenterY, (radius * 2f) * scale)
         }
     }
