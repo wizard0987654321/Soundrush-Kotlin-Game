@@ -76,7 +76,7 @@ class GameRenderer(
         background.render(batch, 0f, viewport.worldWidth, viewport.worldHeight)
         player.render(batch)
         for (note in levelManager.activeNotes) {
-            note.render(batch, noteTexture, currentTime)
+            note.render(batch, noteTexture, currentTime,shapeRenderer)
         }
         batch.end()
 
@@ -85,13 +85,16 @@ class GameRenderer(
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = camera.combined
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
 
         renderHitZone()
-
-        effectManager.render(shapeRenderer)
-
         shapeRenderer.end()
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+        effectManager.render(shapeRenderer)
+        shapeRenderer.end()
+
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
         // === UI ===
@@ -120,27 +123,19 @@ class GameRenderer(
             val color = if (i == 1) Color.CYAN else Color.MAGENTA
 
             shapeRenderer.color = Color(color.r, color.g, color.b, 0.3f)
-            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, laneSystem.laneHeight * 0.35f, 0.05f)
+            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 4f)
 
             shapeRenderer.color = Color(color.r, color.g, color.b, 0.5f)
             shapeRenderer.circle(Constants.HIT_ZONE_X, lane.centerY, 0.1f)
         }
     }
 
-    private fun drawCircleOutline(cx: Float, cy: Float, radius: Float, thickness: Float) {
-        val segments = 24
-        for (i in 0 until segments) {
-            val angle1 = (i.toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
-            val angle2 = ((i + 1).toFloat() / segments) * 360f * (Math.PI.toFloat() / 180f)
-
-            val x1 = cx + kotlin.math.cos(angle1) * radius
-            val y1 = cy + kotlin.math.sin(angle1) * radius
-            val x2 = cx + kotlin.math.cos(angle2) * radius
-            val y2 = cy + kotlin.math.sin(angle2) * radius
-
-            shapeRenderer.rectLine(x1, y1, x2, y2, thickness)
-        }
+    private fun drawCircleOutline(cx: Float, cy: Float, noteSize: Float, segments: Int = 48, thickness: Float = 3f) {
+        val radius = noteSize / 2f
+        shapeRenderer.circle(cx, cy, radius, segments)
     }
+
+
 
     private fun renderUI(currentTime: Float) {
         uiViewport.apply()
