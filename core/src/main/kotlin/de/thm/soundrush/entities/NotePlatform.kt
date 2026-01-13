@@ -40,7 +40,7 @@ class NotePlatform(
         return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED)
     }
 
-    fun render(batch: SpriteBatch, texture: Texture, currentTime: Float, shape: ShapeRenderer) {
+    fun renderSprite(batch: SpriteBatch, texture: Texture, currentTime: Float) {
         val x = getX(currentTime)
 
         // Culling
@@ -68,12 +68,6 @@ class NotePlatform(
         // === TRAIL ===
         renderTrail(batch, texture, x, radius)
 
-        // === APPROACH RING ===
-        renderApproachRing(shape, batch, x, radius, currentTime)
-
-        // === MAIN NOTE ===
-        renderCircle(shape, batch,currentTime)
-
         batch.setColor(Color.WHITE)
     }
 
@@ -96,7 +90,15 @@ class NotePlatform(
 
     }
 
-    private fun renderApproachRing(shape: ShapeRenderer, batch: SpriteBatch, x: Float, radius: Float, currentTime: Float) {
+    fun renderApproachRing(shape: ShapeRenderer, currentTime: Float) {
+        val x = getX(currentTime)
+
+        // Culling
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+        if (hitResult != HitResult.NONE) return
+
+        val radius = noteSize / 2f
         val timeDiff = targetTime - currentTime
         if (timeDiff !in 0f..0.8f) return
 
@@ -105,34 +107,19 @@ class NotePlatform(
         val ringRadius = radius + (radius * 1.5f) * t       // außen -> innen
         val alpha = 0.6f * t                                // fade-in beim Näherkommen
 
-        batch.end()
-
-        shape.projectionMatrix = batch.projectionMatrix
-
-        // Outline-Ring
-        shape.begin(ShapeRenderer.ShapeType.Line)
         shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
         shape.circle(x, laneCenterY, ringRadius, 64)
-        shape.end()
-
-        batch.begin()
     }
-    private fun renderCircle(shape: ShapeRenderer, batch: SpriteBatch, currentTime: Float) {
+    fun renderCircle(shape: ShapeRenderer, currentTime: Float) {
         val x = getX(currentTime)
         val radius = noteSize / 2f
-
-        batch.end()
-
-        shape.projectionMatrix = batch.projectionMatrix
-        shape.begin(ShapeRenderer.ShapeType.Filled)
-
+        // Culling
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+        if (hitResult != HitResult.NONE) return
 
         shape.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
-
         shape.circle(x, laneCenterY, radius, 32)
-        shape.end()
-
-        batch.begin()
     }
     private fun renderMainNote(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
         val diameter = radius * 2f

@@ -39,7 +39,7 @@ class SplashScreen(private val game: Main) : Screen {
 
         // Übergang zum Menü
         if (timer > SPLASH_DURATION && assetsLoaded) {
-            game.setScreen(MainMenuScreen(game))
+            game.setScreenAndDispose(MainMenuScreen(game))
             return
         }
 

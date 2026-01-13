@@ -96,7 +96,7 @@ class GameScreen(
 
         inputSystem = InputSystem()
 
-        // game.assets statt soundManager!
+
         collisionSystem = CollisionSystem(
             levelManager, audioManager, effectManager,
             player, screenShake, scoreManager, game.assets
@@ -215,8 +215,7 @@ class GameScreen(
     }
 
     private fun showResultScreen() {
-        dispose()
-        game.setScreen(ResultScreen(game, scoreManager, levelId, levelName))
+        game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
     }
 
     private fun pauseGame() {
@@ -232,8 +231,7 @@ class GameScreen(
     }
 
     private fun exitToLevelSelect() {
-        dispose()
-        game.setScreen(LevelSelectionScreen(game))
+        game.setScreenAndDispose(LevelSelectionScreen(game))
     }
 
     override fun resize(width: Int, height: Int) {

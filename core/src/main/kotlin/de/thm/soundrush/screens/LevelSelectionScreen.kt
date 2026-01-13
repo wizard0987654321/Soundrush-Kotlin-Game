@@ -75,7 +75,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                 if (backButton.contains(touchPos.x, touchPos.y)) {
                     game.assets.playClick()  // Click-Sound!
-                    game.setScreen(MainMenuScreen(game))
+                    game.setScreenAndDispose(MainMenuScreen(game))
                     return true
                 }
                 return false
@@ -110,7 +110,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                         if (level.unlocked) {
                             game.assets.playClick()  // Click-Sound!
                             game.assets.menuMusic?.stop()
-                            game.setScreen(GameScreen(game, level.id))
+                            game.setScreenAndDispose(GameScreen(game, level.id))
                         }
                         return true
                     }

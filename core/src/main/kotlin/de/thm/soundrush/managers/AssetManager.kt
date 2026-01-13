@@ -177,7 +177,10 @@ class AssetManager {
         }
 
         mask.dispose()
-        return Texture(result)
+        sourcePixmap.dispose()
+        val texture = Texture(result)
+        result.dispose()
+        return texture
     }
 
     fun dispose() {

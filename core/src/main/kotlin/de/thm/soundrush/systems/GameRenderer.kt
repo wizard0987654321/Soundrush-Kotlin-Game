@@ -76,7 +76,7 @@ class GameRenderer(
         background.render(batch, 0f, viewport.worldWidth, viewport.worldHeight)
         player.render(batch)
         for (note in levelManager.activeNotes) {
-            note.render(batch, noteTexture, currentTime,shapeRenderer)
+            note.renderSprite(batch, noteTexture, currentTime)
         }
         batch.end()
 
@@ -89,9 +89,15 @@ class GameRenderer(
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
 
         renderHitZone()
+        for (note in levelManager.activeNotes) {
+            note.renderApproachRing(shapeRenderer, currentTime)
+        }
         shapeRenderer.end()
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+        for (note in levelManager.activeNotes) {
+            note.renderCircle(shapeRenderer, currentTime)
+        }
         effectManager.render(shapeRenderer)
         shapeRenderer.end()
 

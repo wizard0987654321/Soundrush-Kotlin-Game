@@ -117,7 +117,7 @@ class MainMenuScreen(private val game: Main) : Screen {
             when {
                 playButton.contains(touchPos.x, touchPos.y) -> {
                     game.assets.playClick()  // NEU: Click-Sound!
-                    game.setScreen(LevelSelectionScreen(game))
+                    game.setScreenAndDispose(LevelSelectionScreen(game))
                 }
                 statsButton.contains(touchPos.x, touchPos.y) -> {
                     game.assets.playClick()  // NEU: Click-Sound!
