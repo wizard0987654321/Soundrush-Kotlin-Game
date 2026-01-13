@@ -11,7 +11,7 @@ class Player(
 ) {
     val x = Constants.PLAYER_X
     val width = laneSystem.laneHeight * 0.9f
-    val height = Constants.WORLD_HEIGHT * 0.6f
+    val height = Constants.WORLD_HEIGHT * 0.4f
 
     val y: Float = (Constants.WORLD_HEIGHT / 2f) - (height / 2f)
 

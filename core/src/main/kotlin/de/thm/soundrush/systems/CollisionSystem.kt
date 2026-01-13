@@ -28,7 +28,7 @@ class CollisionSystem(
         val note = levelManager.getNextUnhitNote(lane)
 
         val gunTipX = player.x + 2.5f
-        val gunTipY = player.y + 3.6f
+        val gunTipY = if (lane == 1) player.y + 3.8f else player.y + 1.4f
 
         if (note != null) {
             effectManager.shoot(lane, gunTipX, gunTipY, note)

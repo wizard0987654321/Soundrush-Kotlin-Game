@@ -70,11 +70,11 @@ class GameScreen(
             btnPausePressed = btnPause
         }
 
-        if (Gdx.files.internal("player/player_2.png").exists()) {
-            player = Player(Texture(Gdx.files.internal("player/player_2.png")), laneSystem)
+        if (Gdx.files.internal("player/characterModified.png").exists()) {
+            player = Player(Texture(Gdx.files.internal("player/characterModified.png")), laneSystem)
         } else {
-            if (Gdx.files.internal("images/player/player_2.png").exists()) {
-                player = Player(Texture(Gdx.files.internal("images/player/player_2.png")), laneSystem)
+            if (Gdx.files.internal("images/player/characterModified.png").exists()) {
+                player = Player(Texture(Gdx.files.internal("images/player/characterModified.png")), laneSystem)
             } else {
                 throw RuntimeException("Could not find 'player_2.png'! Please check if the file is in 'assets/player/' or 'assets/images/player/'.")
             }
