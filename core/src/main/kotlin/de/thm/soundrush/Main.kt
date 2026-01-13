@@ -13,12 +13,12 @@ class Main : Game() {
     lateinit var batch: SpriteBatch
     lateinit var assets: AssetManager
 
-    // Splash separat - wird VOR allem anderen geladen
     lateinit var splashTexture: Texture
+
+
 
     override fun create() {
         batch = SpriteBatch()
-
         // 1. Splash SOFORT laden (schnell, nur 1 Bild)
         splashTexture = Texture(Gdx.files.internal("images/backgrounds/splash_background.jpeg"))
 
@@ -29,10 +29,12 @@ class Main : Game() {
         setScreenAndDispose(SplashScreen(this))
     }
 
-    fun setScreenAndDispose(screen: Screen) {
-        this.screen?.dispose()
-        super.setScreen(screen)
+    fun setScreenAndDispose(newScreen: Screen) {
+        val old = this.screen
+        super.setScreen(newScreen)
+        old?.dispose()
     }
+
 
     override fun dispose() {
         batch.dispose()

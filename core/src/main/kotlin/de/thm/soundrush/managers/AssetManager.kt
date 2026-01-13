@@ -30,6 +30,13 @@ class AssetManager {
     private var soundsEnabled = true
     private var volume = 1.0f  // MAXIMUM LAUTSTÄRKE!
 
+    lateinit var btnUnmute: Texture
+    lateinit var btnUnmutePressed: Texture
+    lateinit var btnMute: Texture
+    lateinit var btnMutePressed: Texture
+
+
+
     var isLoaded = false
         private set
 
@@ -68,6 +75,21 @@ class AssetManager {
             levelSelectTitleTexture = Texture(Gdx.files.internal("images/LevelAuswahl.png"))
         } catch (e: Exception) {
             levelSelectTitleTexture = titleTexture
+        }
+        try {
+            btnUnmute = Texture(Gdx.files.internal("images/buttons/btn_unmute.png"))
+            btnUnmutePressed = Texture(Gdx.files.internal("images/buttons/btn_unmute_pressed.png"))
+            btnMute = Texture(Gdx.files.internal("images/buttons/btn_mute.png"))
+            btnMutePressed = Texture(Gdx.files.internal("images/buttons/btn_mute_pressed.png"))
+        } catch (e: Exception) {
+            Gdx.app.error("AssetManager", "Mute buttons missing!", e)
+            val pix = Pixmap(1, 1, Pixmap.Format.RGBA8888)
+            pix.setColor(Color.WHITE); pix.fill()
+            btnUnmute = Texture(pix)
+            btnUnmutePressed = btnUnmute
+            btnMute = btnUnmute
+            btnMutePressed = btnUnmute
+            pix.dispose()
         }
     }
 
@@ -195,5 +217,9 @@ class AssetManager {
         shootSound?.dispose()
         hitSound?.dispose()
         clickSound?.dispose()
+        if (::btnUnmute.isInitialized) btnUnmute.dispose()
+        if (::btnUnmutePressed.isInitialized) btnUnmutePressed.dispose()
+        if (::btnMute.isInitialized) btnMute.dispose()
+        if (::btnMutePressed.isInitialized) btnMutePressed.dispose()
     }
 }

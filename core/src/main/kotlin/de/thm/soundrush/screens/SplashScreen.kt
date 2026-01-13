@@ -13,7 +13,7 @@ class SplashScreen(private val game: Main) : Screen {
     private val viewport = FillViewport(1920f, 1080f, camera)
 
     private var timer = 0f
-    private val SPLASH_DURATION = 2.5f
+    private val SPLASH_DURATION = 1.5f
     private var assetsLoaded = false
 
     override fun show() {
@@ -21,6 +21,8 @@ class SplashScreen(private val game: Main) : Screen {
     }
 
     override fun render(delta: Float) {
+
+
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
@@ -32,8 +34,8 @@ class SplashScreen(private val game: Main) : Screen {
             assetsLoaded = true
         }
 
-        // Musik starten nach 1 Sekunde
-        if (assetsLoaded && timer > 1.0f && game.assets.menuMusic?.isPlaying == false) {
+        // Musik starten
+        if (assetsLoaded && game.assets.menuMusic?.isPlaying == false) {
             game.assets.menuMusic?.play()
         }
 
@@ -43,11 +45,14 @@ class SplashScreen(private val game: Main) : Screen {
             return
         }
 
+
         viewport.apply()
+        camera.update()
         game.batch.projectionMatrix = camera.combined
 
+
         game.batch.begin()
-        // Splash aus Main, NICHT aus AssetManager
+
         game.batch.draw(
             game.splashTexture,
             0f, 0f,
