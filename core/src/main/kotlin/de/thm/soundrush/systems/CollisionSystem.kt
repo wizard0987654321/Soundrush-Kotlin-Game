@@ -25,6 +25,10 @@ class CollisionSystem(
     fun shoot(lane: Int, currentTime: Float) {
         assets.playShoot()
 
+
+        player.currentLane = lane
+
+
         val note = levelManager.getNextUnhitNote(lane)
 
         val gunTipX = player.x + 2.4f

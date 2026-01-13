@@ -79,7 +79,11 @@ class GameScreen(
         currentTime = 0f
     }
     private fun initEntities(levelData: de.thm.soundrush.data.Level) {
-        player = Player(loadPlayerTexture(), laneSystem)
+        val texCyan = Texture(Gdx.files.internal("images/player/characterModified.png"))
+        val texMagenta = Texture(Gdx.files.internal("images/player/characterModified2.png"))
+
+        player = Player(texCyan, texMagenta, laneSystem)
+
 
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
         val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
@@ -91,8 +95,8 @@ class GameScreen(
         background = Background(texBack1, texBack2, texMid1, texMid2, texFront1, texFront2, Constants.WORLD_HEIGHT)
     }
     private fun loadPlayerTexture(): Texture {
-        val p1 = Gdx.files.internal("player/player_2.png")
-        val p2 = Gdx.files.internal("images/player/player_2.png")
+        val p1 = Gdx.files.internal("images/player/characterModified.png")
+        val p2 = Gdx.files.internal("images/player/characterModified2.png")
         return Texture(if (p1.exists()) p1 else p2)
     }
     private fun initSystems(levelData: de.thm.soundrush.data.Level) {
@@ -289,7 +293,7 @@ class GameScreen(
         shapeRenderer.dispose()
         audioManager.dispose()
         background.dispose()
-        player.texture.dispose()
+        player.dispose()
         gameRenderer.dispose()
         pauseOverlay.dispose()
         countdown.dispose()
