@@ -141,7 +141,7 @@ class GameScreen(
             updateLogic(delta)
         }
 
-        if (isGameFinished && endTimer > 2.0f) return
+        if (isGameFinished) return
 
         gameRenderer.render(currentTime, delta)
 
