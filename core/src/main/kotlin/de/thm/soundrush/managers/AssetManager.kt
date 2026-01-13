@@ -111,7 +111,8 @@ class AssetManager {
             "play", "play_pressed",
             "back", "back_pressed",
             "settings", "settings_pressed",
-            "leaderboard", "leaderboard_pressed"
+            "leaderboard", "leaderboard_pressed",
+            "pause", "pause_pressed"
         )
 
         for (name in buttonNames) {
