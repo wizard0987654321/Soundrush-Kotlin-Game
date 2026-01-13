@@ -51,6 +51,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private var touchStartY = 0f
     private val SWIPE_THRESHOLD = 30f
 
+    private val glyph = com.badlogic.gdx.graphics.g2d.GlyphLayout()
     init {
         font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         font.data.setScale(3f)
@@ -108,7 +109,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                     if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                         val level = levels[currentLevelIndex]
                         if (level.unlocked) {
-                            game.assets.playClick()  // Click-Sound!
+                            game.assets.playClick()
                             game.assets.menuMusic?.stop()
                             game.setScreenAndDispose(GameScreen(game, level.id))
                         }
@@ -126,93 +127,34 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun hide() {
         Gdx.input.inputProcessor = null
     }
-
     override fun render(delta: Float) {
-        renderDynamicBackground()
+        update(delta)
 
+        beginFrame()
+        renderBackground()
+        renderUi()
+        endFrame()
+    }
+    private fun update(delta: Float) {
+        applyCamera()
+        updateScroll(delta)
+    }
+    private fun applyCamera() {
         viewport.apply()
         camera.update()
         game.batch.projectionMatrix = camera.combined
+    }
 
+    private fun updateScroll(delta: Float) {
         targetScrollX = currentLevelIndex * itemWidth
         scrollX = MathUtils.lerp(scrollX, targetScrollX, 8f * delta)
-
-        val centerX = camera.position.x
-        val centerY = camera.position.y
-
-        game.batch.begin()
-
-        for (i in levels.indices) {
-            val level = levels[i]
-            val texture = levelTextures[level.id] ?: continue
-
-            val relativePos = (centerX - (i * itemWidth - scrollX + centerX)) / itemWidth
-            val distanceFromCenter = MathUtils.clamp(Math.abs(relativePos), 0f, 1f)
-            val scale = MathUtils.lerp(activeScale, inactiveScale, distanceFromCenter)
-
-            val drawW = cardWidth * scale
-            val drawH = cardHeight * scale
-            val x = centerX - (drawW / 2) + (i * itemWidth) - scrollX
-            val y = centerY - (drawH / 2)
-
-            level.bounds.set(x, y, cardWidth, cardHeight)
-
-            game.batch.setColor(if (level.unlocked) Color.WHITE else Color.DARK_GRAY)
-            game.batch.draw(texture, x, y, cardWidth, cardHeight)
-            game.batch.setColor(Color.WHITE)
-
-            renderCardText(level, x, y)
-        }
-
-        val titleTargetWidth = 800f
-        val aspectRatio = titleTexture.height.toFloat() / titleTexture.width.toFloat()
-        val titleTargetHeight = titleTargetWidth * aspectRatio
-        val titleX = centerX - (titleTargetWidth / 2)
-        val titleY = centerY + cardHeight / 2 + 50f
-
-        game.batch.draw(titleTexture, titleX, titleY, titleTargetWidth, titleTargetHeight)
-
-        font.data.setScale(3f)
-        font.color = Color.WHITE
-        font.draw(game.batch, "${currentLevelIndex + 1} / ${levels.size}",
-            centerX, centerY - cardHeight / 2 - 60f, 0f, Align.center, false)
-
-        val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
-        viewport.unproject(touchPos)
-        val isBackPressed = Gdx.input.isTouched && backButton.contains(touchPos.x, touchPos.y)
-        val currentBackTex = if (isBackPressed) backPressedTexture else backTexture
-
-        game.batch.draw(currentBackTex, backButton.x, backButton.y, backButton.width, backButton.height)
-
-        game.batch.end()
     }
-
-    private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float) {
-        val textY = y + 40f
-        val highscore = level.getHighscore()
-        val rank = level.getRank()
-
-        font.data.setScale(3.5f)
-        font.color = getDifficultyColor(level.difficulty)
-        font.draw(game.batch, level.difficulty, x + cardWidth - 30f, y + cardHeight - 30f, 0f, Align.right, false)
-
-        font.color = Color.WHITE
-        font.draw(game.batch, level.name, x + 30f, textY + 60f)
-
-        font.data.setScale(2.5f)
-        font.color = Color.CYAN
-        font.draw(game.batch, if (highscore > 0) "Highscore: $highscore" else "Highscore: ---",
-            x + 30f, textY - 40f)
-
-        font.data.setScale(3f)
-        font.color = if (rank != "-") getRankColor(rank) else Color.GRAY
-        font.draw(game.batch, "Rank: $rank", x + 30f, textY - 100f)
-    }
-
-    private fun renderDynamicBackground() {
+    private fun beginFrame() {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+    }
 
+    private fun renderBackground() {
         game.batch.begin()
         levelTextures[levels[currentLevelIndex].id]?.let { tex ->
             game.batch.setColor(0.4f, 0.4f, 0.4f, 0.5f)
@@ -221,6 +163,132 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         }
         game.batch.end()
     }
+    private fun renderUi() {
+        val centerX = camera.position.x
+        val centerY = camera.position.y
+
+        game.batch.begin()
+
+        renderCards(centerX, centerY)
+        renderTitle(centerX, centerY)
+        renderPager(centerX, centerY)
+        renderBackButton()
+
+        game.batch.end()
+    }
+    private fun renderCards(centerX: Float, centerY: Float) {
+        for (i in levels.indices) {
+            val level = levels[i]
+            val texture = levelTextures[level.id] ?: continue
+
+            val distanceFromCenter = calcDistanceFromCenter(i, centerX)
+            val scale = MathUtils.lerp(activeScale, inactiveScale, distanceFromCenter)
+
+            val drawW = cardWidth * scale
+            val drawH = cardHeight * scale
+            val x = centerX - (drawW / 2) + (i * itemWidth) - scrollX
+            val y = centerY - (drawH / 2)
+
+            level.bounds.set(x, y, drawW, drawH)
+
+            game.batch.setColor(if (level.unlocked) Color.WHITE else Color.DARK_GRAY)
+            game.batch.draw(texture, x, y, drawW, drawH)
+            game.batch.setColor(Color.WHITE)
+
+            renderCardText(level, x, y, drawW, drawH)
+        }
+    }
+
+    private fun calcDistanceFromCenter(i: Int, centerX: Float): Float {
+        val rel = (centerX - (i * itemWidth - scrollX + centerX)) / itemWidth
+        return MathUtils.clamp(Math.abs(rel), 0f, 1f)
+    }
+
+    private fun renderTitle(centerX: Float, centerY: Float) {
+        val titleTargetWidth = 800f
+        val aspect = titleTexture.height.toFloat() / titleTexture.width.toFloat()
+        val titleTargetHeight = titleTargetWidth * aspect
+        val paddingTop = 60f
+        val titleX = camera.position.x - titleTargetWidth / 2
+        val titleY = viewport.worldHeight - titleTargetHeight - paddingTop
+
+        game.batch.draw(titleTexture, titleX, titleY, titleTargetWidth, titleTargetHeight)
+    }
+
+    private fun renderPager(centerX: Float, centerY: Float) {
+        font.data.setScale(3f)
+        font.color = Color.WHITE
+        font.draw(
+            game.batch,
+            "${currentLevelIndex + 1} / ${levels.size}",
+            centerX,
+            centerY - cardHeight / 2 - 60f,
+            0f,
+            Align.center,
+            false
+        )
+    }
+
+    private fun renderBackButton() {
+        val touchPos = getTouchWorldPos()
+        val isBackPressed = Gdx.input.isTouched && backButton.contains(touchPos.x, touchPos.y)
+        val tex = if (isBackPressed) backPressedTexture else backTexture
+
+        game.batch.draw(tex, backButton.x, backButton.y, backButton.width, backButton.height)
+    }
+
+    private fun getTouchWorldPos(): Vector3 {
+        val v = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
+        viewport.unproject(v)
+        return v
+    }
+
+    private fun endFrame() {
+        game.batch.setColor(Color.WHITE)
+    }
+    private fun drawTopRight(text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
+        glyph.setText(font, text)
+        font.draw(game.batch, glyph, x + w - pad - glyph.width, y + h - pad)
+    }
+
+    private fun drawTopLeft(text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
+        glyph.setText(font, text)
+        font.draw(game.batch, glyph, x + pad, y + h - pad)
+    }
+
+    private fun drawBottomLeft(text: String, x: Float, y: Float, pad: Float, baseline: Float) {
+        glyph.setText(font, text)
+        font.draw(game.batch, glyph, x + pad, y + pad + baseline)
+    }
+    private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float, w: Float, h: Float) {
+        val pad = 60f
+
+        // Difficulty oben rechts
+        font.data.setScale(4f)
+        font.color = getDifficultyColor(level.difficulty)
+        drawTopRight(level.difficulty, x, y, w, h, pad)
+
+        // Titel unten links
+        font.data.setScale(4f)
+        font.color = Color.WHITE
+        drawBottomLeft(level.name, x, y, pad, baseline = 120f)
+
+        // Highscore unten links (unter Titel)
+        font.data.setScale(3f)
+        font.color = Color.CYAN
+        val hs = level.getHighscore()
+        drawBottomLeft(if (hs > 0) "Highscore: $hs" else "Highscore: ---", x, y, pad, baseline = 65f)
+
+        // Rank unten links (noch weiter runter)
+        font.data.setScale(3f)
+        val r = level.getRank()
+        font.color = if (r != "-") getRankColor(r) else Color.GRAY
+        drawBottomLeft("Rank: $r", x, y, pad, baseline = 25f)
+
+        font.color = Color.WHITE
+    }
+
+
 
     private fun getDifficultyColor(diff: String): Color = when (diff) {
         "Easy" -> Color.GREEN

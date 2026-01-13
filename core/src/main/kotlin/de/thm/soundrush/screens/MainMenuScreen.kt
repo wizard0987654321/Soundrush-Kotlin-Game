@@ -8,7 +8,9 @@ import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
+
 import com.badlogic.gdx.utils.viewport.FillViewport
+
 import de.thm.soundrush.Main
 
 class MainMenuScreen(private val game: Main) : Screen {
@@ -31,28 +33,12 @@ class MainMenuScreen(private val game: Main) : Screen {
     private val stats: Texture get() = game.assets.getButton("leaderboard")
     private val statsPressed: Texture get() = game.assets.getButton("leaderboard_pressed")
 
-    // --- NEW ASSETS (Loaded Locally) ---
-    private lateinit var btnUnmute: Texture
-    private lateinit var btnUnmutePressed: Texture
-    private lateinit var btnMute: Texture
-    private lateinit var btnMutePressed: Texture
+    private val btnUnmute: Texture get() = game.assets.btnUnmute
+    private val btnUnmutePressed: Texture get() = game.assets.btnUnmutePressed
+    private val btnMute: Texture get() = game.assets.btnMute
+    private val btnMutePressed: Texture get() = game.assets.btnMutePressed
 
-    init {
-        try {
-            btnUnmute = Texture(Gdx.files.internal("images/buttons/btn_unmute.png"))
-            btnUnmutePressed = Texture(Gdx.files.internal("images/buttons/btn_unmute_pressed.png"))
-            btnMute = Texture(Gdx.files.internal("images/buttons/btn_mute.png"))
-            btnMutePressed = Texture(Gdx.files.internal("images/buttons/btn_mute_pressed.png"))
-        } catch (e: Exception) {
-            Gdx.app.error("MainMenu", "Mute buttons missing!", e)
-            val pix = com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
-            pix.setColor(Color.WHITE); pix.fill()
-            btnUnmute = Texture(pix)
-            btnUnmutePressed = btnUnmute
-            btnMute = btnUnmute
-            btnMutePressed = btnUnmute
-        }
-    }
+
 
     override fun show() {
         if (!isMuted) {
@@ -64,20 +50,27 @@ class MainMenuScreen(private val game: Main) : Screen {
             }
         }
     }
-
     override fun render(delta: Float) {
-        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        update(delta)
 
+        beginFrame()
+        renderUi()
+        endFrame()
+
+        handleInput()
+    }
+    private fun update(delta: Float) {
         stateTime += delta
+        updateCamera()
+        updateLayout()
+    }
+    private fun updateCamera() {
         viewport.apply()
+        camera.update()
         game.batch.projectionMatrix = camera.combined
+    }
 
-        val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
-        viewport.unproject(touchPos)
-        val isTouching = Gdx.input.isTouched
-
-        // --- Layout ---
+    private fun updateLayout() {
         val centerX = 1920f / 2
         val centerY = (1080f / 2) - 150f
         val padding = 30f
@@ -85,6 +78,15 @@ class MainMenuScreen(private val game: Main) : Screen {
         playButton.setPosition(centerX - playButton.width / 2, centerY - playButton.height / 2)
         statsButton.setPosition(playButton.x - statsButton.width - padding, centerY - statsButton.height / 2)
         muteButton.setPosition(playButton.x + playButton.width + padding, centerY - muteButton.height / 2)
+    }
+    private fun beginFrame() {
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+    }
+
+    private fun renderUi() {
+        val touchPos = getTouchPos()
+        val isTouching = Gdx.input.isTouched
 
         game.batch.begin()
 
@@ -93,13 +95,12 @@ class MainMenuScreen(private val game: Main) : Screen {
         game.batch.draw(backgroundTexture, 0f, 0f, viewport.worldWidth, viewport.worldHeight)
         game.batch.setColor(1f, 1f, 1f, 1f)
 
-        // --- BUTTONS ---
+        // Buttons
         drawAnimatedButton(statsButton, stats, statsPressed, touchPos, isTouching, false)
         drawAnimatedButton(playButton, play, playPressed, touchPos, isTouching, true)
 
         val currentMuteNormal = if (isMuted) btnMute else btnUnmute
         val currentMutePressed = if (isMuted) btnMutePressed else btnUnmutePressed
-
         drawAnimatedButton(muteButton, currentMuteNormal, currentMutePressed, touchPos, isTouching, false)
 
         // Logo
@@ -107,28 +108,37 @@ class MainMenuScreen(private val game: Main) : Screen {
         val logoHeight = logoWidth * (titleTexture.height.toFloat() / titleTexture.width.toFloat())
         val logoX = (1920f - logoWidth) / 2
         val logoY = (1080f / 2) + 150f
-
         game.batch.draw(titleTexture, logoX, logoY, logoWidth, logoHeight)
 
         game.batch.end()
+    }
 
-        // --- INPUT HANDLING (NEU: Mit Click-Sounds!) ---
-        if (Gdx.input.justTouched()) {
-            when {
-                playButton.contains(touchPos.x, touchPos.y) -> {
-                    game.assets.playClick()  // NEU: Click-Sound!
-                    game.setScreenAndDispose(LevelSelectionScreen(game))
-                }
-                statsButton.contains(touchPos.x, touchPos.y) -> {
-                    game.assets.playClick()  // NEU: Click-Sound!
-                    println("Stats clicked")
-                }
-                muteButton.contains(touchPos.x, touchPos.y) -> {
-                    game.assets.playClick()  // NEU: Click-Sound!
-                    toggleMute()
-                }
+    private fun endFrame() {
+        game.batch.setColor(1f, 1f, 1f, 1f)
+    }
+
+    private fun handleInput() {
+        if (!Gdx.input.justTouched()) return
+
+        val touchPos = getTouchPos()
+        game.assets.playClick()
+        when {
+            playButton.contains(touchPos.x, touchPos.y) -> {
+                game.setScreenAndDispose(LevelSelectionScreen(game))
+            }
+            statsButton.contains(touchPos.x, touchPos.y) -> {
+
+            }
+            muteButton.contains(touchPos.x, touchPos.y) -> {
+                toggleMute()
             }
         }
+    }
+
+    private fun getTouchPos(): Vector3 {
+        val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
+        viewport.unproject(touchPos)
+        return touchPos
     }
 
     private fun toggleMute() {
@@ -179,9 +189,6 @@ class MainMenuScreen(private val game: Main) : Screen {
     override fun hide() {}
 
     override fun dispose() {
-        if (::btnUnmute.isInitialized) btnUnmute.dispose()
-        if (::btnUnmutePressed.isInitialized) btnUnmutePressed.dispose()
-        if (::btnMute.isInitialized) btnMute.dispose()
-        if (::btnMutePressed.isInitialized) btnMutePressed.dispose()
+
     }
 }
