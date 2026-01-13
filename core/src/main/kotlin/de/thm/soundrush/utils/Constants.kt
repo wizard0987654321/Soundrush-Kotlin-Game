@@ -15,6 +15,7 @@ object Constants {
     // Lanes
     const val LANES = 2
 
+    const val noteSize = (WORLD_HEIGHT / LANES ) * 0.5f
     // Note Approach
     const val SPAWN_AHEAD_TIME = 3.0f
 

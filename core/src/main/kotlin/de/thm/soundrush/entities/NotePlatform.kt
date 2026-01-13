@@ -3,6 +3,7 @@ package de.thm.soundrush.entities
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import de.thm.soundrush.systems.LaneSystem
 import de.thm.soundrush.utils.Constants
 
@@ -31,7 +32,7 @@ class NotePlatform(
     val laneHeight: Float = laneSystem.laneHeight
     val laneCenterY: Float = laneY + laneHeight / 2f
 
-    private val noteSize: Float = laneHeight * 0.8f
+    private val noteSize: Float = Constants.noteSize
     private val baseColor: Color = if (laneIndex == 1) Color.CYAN else Color.MAGENTA
 
     fun getX(currentTime: Float): Float {
@@ -39,7 +40,7 @@ class NotePlatform(
         return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED)
     }
 
-    fun render(batch: SpriteBatch, texture: Texture, currentTime: Float) {
+    fun renderSprite(batch: SpriteBatch, texture: Texture, currentTime: Float) {
         val x = getX(currentTime)
 
         // Culling
@@ -67,12 +68,6 @@ class NotePlatform(
         // === TRAIL ===
         renderTrail(batch, texture, x, radius)
 
-        // === APPROACH RING ===
-        renderApproachRing(batch, texture, x, radius, currentTime)
-
-        // === MAIN NOTE ===
-        renderMainNote(batch, texture, x, radius)
-
         batch.setColor(Color.WHITE)
     }
 
@@ -95,18 +90,37 @@ class NotePlatform(
 
     }
 
-    private fun renderApproachRing(batch: SpriteBatch, texture: Texture, x: Float, radius: Float, currentTime: Float) {
+    fun renderApproachRing(shape: ShapeRenderer, currentTime: Float) {
+        val x = getX(currentTime)
+
+        // Culling
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+        if (hitResult != HitResult.NONE) return
+
+        val radius = noteSize / 2f
         val timeDiff = targetTime - currentTime
-        if (timeDiff in 0f..0.8f) {
-            val scale = 1f + timeDiff * 2f
-            val alpha = 0.5f * (timeDiff / 0.8f)
+        if (timeDiff !in 0f..0.8f) return
 
-            batch.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
+        // außen -> innen: bei 0.8s vorher groß, bei 0s = exakt Note-Radius
+        val t = (timeDiff / 0.8f).coerceIn(0f, 1f)          // 1 -> 0
+        val ringRadius = radius + (radius * 1.5f) * t       // außen -> innen
+        val alpha = 0.6f * t                                // fade-in beim Näherkommen
 
-            drawCentered(batch, texture, x, laneCenterY, (radius * 2f) * scale)
-        }
+        shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
+        shape.circle(x, laneCenterY, ringRadius, 64)
     }
+    fun renderCircle(shape: ShapeRenderer, currentTime: Float) {
+        val x = getX(currentTime)
+        val radius = noteSize / 2f
+        // Culling
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+        if (hitResult != HitResult.NONE) return
 
+        shape.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
+        shape.circle(x, laneCenterY, radius, 32)
+    }
     private fun renderMainNote(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
         val diameter = radius * 2f
 

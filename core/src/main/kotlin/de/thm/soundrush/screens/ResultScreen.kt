@@ -176,14 +176,14 @@ class ResultScreen(
         retryBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
 
-                game.setScreen(GameScreen(game, levelId))
+                game.setScreenAndDispose(GameScreen(game, levelId))
             }
         })
 
         menuBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
 
-                game.setScreen(LevelSelectionScreen(game))
+                game.setScreenAndDispose(LevelSelectionScreen(game))
             }
         })
 

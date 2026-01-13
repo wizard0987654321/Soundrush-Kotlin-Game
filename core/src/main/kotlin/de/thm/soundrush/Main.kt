@@ -2,6 +2,7 @@ package de.thm.soundrush
 
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import de.thm.soundrush.managers.AssetManager
@@ -25,7 +26,12 @@ class Main : Game() {
         assets = AssetManager()
 
         // 3. SplashScreen zeigen
-        setScreen(SplashScreen(this))
+        setScreenAndDispose(SplashScreen(this))
+    }
+
+    fun setScreenAndDispose(screen: Screen) {
+        this.screen?.dispose()
+        super.setScreen(screen)
     }
 
     override fun dispose() {
