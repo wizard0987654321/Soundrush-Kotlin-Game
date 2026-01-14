@@ -151,7 +151,7 @@ class AssetManager {
     }
 
     fun playHit() {
-        if (soundsEnabled) hitSound?.play(0.2f)  // 1.0f = Maximum!
+        //if (soundsEnabled) hitSound?.play(0.2f)  // 1.0f = Maximum!
     }
 
     fun playClick() {
