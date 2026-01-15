@@ -242,11 +242,7 @@ class GameScreen(
         audioManager.update(delta)
 
         if (audioManager.isSongFinished() || isGameFinished) {
-            isGameFinished = true
-            endTimer += delta
-            if (endTimer > 1.5f) {
-                showResultScreen()
-            }
+            showResultScreen()
         }
     }
 
