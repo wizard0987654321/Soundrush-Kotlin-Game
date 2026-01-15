@@ -47,11 +47,12 @@ class NotePlatform(
         if (x > Constants.WORLD_WIDTH + 2f) return
         if (x < Constants.HIT_ZONE_X - 2f) return
 
+        // If hit successfully, don't draw (an effect usually plays instead)
         if (hitResult == HitResult.PERFECT || hitResult == HitResult.GOOD || hitResult == HitResult.OKAY) {
             return
         }
 
-        // Miss animation
+        // Miss animation: fade out in place
         if (hitResult == HitResult.MISSED) {
             val timeSinceMiss = currentTime - hitTime
             val alpha = (1f - timeSinceMiss * 2f).coerceIn(0f, 1f)
@@ -68,9 +69,17 @@ class NotePlatform(
         // === TRAIL ===
         renderTrail(batch, texture, x, radius)
 
+        // === MAIN BODY ===
+        // Outer Glow
+        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 0.3f)
+        drawCentered(batch, texture, x, laneCenterY, radius * 2.8f)
+
+        // Solid Color Body
+        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
+        drawCentered(batch, texture, x, laneCenterY, radius * 2f)
+
         batch.setColor(Color.WHITE)
     }
-
 
     private fun renderTrail(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
         val trailLength = 2.5f
@@ -86,55 +95,6 @@ class NotePlatform(
             batch.setColor(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
             drawCentered(batch, texture, segmentX, laneCenterY, segmentSize)
         }
-
-
-    }
-
-    fun renderApproachRing(shape: ShapeRenderer, currentTime: Float) {
-        val x = getX(currentTime)
-
-        // Culling
-        if (x > Constants.WORLD_WIDTH + 2f) return
-        if (x < Constants.HIT_ZONE_X - 2f) return
-        if (hitResult != HitResult.NONE) return
-
-        val radius = noteSize / 2f
-        val timeDiff = targetTime - currentTime
-        if (timeDiff !in 0f..0.8f) return
-
-        // außen -> innen: bei 0.8s vorher groß, bei 0s = exakt Note-Radius
-        val t = (timeDiff / 0.8f).coerceIn(0f, 1f)          // 1 -> 0
-        val ringRadius = radius + (radius * 1.5f) * t       // außen -> innen
-        val alpha = 0.6f * t                                // fade-in beim Näherkommen
-
-        shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
-        shape.circle(x, laneCenterY, ringRadius, 64)
-    }
-    fun renderCircle(shape: ShapeRenderer, currentTime: Float) {
-        val x = getX(currentTime)
-        val radius = noteSize / 2f
-        // Culling
-        if (x > Constants.WORLD_WIDTH + 2f) return
-        if (x < Constants.HIT_ZONE_X - 2f) return
-        if (hitResult != HitResult.NONE) return
-
-        shape.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
-        shape.circle(x, laneCenterY, radius, 32)
-    }
-    private fun renderMainNote(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
-        val diameter = radius * 2f
-
-        // 1. Outer Glow
-        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 0.3f)
-        drawCentered(batch, texture, x, laneCenterY, diameter * 1.4f)
-
-        // 2. Main Body
-        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
-        drawCentered(batch, texture, x, laneCenterY, diameter)
-
-        // 3. Inner Core
-        batch.setColor(Color.WHITE)
-        drawCentered(batch, texture, x, laneCenterY, diameter * 0.4f)
     }
 
     private fun drawCentered(batch: SpriteBatch, texture: Texture, cx: Float, cy: Float, size: Float) {
@@ -145,5 +105,26 @@ class NotePlatform(
             size,
             size
         )
+    }
+
+    fun renderApproachRing(shape: ShapeRenderer, currentTime: Float) {
+        val x = getX(currentTime)
+
+        // Culling & logic checks
+        if (x > Constants.WORLD_WIDTH + 2f) return
+        if (x < Constants.HIT_ZONE_X - 2f) return
+        if (hitResult != HitResult.NONE) return
+
+        val radius = noteSize / 2f
+        val timeDiff = targetTime - currentTime
+        if (timeDiff !in 0f..0.8f) return
+
+        // Animation: Shrink from large to exact size
+        val t = (timeDiff / 0.8f).coerceIn(0f, 1f)
+        val ringRadius = radius + (radius * 1.5f) * t
+        val alpha = 0.6f * t
+
+        shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
+        shape.circle(x, laneCenterY, ringRadius, 64)
     }
 }

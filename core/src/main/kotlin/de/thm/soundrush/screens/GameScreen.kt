@@ -69,6 +69,7 @@ class GameScreen(
         Gdx.app.log("GameScreen", "Starting Level: $levelName")
         return levelData
     }
+
     private fun initGameplayState() {
         scoreManager.reset()
         comboMilestone.reset()
@@ -78,16 +79,13 @@ class GameScreen(
         endTimer = 0f
         currentTime = 0f
     }
+
     private fun initEntities(levelData: de.thm.soundrush.data.Level) {
         val texCyan = Texture(Gdx.files.internal("images/player/characterModified.png"))
         val texMagenta = Texture(Gdx.files.internal("images/player/characterModified2.png"))
-
-        // Load the long strip (Make sure it's in assets!)
         val texBackside = Texture(Gdx.files.internal("images/player/frameSheet.png"))
 
-        // Pass it to the player
         player = Player(texCyan, texMagenta, texBackside, laneSystem)
-
 
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
         val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
@@ -98,11 +96,7 @@ class GameScreen(
 
         background = Background(texBack1, texBack2, texMid1, texMid2, texFront1, texFront2, Constants.WORLD_HEIGHT)
     }
-    private fun loadPlayerTexture(): Texture {
-        val p1 = Gdx.files.internal("images/player/characterModified.png")
-        val p2 = Gdx.files.internal("images/player/characterModified2.png")
-        return Texture(if (p1.exists()) p1 else p2)
-    }
+
     private fun initSystems(levelData: de.thm.soundrush.data.Level) {
         levelManager.loadLevel(levelData.levelDataPath)
         audioManager.load(levelData.musicBackPath, levelData.musicLeadPath)
@@ -122,6 +116,7 @@ class GameScreen(
     }
 
     private fun initRenderer() {
+        // Updated: No longer passing noteTexture, GameRenderer loads it internally
         gameRenderer = GameRenderer(
             game.batch, shapeRenderer, player, background,
             levelManager, laneSystem, collisionSystem, effectManager,
@@ -153,6 +148,7 @@ class GameScreen(
         update(delta)
         renderFrame(delta)
     }
+
     private fun handleInput() {
         if (isPaused) return
 
@@ -247,15 +243,14 @@ class GameScreen(
 
         if (audioManager.isSongFinished() || isGameFinished) {
             isGameFinished = true
-
-
-            showResultScreen()
-           
+            endTimer += delta
+            if (endTimer > 1.5f) {
+                showResultScreen()
+            }
         }
     }
 
     private fun showResultScreen() {
-
         game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
     }
 
@@ -305,8 +300,6 @@ class GameScreen(
         pauseOverlay.dispose()
         countdown.dispose()
         effectManager.clear()
-
-
     }
 
     override fun pause() {

@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
@@ -13,7 +14,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
 import de.thm.soundrush.utils.Constants
-import com.badlogic.gdx.graphics.Texture
+import kotlin.math.sin
 
 class GameRenderer(
     private val batch: SpriteBatch,
@@ -45,18 +46,22 @@ class GameRenderer(
     private val baseCameraX: Float
     private val baseCameraY: Float
 
-    private val noteTexture = Texture("images/notes/note2test.png")
+    // --- TEXTURE LOADED INTERNALLY ---
+    private val noteTexture = Texture(Gdx.files.internal("images/notes/noteCircle3.png"))
 
     init {
         camera.position.set(Constants.WORLD_WIDTH / 2f, Constants.WORLD_HEIGHT / 2f, 0f)
         baseCameraX = camera.position.x
         baseCameraY = camera.position.y
+
+        // Font scaling
         font.data.setScale(2f)
         hitFont.data.setScale(3f)
         comboFont.data.setScale(4f)
         accuracyFont.data.setScale(1.5f)
         milestoneFont.data.setScale(2f)
 
+        // Texture settings
         noteTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
@@ -67,60 +72,58 @@ class GameRenderer(
         screenShake.update(delta, camera)
         camera.update()
 
-        // === WORLD ===
+        // === 1. SPRITES (World) ===
         viewport.apply()
         batch.projectionMatrix = camera.combined
-
         batch.enableBlending()
+
         batch.begin()
         background.render(batch, 0f, viewport.worldWidth, viewport.worldHeight)
         player.render(batch)
+
+        // Render the Note Sprites
         for (note in levelManager.activeNotes) {
             note.renderSprite(batch, noteTexture, currentTime)
         }
         batch.end()
 
-        // === SHAPES ===
+        // === 2. SHAPES (Outlines & Effects) ===
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = camera.combined
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
-
         renderHitZone()
+
+        // Draw the approach ring (the shrinking circle) on top of the sprite
         for (note in levelManager.activeNotes) {
             note.renderApproachRing(shapeRenderer, currentTime)
         }
         shapeRenderer.end()
 
+        // Effects (particles etc)
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        for (note in levelManager.activeNotes) {
-            note.renderCircle(shapeRenderer, currentTime)
-        }
         effectManager.render(shapeRenderer)
         shapeRenderer.end()
 
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
-        // === UI ===
+        // === 3. UI ===
         renderUI(currentTime)
 
-        // === COMBO MILESTONE ===
+        // === 4. OVERLAYS (Milestone & Countdown) ===
         uiViewport.apply()
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-        comboMilestone.render(shapeRenderer, batch, milestoneFont, uiViewport.worldWidth, uiViewport.worldHeight)
-        Gdx.gl.glDisable(GL20.GL_BLEND)
 
-        // === COUNTDOWN ===
+        comboMilestone.render(shapeRenderer, batch, milestoneFont, uiViewport.worldWidth, uiViewport.worldHeight)
+
         if (!countdown.isFinished) {
-            uiViewport.apply()
-            Gdx.gl.glEnable(GL20.GL_BLEND)
-            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
             countdown.render(batch, shapeRenderer, uiViewport)
-            Gdx.gl.glDisable(GL20.GL_BLEND)
         }
+
+        Gdx.gl.glDisable(GL20.GL_BLEND)
     }
 
     private fun renderHitZone() {
@@ -141,27 +144,24 @@ class GameRenderer(
         shapeRenderer.circle(cx, cy, radius, segments)
     }
 
-
-
     private fun renderUI(currentTime: Float) {
         uiViewport.apply()
         val width = uiViewport.worldWidth
         val height = uiViewport.worldHeight
-
         val headerHeight = 120f
 
-        // --- 1. HEADER BAR & ACCURACY LINE ---
+        // --- UI BACKGROUNDS ---
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
         shapeRenderer.projectionMatrix = uiCamera.combined
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Header Background
+        // Header
         shapeRenderer.color = Color(0f, 0f, 0f, 0.6f)
         shapeRenderer.rect(0f, height - headerHeight, width, headerHeight)
 
-        // Accuracy Line (Bottom of header)
+        // Accuracy Line
         val lineThickness = 6f
         val lineY = height - headerHeight - lineThickness
 
@@ -182,29 +182,26 @@ class GameRenderer(
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
-
-        // --- 2. TEXT RENDERER ---
+        // --- UI TEXT ---
         batch.projectionMatrix = uiCamera.combined
         batch.begin()
 
-        val textY = height - 45f // Common Y position for one-line layout
+        val textY = height - 45f
 
-        // A. Score (Combined Line, Left Side)
-        font.data.setScale(3.0f) // Nice and big
+        // Score
+        font.data.setScale(3.0f)
         font.color = Color.WHITE
         font.draw(batch, "SCORE: ${scoreManager.currentScore}", 40f, textY)
 
-        // B. Accuracy (Next to Score, Much Bigger)
-        accuracyFont.data.setScale(2.5f) // Increased scale for visibility
+        // Accuracy
+        accuracyFont.data.setScale(2.5f)
         accuracyFont.color = accColor
         val accText = String.format("ACC: %.1f%%", scoreManager.accuracy)
-
-        // Positioned further right to avoid overlapping big scores (approx 600px from left)
         accuracyFont.draw(batch, accText, 600f, textY)
 
-        // C. Combo (Center Screen)
+        // Combo
         if (scoreManager.combo > 1) {
-            val pulse = 1f + (kotlin.math.sin(currentTime * 10f) * 0.1f).toFloat()
+            val pulse = 1f + (sin(currentTime * 10f) * 0.1f).toFloat()
             comboFont.data.setScale(4f * pulse)
             comboFont.color = Color.GOLD
 
@@ -213,7 +210,7 @@ class GameRenderer(
             comboFont.draw(batch, text, (width / 2f) - textWidth, height / 2f + 100f)
         }
 
-        // D. Hit Text (Center)
+        // Hit Judgement Text
         val timeSinceHit = currentTime - collisionSystem.lastHitTime
         if (timeSinceHit < 0.5f) {
             val alpha = 1f - (timeSinceHit / 0.5f)
@@ -248,6 +245,6 @@ class GameRenderer(
         comboFont.dispose()
         accuracyFont.dispose()
         milestoneFont.dispose()
-        noteTexture.dispose()
+        noteTexture.dispose() // Clean up the internally loaded texture
     }
 }
