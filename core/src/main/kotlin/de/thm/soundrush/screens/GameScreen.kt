@@ -82,7 +82,11 @@ class GameScreen(
         val texCyan = Texture(Gdx.files.internal("images/player/characterModified.png"))
         val texMagenta = Texture(Gdx.files.internal("images/player/characterModified2.png"))
 
-        player = Player(texCyan, texMagenta, laneSystem)
+        // Load the long strip (Make sure it's in assets!)
+        val texBackside = Texture(Gdx.files.internal("images/player/frameSheet.png"))
+
+        // Pass it to the player
+        player = Player(texCyan, texMagenta, texBackside, laneSystem)
 
 
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
@@ -212,6 +216,8 @@ class GameScreen(
     private fun updateLogic(delta: Float) {
         background.update(delta)
         comboMilestone.update(delta)
+
+        player.update(delta)
 
         if (!countdown.isFinished) {
             countdown.update(delta)

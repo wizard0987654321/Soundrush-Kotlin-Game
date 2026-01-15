@@ -20,7 +20,7 @@ object Constants {
     const val SPAWN_AHEAD_TIME = 3.0f
 
     // Positionen
-    const val PLAYER_X = 0.01f
+    const val PLAYER_X = 0.8f
     const val HIT_ZONE_X = 6.0f
 
     // Projektil
