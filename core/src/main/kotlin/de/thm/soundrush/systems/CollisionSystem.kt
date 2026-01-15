@@ -56,7 +56,6 @@ class CollisionSystem(
         note.hitResult = result
         note.hitTime = currentTime
 
-        assets.playHit()
 
         // ScoreManager handhabt alles
         scoreManager.addScore(points * (scoreManager.combo + 1), text)

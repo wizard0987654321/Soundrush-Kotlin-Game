@@ -247,14 +247,15 @@ class GameScreen(
 
         if (audioManager.isSongFinished() || isGameFinished) {
             isGameFinished = true
-            endTimer += delta
-            if (endTimer > 1.5f) {
-                showResultScreen()
-            }
+
+
+            showResultScreen()
+           
         }
     }
 
     private fun showResultScreen() {
+
         game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
     }
 
