@@ -6,7 +6,10 @@ import de.thm.soundrush.data.ObstacleData
 import de.thm.soundrush.entities.NotePlatform
 import de.thm.soundrush.utils.Constants
 
-class LevelManager(private val laneSystem: LaneSystem) {
+class LevelManager(
+    private val laneSystem: LaneSystem,
+    private val speedMultiplier: Float = 1.0f
+) {
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0
 
@@ -47,7 +50,8 @@ class LevelManager(private val laneSystem: LaneSystem) {
                     targetTime = data.time,
                     duration = data.duration,
                     laneIndex = data.lane,
-                    laneSystem = laneSystem
+                    laneSystem = laneSystem,
+                    speedMultiplier = speedMultiplier
                 )
             )
             nextObstacleIndex++

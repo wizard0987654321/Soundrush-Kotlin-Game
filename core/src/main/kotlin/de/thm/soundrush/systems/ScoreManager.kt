@@ -2,7 +2,9 @@ package de.thm.soundrush.systems
 
 import com.badlogic.gdx.Gdx
 
-class ScoreManager {
+class ScoreManager(
+    private val scoreMultiplier: Float = 1.0f
+) {
 
     var currentScore: Int = 0
         private set
@@ -35,7 +37,7 @@ class ScoreManager {
         get() = perfectHits + goodHits + okayHits + missedNotes
 
     fun addScore(points: Int, hitType: String = "") {
-        currentScore += points
+        currentScore += (points * scoreMultiplier).toInt()
         combo++
 
         when (hitType) {
@@ -52,7 +54,7 @@ class ScoreManager {
     }
 
     fun removeScore(points: Int) {
-        currentScore -= points
+        currentScore -= (points * scoreMultiplier).toInt()
         combo = 0
         missedNotes++
 

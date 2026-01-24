@@ -55,11 +55,15 @@ class AudioManager {
     fun resume() {
         if (!::backingMusic.isInitialized) return
 
+        // Beide Tracks auf die gespeicherte Position setzen
+        backingMusic.position = savedPosition
+        melodyMusic.position = savedPosition
+
         backingMusic.play()
         melodyMusic.play()
 
         isPlaying = true
-        syncCooldown = 0.5f
+        // KEIN syncCooldown Reset - Volumes bleiben wo sie waren
     }
 
     fun update(delta: Float) {

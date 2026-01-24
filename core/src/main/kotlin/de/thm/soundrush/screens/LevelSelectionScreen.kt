@@ -110,8 +110,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                         val level = levels[currentLevelIndex]
                         if (level.unlocked) {
                             game.assets.playClick()
-                            game.assets.menuMusic?.stop()
-                            game.setScreenAndDispose(GameScreen(game, level.id))
+                            game.setScreenAndDispose(LevelOptionsScreen(game, level.id))
                         }
                         return true
                     }

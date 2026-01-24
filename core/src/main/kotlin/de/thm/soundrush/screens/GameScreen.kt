@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import de.thm.soundrush.Main
+import de.thm.soundrush.data.GameOptions
 import de.thm.soundrush.data.LevelConfiguration
 import de.thm.soundrush.entities.Background
 import de.thm.soundrush.entities.Player
@@ -17,18 +18,21 @@ import kotlin.math.max
 
 class GameScreen(
     private val game: Main,
-    private val levelId: Int
+    private val options: GameOptions
 ) : Screen {
+
+    private val levelId = options.levelId
+    private val speedMultiplier = options.difficulty.speedMultiplier
 
     private val shapeRenderer = ShapeRenderer()
 
     private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT)
     private val audioManager = AudioManager()
-    private val levelManager = LevelManager(laneSystem)
+    private val levelManager = LevelManager(laneSystem, speedMultiplier)
     private val effectManager = EffectManager(laneSystem)
     private val screenShake = ScreenShake()
     private val countdown = Countdown()
-    private val scoreManager = ScoreManager()
+    private val scoreManager = ScoreManager(speedMultiplier)  // Same multiplier for score
     private val comboMilestone = ComboMilestone()
 
     private lateinit var player: Player

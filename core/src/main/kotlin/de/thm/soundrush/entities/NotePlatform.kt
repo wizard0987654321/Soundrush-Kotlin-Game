@@ -20,7 +20,8 @@ class NotePlatform(
     val targetTime: Float,
     val duration: Float,
     val laneIndex: Int,
-    laneSystem: LaneSystem
+    laneSystem: LaneSystem,
+    private val speedMultiplier: Float = 1.0f
 ) {
     var hitResult = HitResult.NONE
     var hitTime: Float = 0f
@@ -37,7 +38,7 @@ class NotePlatform(
 
     fun getX(currentTime: Float): Float {
         val timeDiff = targetTime - currentTime
-        return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED)
+        return Constants.HIT_ZONE_X + (timeDiff * Constants.SCROLL_SPEED * speedMultiplier)
     }
 
     fun renderSprite(batch: SpriteBatch, texture: Texture, currentTime: Float) {
