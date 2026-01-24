@@ -256,13 +256,17 @@ class GameScreen(
 
     private fun pauseGame() {
         isPaused = true
-        audioManager.pause()
+        if (isPlaying) {
+            audioManager.pause()
+        }
         pauseOverlay.show()
     }
 
     private fun resumeGame() {
         isPaused = false
-        audioManager.resume()
+        if (isPlaying) {
+            audioManager.resume()
+        }
         Gdx.input.inputProcessor = inputSystem
     }
 
