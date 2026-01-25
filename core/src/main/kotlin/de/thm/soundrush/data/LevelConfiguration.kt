@@ -27,16 +27,60 @@ data class Level(
 ) {
     val bounds: Rectangle = Rectangle()
 
-    // NEU: Highscore aus Preferences laden
     fun getHighscore(): Int {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         return prefs.getInteger("level_${id}_highscore", 0)
     }
 
-    // NEU: Rank aus Preferences laden
     fun getRank(): String {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         return prefs.getString("level_${id}_rank", "-")
+    }
+
+    // NEU: Medallien für dieses Level laden
+    fun getMedals(): Int {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        return prefs.getInteger("level_${id}_medals", 0)
+    }
+
+    // NEU: Accuracy für dieses Level laden
+    fun getAccuracy(): Float {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        return prefs.getFloat("level_${id}_accuracy", 0f)
+    }
+
+    // NEU: Dynamisches Unlock-System basierend auf Gesamt-Medallien
+    fun isUnlocked(): Boolean {
+        val totalMedals = getTotalMedals()
+        return when (id) {
+            1 -> true              // Level 1: Immer freigeschaltet
+            2 -> totalMedals >= 2  // Level 2: Benötigt 2 Medallien
+            3 -> totalMedals >= 5  // Level 3: Benötigt 5 Medallien
+            4 -> totalMedals >= 9  // Level 4: Benötigt 9 Medallien
+            else -> false
+        }
+    }
+
+    // NEU: Berechne Gesamt-Medallien über alle Levels
+    private fun getTotalMedals(): Int {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        var total = 0
+        for (i in 1..4) {
+            total += prefs.getInteger("level_${i}_medals", 0)
+        }
+        return total
+    }
+
+    // NEU: Wie viele Medallien fehlen noch?
+    fun getMedalsNeeded(): Int {
+        val totalMedals = getTotalMedals()
+        return when (id) {
+            1 -> 0
+            2 -> maxOf(0, 2 - totalMedals)
+            3 -> maxOf(0, 5 - totalMedals)
+            4 -> maxOf(0, 9 - totalMedals)
+            else -> 0
+        }
     }
 }
 
@@ -70,7 +114,7 @@ object LevelConfiguration {
             name = "Crystal Canyon",
             difficulty = "Medium",
             stars = 0,
-            unlocked = true,
+            unlocked = false,
 
             levelDataPath = "levels/level_2/level_data.json",
             musicBackPath = "levels/level_2/backing.ogg",
@@ -134,4 +178,14 @@ object LevelConfiguration {
     )
 
     fun getLevelById(id: Int): Level = levels.find { it.id == id }!!
+
+    // NEU: Gesamt-Medallien über alle Levels
+    fun getTotalMedals(): Int {
+        val prefs = Gdx.app.getPreferences("soundrush_highscores")
+        var total = 0
+        for (i in 1..4) {
+            total += prefs.getInteger("level_${i}_medals", 0)
+        }
+        return total
+    }
 }

@@ -148,11 +148,12 @@ class GameScreen(
     }
 
     override fun render(delta: Float) {
+        if (isGameFinished) return // Verhindert, dass nach dem Ende noch gezeichnet wird
+
         handleInput()
         update(delta)
         renderFrame(delta)
     }
-
     private fun handleInput() {
         if (isPaused) return
 
@@ -219,6 +220,8 @@ class GameScreen(
 
         player.update(delta)
 
+        if(isGameFinished) return
+
         if (!countdown.isFinished) {
             countdown.update(delta)
             return
@@ -245,13 +248,21 @@ class GameScreen(
         effectManager.update(delta)
         audioManager.update(delta)
 
-        if (audioManager.isSongFinished() || isGameFinished) {
+        if (audioManager.isSongFinished()) {
             showResultScreen()
         }
     }
 
     private fun showResultScreen() {
-        game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
+        if (isGameFinished) return
+        isGameFinished = true // Flag sofort setzen
+
+        audioManager.stop()
+
+        // Sicherer Wechsel am Ende des Frames
+        Gdx.app.postRunnable {
+            game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
+        }
     }
 
     private fun pauseGame() {

@@ -24,7 +24,6 @@ class ScoreManager(
     var missedNotes: Int = 0
         private set
 
-    // Live Accuracy
     val accuracy: Float
         get() {
             val total = perfectHits + goodHits + okayHits + missedNotes
@@ -35,6 +34,28 @@ class ScoreManager(
 
     val totalNotes: Int
         get() = perfectHits + goodHits + okayHits + missedNotes
+
+    // NEU: Medallien-Berechnung basierend auf Accuracy
+    fun getMedals(): Int {
+        return when {
+            accuracy >= 95f -> 4  // 💎 Platin
+            accuracy >= 85f -> 3  // 🥇 Gold
+            accuracy >= 75f -> 2  // 🥈 Silber
+            accuracy >= 65f -> 1  // 🥉 Bronze
+            else -> 0
+        }
+    }
+
+    // NEU: Medallien-Name als Text
+    fun getMedalName(): String {
+        return when (getMedals()) {
+            4 -> "PLATIN"
+            3 -> "GOLD"
+            2 -> "SILBER"
+            1 -> "BRONZE"
+            else -> "KEINE"
+        }
+    }
 
     fun addScore(points: Int, hitType: String = "") {
         currentScore += (points * scoreMultiplier).toInt()
@@ -96,11 +117,21 @@ class ScoreManager(
     fun saveHighscore(levelId: Int) {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         val currentHighscore = prefs.getInteger("level_${levelId}_highscore", 0)
+        val medals = getMedals()
 
-        if (currentScore > currentHighscore) {
+        val currentMedals = prefs.getInteger("level_${levelId}_medals", 0)
+
+        if (currentScore > currentHighscore || medals > currentMedals) {
             prefs.putInteger("level_${levelId}_highscore", currentScore)
             prefs.putString("level_${levelId}_rank", getRank())
             prefs.putFloat("level_${levelId}_accuracy", accuracy)
+
+            // NEU: Speichere Medallien
+            if (medals > currentMedals) {
+                prefs.putInteger("level_${levelId}_medals", medals)
+                Gdx.app.log("Score", "NEW MEDALS for Level $levelId: $medals (${getMedalName()})")
+            }
+
             prefs.flush()
             Gdx.app.log("Score", "NEW HIGHSCORE for Level $levelId: $currentScore (Rank: ${getRank()})")
         }
