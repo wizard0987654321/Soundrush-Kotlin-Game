@@ -12,6 +12,7 @@ class LevelManager(
 ) {
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0
+    private var lastObstacleTime = 0f
 
     val activeNotes = mutableListOf<NotePlatform>()
 
@@ -33,6 +34,7 @@ class LevelManager(
 
         allObstacles = list.sortedBy { it.time }
         nextObstacleIndex = 0
+        lastObstacleTime = allObstacles.lastOrNull()?.time ?: 0f
         activeNotes.clear()
     }
 
@@ -68,5 +70,9 @@ class LevelManager(
         return activeNotes
             .filter { !it.isFinished && it.laneIndex == lane }
             .minByOrNull { it.targetTime }
+    }
+
+    fun getLastNoteTime(): Float {
+        return lastObstacleTime
     }
 }

@@ -29,7 +29,8 @@ class GameRenderer(
     private val screenShake: ScreenShake,
     private val countdown: Countdown,
     private val scoreManager: ScoreManager,
-    private val comboMilestone: ComboMilestone
+    private val comboMilestone: ComboMilestone,
+    private val audioManager: AudioManager
 ) {
     val camera = OrthographicCamera()
     val viewport = ExtendViewport(Constants.WORLD_WIDTH, Constants.WORLD_HEIGHT, camera)
@@ -42,12 +43,18 @@ class GameRenderer(
     private val comboFont = BitmapFont()
     private val accuracyFont = BitmapFont()
     private val milestoneFont = BitmapFont()
+    private val spotlightFont = BitmapFont()
 
     private val baseCameraX: Float
     private val baseCameraY: Float
 
     // --- TEXTURE LOADED INTERNALLY ---
     private val noteTexture = Texture(Gdx.files.internal("images/notes/noteCircle3.png"))
+
+    private var lastSpotlightInstrument = ""
+    private var spotlightBannerTime = -100f
+    private var lastLaneHint: Int? = null
+    private var laneSwitchBannerTime = -100f
 
     init {
         camera.position.set(Constants.WORLD_WIDTH / 2f, Constants.WORLD_HEIGHT / 2f, 0f)
@@ -60,6 +67,7 @@ class GameRenderer(
         comboFont.data.setScale(4f)
         accuracyFont.data.setScale(1.5f)
         milestoneFont.data.setScale(2f)
+        spotlightFont.data.setScale(3f)
 
         // Texture settings
         noteTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
@@ -199,6 +207,15 @@ class GameRenderer(
         val accText = String.format("ACC: %.1f%%", scoreManager.accuracy)
         accuracyFont.draw(batch, accText, 600f, textY)
 
+        // Spotlight label in header
+        val spotlightName = audioManager.getCurrentInstrument().replace("_", " ").uppercase()
+        if (spotlightName.isNotBlank()) {
+            font.data.setScale(2.3f)
+            font.color = Color.CYAN
+            val spotlightText = "SPOTLIGHT: $spotlightName"
+            font.draw(batch, spotlightText, width - 520f, textY)
+        }
+
         // Combo
         if (scoreManager.combo > 1) {
             val pulse = 1f + (sin(currentTime * 10f) * 0.1f).toFloat()
@@ -231,7 +248,52 @@ class GameRenderer(
             hitFont.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
         }
 
+        // Spotlight switch banner
+        val nowInstrument = audioManager.getCurrentInstrument()
+        if (nowInstrument.isNotBlank() && nowInstrument != lastSpotlightInstrument) {
+            lastSpotlightInstrument = nowInstrument
+            spotlightBannerTime = currentTime
+        }
+
+        val spotlightElapsed = currentTime - spotlightBannerTime
+        if (spotlightElapsed in 0f..1.0f) {
+            val alpha = 1f - (spotlightElapsed / 1.0f)
+            spotlightFont.color = Color(1f, 1f, 1f, alpha)
+            val bannerText = nowInstrument.replace("_", " ").uppercase()
+            val textWidth = bannerText.length * 40f
+            spotlightFont.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
+        }
+
+        // Lane switch banner based on upcoming notes
+        val nextLane = getNextLaneHint(currentTime)
+        if (nextLane != null && lastLaneHint != null && nextLane != lastLaneHint) {
+            laneSwitchBannerTime = currentTime
+        }
+        if (nextLane != null) {
+            lastLaneHint = nextLane
+        }
+
+        val laneElapsed = currentTime - laneSwitchBannerTime
+        if (laneElapsed in 0f..0.8f && nextLane != null) {
+            val alpha = 1f - (laneElapsed / 0.8f)
+            spotlightFont.color = Color(1f, 0.9f, 0.2f, alpha)
+            val laneText = if (nextLane == 1) "SWITCH TOP" else "SWITCH BOTTOM"
+            val textWidth = laneText.length * 35f
+            spotlightFont.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
+        }
+
         batch.end()
+    }
+
+    private fun getNextLaneHint(currentTime: Float): Int? {
+        val next = levelManager.activeNotes
+            .filter { !it.isFinished && it.targetTime >= currentTime }
+            .minByOrNull { it.targetTime }
+        return if (next != null && (next.targetTime - currentTime) <= 1.5f) {
+            next.laneIndex
+        } else {
+            null
+        }
     }
 
     fun resize(width: Int, height: Int) {
@@ -245,6 +307,7 @@ class GameRenderer(
         comboFont.dispose()
         accuracyFont.dispose()
         milestoneFont.dispose()
+        spotlightFont.dispose()
         noteTexture.dispose() // Clean up the internally loaded texture
     }
 }

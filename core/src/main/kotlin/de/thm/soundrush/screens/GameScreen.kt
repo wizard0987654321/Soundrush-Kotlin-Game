@@ -103,7 +103,8 @@ class GameScreen(
 
     private fun initSystems(levelData: de.thm.soundrush.data.Level) {
         levelManager.loadLevel(levelData.levelDataPath)
-        audioManager.load(levelData.musicBackPath, levelData.musicLeadPath)
+        val levelFolder = levelData.levelDataPath.substringBeforeLast("/")
+        audioManager.loadLevel(levelFolder)
 
         inputSystem = InputSystem()
 
@@ -124,7 +125,8 @@ class GameScreen(
         gameRenderer = GameRenderer(
             game.batch, shapeRenderer, player, background,
             levelManager, laneSystem, collisionSystem, effectManager,
-            inputSystem, screenShake, countdown, scoreManager, comboMilestone
+            inputSystem, screenShake, countdown, scoreManager, comboMilestone,
+            audioManager
         )
     }
 
@@ -222,22 +224,25 @@ class GameScreen(
 
         if(isGameFinished) return
 
-        if (!countdown.isFinished) {
-            countdown.update(delta)
-            return
-        }
-
         if (!isPlaying) {
             audioManager.play()
             isPlaying = true
         }
 
+        if (!countdown.isFinished) {
+            countdown.update(delta)
+            return
+        }
+
         val songPosition = audioManager.position
         currentTime = max(0f, songPosition - Constants.AUDIO_LATENCY_OFFSET)
 
-        if (inputSystem.tappedLane >= 0) {
-            collisionSystem.shoot(inputSystem.tappedLane, currentTime)
-            inputSystem.resetTap()
+        val tappedLanes = inputSystem.consumeTappedLanes()
+        if (tappedLanes.isNotEmpty()) {
+            for (lane in tappedLanes) {
+                collisionSystem.shoot(lane, currentTime)
+            }
+            inputSystem.resetTaps()
             comboMilestone.checkMilestone(scoreManager.combo)
         }
 
@@ -248,7 +253,7 @@ class GameScreen(
         effectManager.update(delta)
         audioManager.update(delta)
 
-        if (audioManager.isSongFinished()) {
+        if (audioManager.isSongFinished() || currentTime > levelManager.getLastNoteTime() + 1.0f) {
             showResultScreen()
         }
     }

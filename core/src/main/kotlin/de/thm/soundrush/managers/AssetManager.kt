@@ -147,7 +147,7 @@ class AssetManager {
 
     // SOUND-FUNKTIONEN (MAXIMALE LAUTSTÄRKE!)
     fun playShoot() {
-        if (soundsEnabled) shootSound?.play(0.2f)  // 1.0f = Maximum!
+        return
     }
 
     fun playHit() {

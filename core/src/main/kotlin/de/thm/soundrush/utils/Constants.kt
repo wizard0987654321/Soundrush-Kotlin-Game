@@ -1,6 +1,8 @@
 package de.thm.soundrush.utils
 
 object Constants {
+    const val ADMIN_UNLOCK_ALL_LEVELS = true
+
     const val WORLD_WIDTH = 16f
     const val WORLD_HEIGHT = 9f
 

@@ -6,11 +6,11 @@ import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.math.Circle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
+import de.thm.soundrush.utils.Constants
 
 class InputSystem : InputAdapter() {
 
-    var tappedLane: Int = -1
-        private set
+    private val tappedLanes = BooleanArray(Constants.LANES)
 
     // Pause Button
     val pauseButton = Circle()
@@ -41,21 +41,34 @@ class InputSystem : InputAdapter() {
 
         // Lane Input
         val screenHeight = Gdx.graphics.height
-        tappedLane = if (screenY < screenHeight / 2) 1 else 0
+        val lane = if (screenY < screenHeight / 2) 1 else 0
+        if (lane in 0 until Constants.LANES) {
+            tappedLanes[lane] = true
+        }
         return true
     }
 
     override fun keyDown(keycode: Int): Boolean {
         when (keycode) {
-            Input.Keys.W, Input.Keys.UP, Input.Keys.I -> tappedLane = 1
-            Input.Keys.S, Input.Keys.DOWN, Input.Keys.K, Input.Keys.SPACE -> tappedLane = 0
+            Input.Keys.W, Input.Keys.UP, Input.Keys.I -> tappedLanes[1] = true
+            Input.Keys.S, Input.Keys.DOWN, Input.Keys.K, Input.Keys.SPACE -> tappedLanes[0] = true
             Input.Keys.ESCAPE, Input.Keys.P -> isPausePressed = true
         }
         return true
     }
 
-    fun resetTap() {
-        tappedLane = -1
+    fun consumeTappedLanes(): List<Int> {
+        val lanes = mutableListOf<Int>()
+        for (i in 0 until Constants.LANES) {
+            if (tappedLanes[i]) lanes.add(i)
+        }
+        return lanes
+    }
+
+    fun resetTaps() {
+        for (i in 0 until Constants.LANES) {
+            tappedLanes[i] = false
+        }
     }
 
     fun resetPausePressed() {

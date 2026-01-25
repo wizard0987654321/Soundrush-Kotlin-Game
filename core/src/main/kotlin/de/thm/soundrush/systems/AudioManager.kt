@@ -2,113 +2,296 @@ package de.thm.soundrush.systems
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
+import com.badlogic.gdx.utils.JsonReader
 import kotlin.math.abs
 
+/**
+ * AudioManager for Spotlight-only levels.
+ *
+ * All instrument tracks are loaded from the level folder and started together.
+ * The spotlight instrument is gated by player performance (isMelodyActive).
+ */
 class AudioManager {
-    private lateinit var backingMusic: Music
-    private lateinit var melodyMusic: Music
+    private val instrumentTracks = mutableMapOf<String, Music>()
+    private var backgroundMusic: Music? = null
+    private val spotlightSegments = mutableListOf<SpotlightSegment>()
+    private var currentSpotlightInstrument: String = ""
+
+    private var backgroundStem = "background"
+    private val spotlightCandidates = mutableSetOf<String>()
+
+    private val spotlightVolume = 0.9f
+    private val backgroundVolume = 0.3f
+    private val mutedVolume = 0.0f
 
     private var isPlaying = false
     private var syncCooldown = 0f
     private var savedPosition = 0f
+    private var syncTimer = 0f  // Only sync every N frames
 
     var isMelodyActive = false
 
     val position: Float
-        get() = if (::backingMusic.isInitialized && backingMusic.isPlaying) backingMusic.position else savedPosition
+        get() {
+            val master = getMasterTrack()
+            return if (master != null && master.isPlaying) master.position else savedPosition
+        }
 
-    fun load(backingPath: String, melodyPath: String) {
-        backingMusic = Gdx.audio.newMusic(Gdx.files.internal(backingPath))
-        melodyMusic = Gdx.audio.newMusic(Gdx.files.internal(melodyPath))
+    data class SpotlightSegment(
+        val start: Float,
+        val end: Float,
+        val instrument: String
+    )
 
-        backingMusic.isLooping = false
-        melodyMusic.isLooping = false
+    /**
+     * Load audio for a level.
+     *
+     * @param levelFolder Path to the level folder (e.g., "levels/level_2")
+     */
+    fun loadLevel(levelFolder: String) {
+        instrumentTracks.clear()
+        spotlightSegments.clear()
+        spotlightCandidates.clear()
+        backgroundMusic?.dispose()
+        backgroundMusic = null
 
-        backingMusic.volume = 0f
-        melodyMusic.volume = 0f
+        val timelinePath = "$levelFolder/spotlight_timeline.json"
+        val timelineFile = Gdx.files.internal(timelinePath)
+        if (timelineFile.exists()) {
+            parseSpotlightTimeline(timelineFile)
+        } else {
+            Gdx.app.error("AudioManager", "Missing spotlight_timeline.json in $levelFolder")
+        }
+
+        if (backgroundStem.isNotBlank()) {
+            val bgPath = "$levelFolder/$backgroundStem.ogg"
+            val bgFile = Gdx.files.internal(bgPath)
+            if (bgFile.exists()) {
+                try {
+                    backgroundMusic = Gdx.audio.newMusic(bgFile)
+                    backgroundMusic?.isLooping = false
+                    backgroundMusic?.volume = 0f
+                    Gdx.app.log("AudioManager", "Loaded background stem: $backgroundStem")
+                } catch (ex: Exception) {
+                    Gdx.app.error("AudioManager", "Failed to load background stem: $bgPath", ex)
+                }
+            } else {
+                Gdx.app.error("AudioManager", "Missing background stem: $bgPath")
+            }
+        }
+
+        val instrumentsToLoad = if (spotlightCandidates.isNotEmpty()) {
+            spotlightCandidates
+        } else {
+            spotlightSegments.map { it.instrument }.toSet()
+        }
+
+        for (instrument in instrumentsToLoad) {
+            val trackPath = "$levelFolder/$instrument.ogg"
+            val trackFile = Gdx.files.internal(trackPath)
+            if (trackFile.exists()) {
+                try {
+                    val music = Gdx.audio.newMusic(trackFile)
+                    music.isLooping = false
+                    music.volume = 0f
+                    instrumentTracks[instrument] = music
+                    Gdx.app.log("AudioManager", "Loaded instrument: $instrument")
+                } catch (ex: Exception) {
+                    Gdx.app.error("AudioManager", "Failed to load instrument: $trackPath", ex)
+                }
+            } else {
+                Gdx.app.error("AudioManager", "Missing audio file: $trackPath")
+            }
+        }
+
+        if (spotlightSegments.isNotEmpty()) {
+            currentSpotlightInstrument = spotlightSegments[0].instrument
+        } else {
+            currentSpotlightInstrument = ""
+        }
+    }
+
+    private fun parseSpotlightTimeline(timelineFile: com.badlogic.gdx.files.FileHandle) {
+        val json = JsonReader().parse(timelineFile)
+        val segmentsJson = json.get("segments")
+        for (i in 0 until segmentsJson.size) {
+            val seg = segmentsJson.get(i)
+            spotlightSegments.add(
+                SpotlightSegment(
+                    start = seg.getFloat("start"),
+                    end = seg.getFloat("end"),
+                    instrument = seg.getString("instrument")
+                )
+            )
+        }
+
+        val candidatesJson = json.get("spotlightCandidates")
+        if (candidatesJson != null) {
+            for (i in 0 until candidatesJson.size) {
+                spotlightCandidates.add(candidatesJson.getString(i))
+            }
+        }
+
+        val bgStem = json.getString("backgroundStem", "")
+        if (bgStem.isNotBlank()) {
+            backgroundStem = bgStem
+        }
     }
 
     fun play() {
-        if (!::backingMusic.isInitialized) return
-
-        backingMusic.volume = 0f
-        melodyMusic.volume = 0f
-
-        backingMusic.play()
-        melodyMusic.play()
+        if (instrumentTracks.isEmpty() && backgroundMusic == null) return
+        backgroundMusic?.apply {
+            volume = 0f
+            play()
+        }
+        for ((_, music) in instrumentTracks) {
+            music.volume = 0f
+            music.play()
+        }
 
         isPlaying = true
         syncCooldown = 0.5f
     }
 
     fun pause() {
-        if (!::backingMusic.isInitialized) return
-
+        val master = getMasterTrack() ?: return
         if (isPlaying) {
-            savedPosition = backingMusic.position
-            backingMusic.pause()
-            melodyMusic.pause()
+            savedPosition = master.position
+            backgroundMusic?.pause()
+            for ((_, music) in instrumentTracks) {
+                music.pause()
+            }
         }
         isPlaying = false
     }
 
     fun resume() {
-        if (!::backingMusic.isInitialized) return
+        if (instrumentTracks.isEmpty() && backgroundMusic == null) return
 
-        // Beide Tracks auf die gespeicherte Position setzen
-        backingMusic.position = savedPosition
-        melodyMusic.position = savedPosition
+        // Batch operation: First set all positions, then play all
+        // This is faster than interleaving position/play calls
+        backgroundMusic?.position = savedPosition
+        for ((_, music) in instrumentTracks) {
+            music.position = savedPosition
+        }
 
-        backingMusic.play()
-        melodyMusic.play()
+        backgroundMusic?.play()
+        for ((_, music) in instrumentTracks) {
+            music.play()
+        }
 
         isPlaying = true
-        // KEIN syncCooldown Reset - Volumes bleiben wo sie waren
+        syncCooldown = 0.1f  // Short fade-in to hide any timing issues
     }
 
     fun update(delta: Float) {
-        if (!isPlaying || !backingMusic.isPlaying) return
+        val master = getMasterTrack()
+        if (!isPlaying || master == null || !master.isPlaying) return
 
-        // Soft-Start
         if (syncCooldown > 0f) {
             syncCooldown -= delta
             val fadeProgress = 1f - (syncCooldown / 0.5f)
-            backingMusic.volume = (fadeProgress * 0.8f).coerceIn(0f, 0.8f)
-            melodyMusic.volume = 0f
+            backgroundMusic?.volume = (fadeProgress * backgroundVolume).coerceIn(0f, backgroundVolume)
+            for ((_, music) in instrumentTracks) {
+                music.volume = (fadeProgress * backgroundVolume).coerceIn(0f, backgroundVolume)
+            }
             return
         }
 
-        backingMusic.volume = 0.8f
+        updateSpotlight(delta)
 
-        val targetMelodyVolume = if (isMelodyActive) 0.8f else 0.01f
-        val currentVolume = melodyMusic.volume
-        val fadeSpeed = if (targetMelodyVolume > currentVolume) 8f else 4f
-        val newVolume = currentVolume + (targetMelodyVolume - currentVolume) * fadeSpeed * delta
-        melodyMusic.volume = newVolume.coerceIn(0.01f, 0.8f)
+        // OPTIMIZATION: Only sync every 0.1 seconds instead of every frame
+        syncTimer += delta
+        if (syncTimer >= 0.1f) {
+            syncTracks()
+            syncTimer = 0f
+        }
+    }
 
-        // Sync
-        if (backingMusic.isPlaying && melodyMusic.isPlaying) {
-            val drift = abs(backingMusic.position - melodyMusic.position)
+    private fun updateSpotlight(delta: Float) {
+        val master = getMasterTrack() ?: return
+        val currentTime = master.position
+
+        val currentSegment = spotlightSegments.find {
+            currentTime >= it.start && currentTime < it.end
+        }
+
+        if (currentSegment != null && currentSegment.instrument != currentSpotlightInstrument) {
+            currentSpotlightInstrument = currentSegment.instrument
+            Gdx.app.log("AudioManager", "Spotlight switch to: $currentSpotlightInstrument")
+        }
+
+        backgroundMusic?.volume = backgroundVolume
+        for ((instrument, music) in instrumentTracks) {
+            val isSpotlight = instrument == currentSpotlightInstrument
+            val targetVolume = if (isSpotlight) {
+                if (isMelodyActive) spotlightVolume else mutedVolume
+            } else {
+                backgroundVolume
+            }
+
+            val currentVolume = music.volume
+            val fadeSpeed = if (targetVolume > currentVolume) 6f else 3f
+            val newVolume = currentVolume + (targetVolume - currentVolume) * fadeSpeed * delta
+            music.volume = newVolume.coerceIn(mutedVolume, spotlightVolume)
+        }
+    }
+
+    private fun syncTracks() {
+        val master = getMasterTrack() ?: return
+        if (!master.isPlaying) return
+
+        val masterPosition = master.position
+
+        backgroundMusic?.let { bg ->
+            if (bg != master && bg.isPlaying) {
+                val drift = abs(masterPosition - bg.position)
+                if (drift > 0.05f) {
+                    bg.position = masterPosition
+                }
+            }
+        }
+
+        // OPTIMIZATION: Only sync tracks that are audible (volume > 0)
+        for ((instrument, music) in instrumentTracks) {
+            if (!music.isPlaying || music.volume < 0.01f) continue
+
+            val drift = abs(masterPosition - music.position)
             if (drift > 0.05f) {
-                melodyMusic.position = backingMusic.position
+                music.position = masterPosition
             }
         }
     }
 
     fun stop() {
-        if (::backingMusic.isInitialized) backingMusic.stop()
-        if (::melodyMusic.isInitialized) melodyMusic.stop()
+        backgroundMusic?.stop()
+        for ((_, music) in instrumentTracks) {
+            music.stop()
+        }
         isPlaying = false
         isMelodyActive = false
         savedPosition = 0f
     }
 
     fun isSongFinished(): Boolean {
-        return isPlaying && !backingMusic.isPlaying
+        val master = getMasterTrack()
+        return isPlaying && master != null && !master.isPlaying
+    }
+
+    fun getCurrentInstrument(): String {
+        return currentSpotlightInstrument
     }
 
     fun dispose() {
-        if (::backingMusic.isInitialized) backingMusic.dispose()
-        if (::melodyMusic.isInitialized) melodyMusic.dispose()
+        backgroundMusic?.dispose()
+        for ((_, music) in instrumentTracks) {
+            music.dispose()
+        }
+        instrumentTracks.clear()
+        spotlightSegments.clear()
+    }
+
+    private fun getMasterTrack(): Music? {
+        return backgroundMusic ?: instrumentTracks.values.firstOrNull()
     }
 }

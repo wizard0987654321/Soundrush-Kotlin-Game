@@ -74,6 +74,7 @@ class CollisionSystem(
         note.hitResult = result
         note.hitTime = currentTime
 
+        markChordNotes(note, currentTime, result)
 
         // ScoreManager handhabt alles
         scoreManager.addScore(points * (scoreManager.combo + 1), text)
@@ -88,6 +89,19 @@ class CollisionSystem(
             note.laneIndex,
             text
         )
+    }
+
+    private fun markChordNotes(anchor: NotePlatform, currentTime: Float, result: HitResult) {
+        val chordWindow = 0.03f
+        for (note in levelManager.activeNotes) {
+            if (note === anchor) continue
+            if (note.isFinished) continue
+            if (note.laneIndex != anchor.laneIndex) continue
+            if (abs(note.targetTime - anchor.targetTime) > chordWindow) continue
+
+            note.hitResult = result
+            note.hitTime = currentTime
+        }
     }
 
     fun checkMisses(currentTime: Float) {

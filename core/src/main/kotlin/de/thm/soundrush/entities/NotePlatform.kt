@@ -83,8 +83,8 @@ class NotePlatform(
     }
 
     private fun renderTrail(batch: SpriteBatch, texture: Texture, x: Float, radius: Float) {
-        val trailLength = 2.5f
-        val trailSegments = 8
+        val trailLength = 1.8f
+        val trailSegments = 4
 
         for (i in 0 until trailSegments) {
             val progress = i.toFloat() / trailSegments
@@ -126,6 +126,6 @@ class NotePlatform(
         val alpha = 0.6f * t
 
         shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
-        shape.circle(x, laneCenterY, ringRadius, 64)
+        shape.circle(x, laneCenterY, ringRadius, 32)
     }
 }

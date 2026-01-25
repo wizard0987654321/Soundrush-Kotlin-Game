@@ -2,6 +2,7 @@ package de.thm.soundrush.data
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
+import de.thm.soundrush.utils.Constants
 
 data class Level(
     val id: Int,
@@ -51,6 +52,7 @@ data class Level(
 
     // NEU: Dynamisches Unlock-System basierend auf Gesamt-Medallien
     fun isUnlocked(): Boolean {
+        if (Constants.ADMIN_UNLOCK_ALL_LEVELS) return true
         val totalMedals = getTotalMedals()
         return when (id) {
             1 -> true              // Level 1: Immer freigeschaltet
@@ -73,6 +75,7 @@ data class Level(
 
     // NEU: Wie viele Medallien fehlen noch?
     fun getMedalsNeeded(): Int {
+        if (Constants.ADMIN_UNLOCK_ALL_LEVELS) return 0
         val totalMedals = getTotalMedals()
         return when (id) {
             1 -> 0
