@@ -6,7 +6,7 @@ import de.thm.soundrush.gameplay.entities.Explosion
 import de.thm.soundrush.gameplay.entities.MuzzleFlash
 import de.thm.soundrush.gameplay.entities.Projectile
 import de.thm.soundrush.util.Constants
-import de.thm.soundrush.gameplay.entities.NotePlatform
+import de.thm.soundrush.gameplay.entities.Note
 import de.thm.soundrush.gameplay.systems.LaneLayout
 
 class VfxManager(private val laneLayout: LaneLayout) {
@@ -15,7 +15,7 @@ class VfxManager(private val laneLayout: LaneLayout) {
     private val explosions = mutableListOf<Explosion>()
     private val muzzleFlashes = mutableListOf<MuzzleFlash>()
 
-    fun shoot(lane: Int, gunX: Float, gunY: Float, targetNote: NotePlatform) {
+    fun shoot(lane: Int, gunX: Float, gunY: Float, targetNote: Note) {
         // 1. Muzzle Flash at the gun tip
         muzzleFlashes.add(MuzzleFlash(gunX, gunY, lane))
 

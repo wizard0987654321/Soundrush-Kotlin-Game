@@ -2,7 +2,7 @@ package de.thm.soundrush.gameplay.systems
 
 import de.thm.soundrush.audio.AudioManager
 import de.thm.soundrush.gameplay.entities.HitResult
-import de.thm.soundrush.gameplay.entities.NotePlatform
+import de.thm.soundrush.gameplay.entities.Note
 import de.thm.soundrush.gameplay.entities.Player
 import de.thm.soundrush.util.Constants
 import de.thm.soundrush.assets.AssetManager
@@ -17,9 +17,7 @@ class CollisionSystem(
     private val player: Player,
     private val screenShake: ScreenShake,
     private val scoreManager: ScoreManager,
-    private val assets: AssetManager,
-    private val hasShield: () -> Boolean = { false },
-    private val consumeShield: () -> Unit = {}
+    private val assets: AssetManager
 ) {
     var lastHitText: String = ""
         private set
@@ -61,14 +59,7 @@ class CollisionSystem(
         }
     }
 
-    private fun earlyMiss(note: NotePlatform, currentTime: Float) {
-        // Shield Interception: Convert miss to OKAY hit
-        if (hasShield()) {
-            consumeShield()
-            hit(note, HitResult.OKAY, currentTime, 100, "SHIELD!")
-            return
-        }
-
+    private fun earlyMiss(note: Note, currentTime: Float) {
         note.hitResult = HitResult.MISSED
         note.hitTime = currentTime
 
@@ -81,7 +72,7 @@ class CollisionSystem(
         screenShake.shake()
     }
 
-    private fun hit(note: NotePlatform, result: HitResult, currentTime: Float, points: Int, text: String) {
+    private fun hit(note: Note, result: HitResult, currentTime: Float, points: Int, text: String) {
         note.hitResult = result
         note.hitTime = currentTime
 
@@ -102,7 +93,7 @@ class CollisionSystem(
         )
     }
 
-    private fun markChordNotes(anchor: NotePlatform, currentTime: Float, result: HitResult) {
+    private fun markChordNotes(anchor: Note, currentTime: Float, result: HitResult) {
         val chordWindow = 0.03f
         // Create copy to avoid ConcurrentModificationException
         val notesToMark = levelController.activeNotes.toList()
@@ -124,27 +115,6 @@ class CollisionSystem(
             if (note.isFinished) continue
 
             if (currentTime > note.targetTime + Constants.WINDOW_OKAY) {
-                // Shield Interception: Convert miss to OKAY hit
-                if (hasShield()) {
-                    consumeShield()
-                    note.hitResult = HitResult.OKAY
-                    note.hitTime = currentTime
-
-                    lastHitText = "SHIELD!"
-                    lastHitTime = currentTime
-
-                    // Shield glow effect instead of explosion
-                    vfxManager.explode(
-                        Constants.HIT_ZONE_X,
-                        note.laneCenterY,
-                        note.laneIndex,
-                        "SHIELD!"
-                    )
-
-                    // Don't break combo!
-                    continue
-                }
-
                 note.hitResult = HitResult.MISSED
                 note.hitTime = currentTime
 

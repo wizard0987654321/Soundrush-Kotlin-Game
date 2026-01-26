@@ -10,7 +10,7 @@ import com.badlogic.gdx.math.Vector3
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.audio.AudioManager
 import de.thm.soundrush.data.GameOptions
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.data.LevelCatalog
 import de.thm.soundrush.gameplay.effects.VfxManager
 import de.thm.soundrush.gameplay.effects.ScreenShake
 import de.thm.soundrush.gameplay.entities.Background
@@ -18,8 +18,9 @@ import de.thm.soundrush.gameplay.entities.Player
 import de.thm.soundrush.gameplay.render.GameplayRenderer
 import de.thm.soundrush.gameplay.state.CountdownState
 import de.thm.soundrush.gameplay.systems.CollisionSystem
-import de.thm.soundrush.gameplay.systems.ComboMilestone
 import de.thm.soundrush.ui.overlays.CountdownOverlay
+import de.thm.soundrush.gameplay.state.ComboMilestoneTracker
+import de.thm.soundrush.ui.overlays.ComboMilestoneOverlay
 import de.thm.soundrush.gameplay.systems.InputSystem
 import de.thm.soundrush.gameplay.systems.LaneLayout
 import de.thm.soundrush.gameplay.systems.LevelController
@@ -46,7 +47,8 @@ class GameScreen(
     private val countdownState = CountdownState()
     private val countdownOverlay = CountdownOverlay(countdownState)
     private val scoreManager = ScoreManager(speedMultiplier)  // Same multiplier for score
-    private val comboMilestone = ComboMilestone()
+    private val comboMilestoneTracker = ComboMilestoneTracker()
+    private val comboMilestoneOverlay = ComboMilestoneOverlay(comboMilestoneTracker)
 
     private lateinit var player: Player
     private lateinit var background: Background
@@ -81,7 +83,7 @@ class GameScreen(
     }
 
     private fun initLevel(): de.thm.soundrush.data.Level {
-        val levelData = LevelConfiguration.getLevelById(levelId)
+        val levelData = LevelCatalog.getLevelById(levelId)
         levelName = levelData.name
         Gdx.app.log("GameScreen", "Starting Level: $levelName")
         return levelData
@@ -89,7 +91,7 @@ class GameScreen(
 
     private fun initGameplayState() {
         scoreManager.reset()
-        comboMilestone.reset()
+        comboMilestoneTracker.reset()
         isPaused = false
         isPlaying = false
         isGameFinished = false
@@ -138,7 +140,7 @@ class GameScreen(
         gameplayRenderer = GameplayRenderer(
             game.batch, shapeRenderer, player, background,
             levelController, laneLayout, collisionSystem, vfxManager,
-            inputSystem, screenShake, countdownOverlay, countdownState, scoreManager, comboMilestone,
+            inputSystem, screenShake, countdownOverlay, countdownState, scoreManager, comboMilestoneOverlay,
             audioManager
         )
     }
@@ -231,7 +233,7 @@ class GameScreen(
 
     private fun updateLogic(delta: Float) {
         background.update(delta)
-        comboMilestone.update(delta)
+        comboMilestoneTracker.update(delta)
 
         player.update(delta)
 
@@ -256,7 +258,7 @@ class GameScreen(
                 collisionSystem.shoot(lane, currentTime)
             }
             inputSystem.resetTaps()
-            comboMilestone.checkMilestone(scoreManager.combo)
+            comboMilestoneTracker.check(scoreManager.combo)
         }
 
         collisionSystem.checkMisses(currentTime)

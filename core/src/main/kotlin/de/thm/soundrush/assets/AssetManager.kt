@@ -6,7 +6,7 @@ import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.data.LevelCatalog
 
 class AssetManager {
 
@@ -86,7 +86,7 @@ class AssetManager {
     }
 
     private fun loadLevelCards() {
-        for (level in LevelConfiguration.levels) {
+        for (level in LevelCatalog.levels) {
             try {
                 val original = Texture(Gdx.files.internal(level.cardBackgroundPath))
                 val rounded = createRoundedTexture(original, 60)

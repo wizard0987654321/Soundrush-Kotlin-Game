@@ -17,7 +17,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.data.Difficulty
 import de.thm.soundrush.data.GameOptions
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.data.LevelCatalog
 
 class LevelOptionsScreen(
     private val game: Main,
@@ -30,7 +30,7 @@ class LevelOptionsScreen(
     private val viewport = ExtendViewport(1920f, 1080f, camera)
     private val glyph = GlyphLayout()
 
-    private val level = LevelConfiguration.getLevelById(levelId)
+    private val level = LevelCatalog.getLevelById(levelId)
     private val levelTexture: Texture? get() = game.assets.levelCardTextures[levelId]
 
     private val backTexture: Texture get() = game.assets.getButton("back")

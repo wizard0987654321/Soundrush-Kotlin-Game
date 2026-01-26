@@ -17,7 +17,9 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.data.LevelCatalog
+import de.thm.soundrush.data.LevelProgressRepository
+
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
 
@@ -25,7 +27,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(1920f, 1080f, camera)
 
-    private val levels = LevelConfiguration.levels
+    private val levels = LevelCatalog.levels
 
     private val levelTextures get() = game.assets.levelCardTextures
     private val titleTexture: Texture get() = game.assets.levelSelectTitleTexture
@@ -109,11 +111,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                     if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                         val level = levels[currentLevelIndex]
-                        if (level.isUnlocked()) {
+                        if (LevelProgressRepository.isUnlocked(level.id)) {
                             game.assets.playClick()
                             game.setScreenAndDispose(LevelOptionsScreen(game, level.id))
                         } else {
-                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${level.getMedalsNeeded()} Medallien.")
+                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${LevelProgressRepository.getMedalsNeeded(level.id)} Medallien.")
                         }
                         return true
                     }
@@ -198,7 +200,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
             level.bounds.set(x, y, drawW, drawH)
 
-            game.batch.setColor(if (level.isUnlocked()) Color.WHITE else Color.DARK_GRAY)
+            game.batch.setColor(if (LevelProgressRepository.isUnlocked(level.id)) Color.WHITE else Color.DARK_GRAY)
             game.batch.draw(texture, x, y, drawW, drawH)
             game.batch.setColor(Color.WHITE)
 
@@ -278,7 +280,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         drawTopRight(level.difficulty, x, y, w, h, pad)
 
         // Medallien oben links - MIT TEXT!
-        val medals = level.getMedals()
+        val medals = LevelProgressRepository.getMedals(level.id)
         if (medals > 0) {
             font.data.setScale(3.5f)
             val medalText = when (medals) {
@@ -298,29 +300,29 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         drawBottomLeft(level.name, x, y, pad, baseline = 180f)
 
         // Lock-Status wenn nicht freigeschaltet
-        if (!level.isUnlocked()) {
+        if (!LevelProgressRepository.isUnlocked(level.id)) {
             font.data.setScale(3f)
             font.color = Color.RED
-            val needed = level.getMedalsNeeded()
-            val totalMedals = LevelConfiguration.getTotalMedals()
+            val needed = LevelProgressRepository.getMedalsNeeded(level.id)
+            val totalMedals = LevelProgressRepository.getTotalMedals()
             drawBottomLeft("LOCKED: $totalMedals/$needed Medallien", x, y, pad, baseline = 130f)
         } else {
             // Highscore anzeigen
             font.data.setScale(3f)
             font.color = Color.CYAN
-            val hs = level.getHighscore()
+            val hs = LevelProgressRepository.getHighscore(level.id)
             drawBottomLeft(if (hs > 0) "Highscore: $hs" else "Highscore: ---", x, y, pad, baseline = 130f)
         }
 
         // Accuracy
         font.data.setScale(3f)
-        val acc = level.getAccuracy()
+        val acc = LevelProgressRepository.getAccuracy(level.id)
         font.color = if (acc > 0) getAccuracyColor(acc) else Color.GRAY
         drawBottomLeft(if (acc > 0) "Accuracy: ${String.format("%.1f%%", acc)}" else "Accuracy: ---", x, y, pad, baseline = 80f)
 
         // Rank
         font.data.setScale(3f)
-        val r = level.getRank()
+        val r = LevelProgressRepository.getRank(level.id)
         font.color = if (r != "-") getRankColor(r) else Color.GRAY
         drawBottomLeft("Rank: $r", x, y, pad, baseline = 30f)
 

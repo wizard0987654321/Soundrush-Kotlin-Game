@@ -3,7 +3,7 @@ package de.thm.soundrush.gameplay.systems
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.JsonReader
 import de.thm.soundrush.data.NoteData
-import de.thm.soundrush.gameplay.entities.NotePlatform
+import de.thm.soundrush.gameplay.entities.Note
 import de.thm.soundrush.util.Constants
 
 class LevelController(
@@ -15,7 +15,7 @@ class LevelController(
     private var lastObstacleTime = 0f
     private var cleanupThreshold = 1.0f  // Time threshold for cleanup (increased during pause)
 
-    val activeNotes = mutableListOf<NotePlatform>()
+    val activeNotes = mutableListOf<Note>()
 
     fun loadLevel(jsonPath: String) {
         val jsonFile = Gdx.files.internal(jsonPath)
@@ -48,7 +48,7 @@ class LevelController(
             val data = allObstacles[nextObstacleIndex]
 
             activeNotes.add(
-                NotePlatform(
+                Note(
                     id = data.id,
                     targetTime = data.time,
                     duration = data.duration,
@@ -72,7 +72,7 @@ class LevelController(
         cleanupThreshold = if (paused) 9999f else 1.0f
     }
 
-    fun getNextUnhitNote(lane: Int): NotePlatform? {
+    fun getNextUnhitNote(lane: Int): Note? {
         return activeNotes
             .filter { !it.isFinished && it.laneIndex == lane }
             .minByOrNull { it.targetTime }

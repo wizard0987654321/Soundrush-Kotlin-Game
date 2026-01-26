@@ -18,13 +18,14 @@ import de.thm.soundrush.gameplay.entities.Background
 import de.thm.soundrush.gameplay.entities.Player
 import de.thm.soundrush.gameplay.state.CountdownState
 import de.thm.soundrush.gameplay.systems.CollisionSystem
-import de.thm.soundrush.gameplay.systems.ComboMilestone
 import de.thm.soundrush.ui.overlays.CountdownOverlay
+import de.thm.soundrush.ui.overlays.ComboMilestoneOverlay
 
 import de.thm.soundrush.gameplay.systems.InputSystem
 import de.thm.soundrush.gameplay.systems.LaneLayout
 import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
+import de.thm.soundrush.gameplay.render.NoteRenderer
 import de.thm.soundrush.util.Constants
 import kotlin.math.sin
 
@@ -42,7 +43,7 @@ class GameplayRenderer(
     private val countdownOverlay: CountdownOverlay,
     private val countdownState: CountdownState,
     private val scoreManager: ScoreManager,
-    private val comboMilestone: ComboMilestone,
+    private val comboMilestoneOverlay: ComboMilestoneOverlay,
     private val audioManager: AudioManager
 ) {
     val camera = OrthographicCamera()
@@ -86,7 +87,7 @@ class GameplayRenderer(
         noteTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
-    fun render(currentTime: Float, delta: Float, shieldCharges: Int = 0) {
+    fun render(currentTime: Float, delta: Float) {
         ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f)
 
         camera.position.set(baseCameraX, baseCameraY, 0f)
@@ -104,7 +105,7 @@ class GameplayRenderer(
 
         // Render the Note Sprites
         for (note in levelController.activeNotes) {
-            note.renderSprite(batch, noteTexture, currentTime)
+            NoteRenderer.renderSprite(note, batch, noteTexture, currentTime)
         }
         batch.end()
 
@@ -124,7 +125,7 @@ class GameplayRenderer(
 
         // Draw the approach ring (the shrinking circle) on top of the sprite
         for (note in levelController.activeNotes) {
-            note.renderApproachRing(shapeRenderer, currentTime)
+            NoteRenderer.renderApproachRing(note, shapeRenderer, currentTime)
         }
         shapeRenderer.end()
 
@@ -136,14 +137,14 @@ class GameplayRenderer(
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
         // === 3. UI ===
-        renderUI(currentTime, shieldCharges)
+        renderUI(currentTime)
 
         // === 4. OVERLAYS (Milestone & Countdown) ===
         uiViewport.apply()
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
-        comboMilestone.render(shapeRenderer, batch, milestoneFont, uiViewport.worldWidth, uiViewport.worldHeight)
+        comboMilestoneOverlay.render(shapeRenderer, batch, milestoneFont, uiViewport.worldWidth, uiViewport.worldHeight)
 
         if (!countdownState.isFinished) {
             countdownOverlay.render(batch, shapeRenderer, uiViewport)
@@ -191,7 +192,7 @@ class GameplayRenderer(
         shapeRenderer.circle(cx, cy, radius, segments)
     }
 
-    private fun renderUI(currentTime: Float, shieldCharges: Int = 0) {
+    private fun renderUI(currentTime: Float) {
         uiViewport.apply()
         val width = uiViewport.worldWidth
         val height = uiViewport.worldHeight
@@ -319,29 +320,6 @@ class GameplayRenderer(
             val laneText = if (nextLane == 1) "SWITCH TOP" else "SWITCH BOTTOM"
             val textWidth = laneText.length * 35f
             spotlightFont.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
-        }
-
-        // Shield Icon (top-right corner)
-        if (shieldCharges > 0) {
-            val iconSize = 120f
-            val iconX = width - iconSize - 50f
-            val iconY = height - iconSize - 180f  // Below the header
-
-            // Pulsing glow
-            val pulse = 1f + (sin(currentTime * 3f) * 0.15f).toFloat()
-
-            // Glow (cyan)
-            batch.setColor(0f, 1f, 1f, 0.6f * pulse)
-            batch.draw(noteTexture, iconX - 10f, iconY - 10f, iconSize * 1.2f * pulse, iconSize * 1.2f * pulse)
-
-            // Icon (cyan circle)
-            batch.setColor(0f, 1f, 1f, 1f)
-            batch.draw(noteTexture, iconX, iconY, iconSize, iconSize)
-
-            // Charge count text
-            font.data.setScale(3f)
-            font.color = Color.WHITE
-            font.draw(batch, "×$shieldCharges", iconX + iconSize/2 - 20f, iconY + iconSize/2 + 15f)
         }
 
         batch.setColor(Color.WHITE)  // Reset color
