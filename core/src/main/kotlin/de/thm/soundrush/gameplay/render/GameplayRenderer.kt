@@ -180,16 +180,27 @@ class GameplayRenderer(
             val color = if (i == 1) Color.CYAN else Color.MAGENTA
 
             shapeRenderer.color = Color(color.r, color.g, color.b, 0.3f)
-            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 4f)
+            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 12f)
 
             shapeRenderer.color = Color(color.r, color.g, color.b, 0.5f)
             shapeRenderer.circle(Constants.HIT_ZONE_X, lane.centerY, 0.1f)
         }
     }
 
-    private fun drawCircleOutline(cx: Float, cy: Float, noteSize: Float, segments: Int = 48, thickness: Float = 3f) {
-        val radius = noteSize / 2f
-        shapeRenderer.circle(cx, cy, radius, segments)
+    private fun drawCircleOutline(cx: Float, cy: Float, noteSize: Float, segments: Int = 48, thickness: Float = 6f) {
+        val radius = noteSize / 1.8f
+        val step = 0.02f
+
+        // center the thickness around the actual radius
+        val startRadius = radius - ((thickness - 1) * step / 2)
+
+        for (i in 0 until thickness.toInt()) {
+            val currentRadius = startRadius + (i * step)
+            // radius never goes negative
+            if (currentRadius > 0) {
+                shapeRenderer.circle(cx, cy, currentRadius, segments)
+            }
+        }
     }
 
     private fun renderUI(currentTime: Float) {
