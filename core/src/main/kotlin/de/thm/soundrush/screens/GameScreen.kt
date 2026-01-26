@@ -187,7 +187,11 @@ class GameScreen(
         gameRenderer.render(currentTime, delta)
         renderPauseButton()
 
-        if (isPaused) pauseOverlay.render()
+        if (isPaused) {
+            pauseOverlay.render()
+            // Restore game viewport after overlay rendering (prevents viewport state leak)
+            gameRenderer.viewport.apply()
+        }
     }
 
     private fun renderPauseButton() {
@@ -275,11 +279,15 @@ class GameScreen(
         if (isPlaying) {
             audioManager.pause()
         }
+        levelManager.setPaused(true)  // Prevent note cleanup during pause
+        inputSystem.clearInputBuffer()  // Clear any buffered inputs
         pauseOverlay.show()
     }
 
     private fun resumeGame() {
         isPaused = false
+        levelManager.setPaused(false)  // Re-enable note cleanup
+        pauseOverlay.hide()  // Reset input processor to prevent race condition
         if (isPlaying) {
             audioManager.resume()
         }

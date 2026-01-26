@@ -61,7 +61,7 @@ class CollisionSystem(
         note.hitResult = HitResult.MISSED
         note.hitTime = currentTime
 
-        scoreManager.removeScore(0)  // Combo bricht
+        scoreManager.removeScore(25)  // Penalty for shooting too early
 
         lastHitText = "TOO EARLY"
         lastHitTime = currentTime
@@ -76,8 +76,8 @@ class CollisionSystem(
 
         markChordNotes(note, currentTime, result)
 
-        // ScoreManager handhabt alles
-        scoreManager.addScore(points * (scoreManager.combo + 1), text)
+        // ScoreManager handles scoring and combo multiplication
+        scoreManager.addScore(points, text)
 
         lastHitText = text
         lastHitTime = currentTime
@@ -93,7 +93,9 @@ class CollisionSystem(
 
     private fun markChordNotes(anchor: NotePlatform, currentTime: Float, result: HitResult) {
         val chordWindow = 0.03f
-        for (note in levelManager.activeNotes) {
+        // Create copy to avoid ConcurrentModificationException
+        val notesToMark = levelManager.activeNotes.toList()
+        for (note in notesToMark) {
             if (note === anchor) continue
             if (note.isFinished) continue
             if (note.laneIndex != anchor.laneIndex) continue
@@ -105,7 +107,9 @@ class CollisionSystem(
     }
 
     fun checkMisses(currentTime: Float) {
-        for (note in levelManager.activeNotes) {
+        // Create copy to avoid ConcurrentModificationException
+        val notesToCheck = levelManager.activeNotes.toList()
+        for (note in notesToCheck) {
             if (note.isFinished) continue
 
             if (currentTime > note.targetTime + Constants.WINDOW_OKAY) {
@@ -113,7 +117,7 @@ class CollisionSystem(
                 note.hitTime = currentTime
 
                 // ScoreManager handhabt Miss
-                scoreManager.removeScore(0)
+                scoreManager.removeScore(25)
 
                 lastHitText = "MISS"
                 lastHitTime = currentTime

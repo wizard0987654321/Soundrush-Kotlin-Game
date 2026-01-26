@@ -52,6 +52,11 @@ class PauseOverlay(
         Gdx.input.inputProcessor = this
     }
 
+    fun hide() {
+        // Explicitly reset input processor to prevent race condition
+        Gdx.input.inputProcessor = null
+    }
+
     fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
 

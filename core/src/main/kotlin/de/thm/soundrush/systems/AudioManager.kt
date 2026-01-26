@@ -21,7 +21,7 @@ class AudioManager {
     private val spotlightCandidates = mutableSetOf<String>()
 
     private val spotlightVolume = 0.9f
-    private val backgroundVolume = 0.3f
+    private val backgroundVolume = 0.2f
     private val mutedVolume = 0.0f
 
     private var isPlaying = false
@@ -155,12 +155,15 @@ class AudioManager {
 
     fun pause() {
         val master = getMasterTrack() ?: return
-        if (isPlaying) {
+
+        // Always save position, even if already paused (fixes resume->pause->resume bug)
+        if (master.isPlaying || isPlaying) {
             savedPosition = master.position
-            backgroundMusic?.pause()
-            for ((_, music) in instrumentTracks) {
-                music.pause()
-            }
+        }
+
+        backgroundMusic?.pause()
+        for ((_, music) in instrumentTracks) {
+            music.pause()
         }
         isPlaying = false
     }
@@ -168,20 +171,50 @@ class AudioManager {
     fun resume() {
         if (instrumentTracks.isEmpty() && backgroundMusic == null) return
 
-        // Batch operation: First set all positions, then play all
-        // This is faster than interleaving position/play calls
-        backgroundMusic?.position = savedPosition
-        for ((_, music) in instrumentTracks) {
-            music.position = savedPosition
-        }
+        try {
+            // Timeout protection: max 100ms for all position-setting operations
+            val startTime = System.currentTimeMillis()
 
-        backgroundMusic?.play()
-        for ((_, music) in instrumentTracks) {
-            music.play()
-        }
+            // Set background position with exception handling
+            backgroundMusic?.let { bg ->
+                try {
+                    bg.position = savedPosition
+                } catch (e: Exception) {
+                    Gdx.app.error("AudioManager", "Failed to set background position", e)
+                }
+            }
 
-        isPlaying = true
-        syncCooldown = 0.1f  // Short fade-in to hide any timing issues
+            // Set spotlight positions with timeout check
+            for ((name, music) in instrumentTracks) {
+                // Check timeout: skip remaining tracks if taking too long
+                if (System.currentTimeMillis() - startTime > 100) {
+                    Gdx.app.error("AudioManager", "Resume timeout, skipping remaining tracks")
+                    break
+                }
+
+                try {
+                    music.position = savedPosition
+                } catch (e: Exception) {
+                    Gdx.app.error("AudioManager", "Failed to set $name position", e)
+                }
+            }
+
+            // Play all tracks
+            backgroundMusic?.play()
+            for ((_, music) in instrumentTracks) {
+                music.play()
+            }
+
+            isPlaying = true
+            syncCooldown = 0.1f
+
+            val elapsed = System.currentTimeMillis() - startTime
+            Gdx.app.log("AudioManager", "Resume completed in ${elapsed}ms")
+
+        } catch (e: Exception) {
+            Gdx.app.error("AudioManager", "Resume failed completely", e)
+            isPlaying = false
+        }
     }
 
     fun update(delta: Float) {

@@ -65,7 +65,6 @@ data class Level(
         for (i in 1..4) {
             total += prefs.getInteger("level_${i}_medals", 0)
         }
-        Gdx.app.log("MEDALS", "Total medals: $total")  // DEBUG
         return total
     }
 

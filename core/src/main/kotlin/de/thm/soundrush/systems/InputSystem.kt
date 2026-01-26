@@ -71,6 +71,12 @@ class InputSystem : InputAdapter() {
         }
     }
 
+    fun clearInputBuffer() {
+        // Clear all buffered inputs (called on pause to prevent old inputs after resume)
+        resetTaps()
+        resetPausePressed()
+    }
+
     fun resetPausePressed() {
         isPausePressed = false
     }

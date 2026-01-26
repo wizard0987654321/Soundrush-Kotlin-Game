@@ -13,6 +13,7 @@ class LevelManager(
     private var allObstacles: List<ObstacleData> = emptyList()
     private var nextObstacleIndex = 0
     private var lastObstacleTime = 0f
+    private var cleanupThreshold = 1.0f  // Time threshold for cleanup (increased during pause)
 
     val activeNotes = mutableListOf<NotePlatform>()
 
@@ -62,8 +63,13 @@ class LevelManager(
 
     fun cleanUp(currentTime: Float) {
         activeNotes.removeAll { note ->
-            note.isFinished && (currentTime - note.targetTime) > 1.0f
+            note.isFinished && (currentTime - note.targetTime) > cleanupThreshold
         }
+    }
+
+    fun setPaused(paused: Boolean) {
+        // Prevent cleanup during pause to avoid losing notes after long pause
+        cleanupThreshold = if (paused) 9999f else 1.0f
     }
 
     fun getNextUnhitNote(lane: Int): NotePlatform? {
