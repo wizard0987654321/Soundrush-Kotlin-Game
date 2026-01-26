@@ -100,18 +100,18 @@ class GameScreen(
     }
 
     private fun initEntities(levelData: de.thm.soundrush.data.Level) {
-        val texCyan = Texture(Gdx.files.internal("images/player/characterModified.png"))
-        val texMagenta = Texture(Gdx.files.internal("images/player/characterModified2.png"))
-        val texBackside = Texture(Gdx.files.internal("images/player/frameSheet.png"))
+        val texCyan = game.assets.getTexture("images/player/characterModified.png")
+        val texMagenta = game.assets.getTexture("images/player/characterModified2.png")
+        val texBackside = game.assets.getTexture("images/player/frameSheet.png")
 
         player = Player(texCyan, texMagenta, texBackside, laneLayout)
 
-        val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
-        val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
-        val texMid1 = Texture(Gdx.files.internal(levelData.middleLayer1Path))
-        val texMid2 = Texture(Gdx.files.internal(levelData.middleLayer2Path))
-        val texFront1 = Texture(Gdx.files.internal(levelData.frontLayer1Path))
-        val texFront2 = Texture(Gdx.files.internal(levelData.frontLayer2Path))
+        val texBack1 = game.assets.getTexture(levelData.backLayer1Path)
+        val texBack2 = game.assets.getTexture(levelData.backLayer2Path)
+        val texMid1 = game.assets.getTexture(levelData.middleLayer1Path)
+        val texMid2 = game.assets.getTexture(levelData.middleLayer2Path)
+        val texFront1 = game.assets.getTexture(levelData.frontLayer1Path)
+        val texFront2 = game.assets.getTexture(levelData.frontLayer2Path)
 
         background = Background(texBack1, texBack2, texMid1, texMid2, texFront1, texFront2, Constants.WORLD_HEIGHT)
     }
@@ -141,7 +141,8 @@ class GameScreen(
             game.batch, shapeRenderer, player, background,
             levelController, laneLayout, collisionSystem, vfxManager,
             inputSystem, screenShake, countdownOverlay, countdownState, scoreManager, comboMilestoneOverlay,
-            audioManager
+            audioManager,
+            game.assets.getTexture("images/notes/noteCircle3.png")
         )
     }
 

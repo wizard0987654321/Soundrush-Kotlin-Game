@@ -59,11 +59,6 @@ class Background(
     }
 
     fun dispose() {
-        back1.dispose()
-        back2.dispose()
-        mid1.dispose()
-        mid2.dispose()
-        front1.dispose()
-        front2.dispose()
+        // Textures are owned by AssetManager
     }
 }

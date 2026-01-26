@@ -5,7 +5,6 @@ import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
-import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
@@ -30,22 +29,13 @@ class PauseOverlay(
 
     private val buttonSize = 250f
 
-    private lateinit var texResume: Texture
-    private lateinit var texMenu: Texture
+    private val texResume get() = game.assets.getButton("resume")
+    private val texMenu get() = game.assets.getButton("menu")
 
     private val touchPoint = Vector3()
 
     init {
-        try {
-            texResume = Texture(Gdx.files.internal("images/buttons/btn_resume.png"))
-            texMenu = Texture(Gdx.files.internal("images/buttons/btn_menu.png"))
-        } catch (e: Exception) {
-            Gdx.app.error("PauseOverlay", "Buttons not found! Using fallback.", e)
-            val pix = com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888)
-            pix.setColor(Color.WHITE); pix.fill()
-            texResume = Texture(pix)
-            texMenu = Texture(pix)
-        }
+        // Textures are loaded by AssetManager
     }
 
     fun show() {
@@ -122,7 +112,5 @@ class PauseOverlay(
     fun dispose() {
         shapeRenderer.dispose()
         batch.dispose()
-        if (::texResume.isInitialized) texResume.dispose()
-        if (::texMenu.isInitialized) texMenu.dispose()
     }
 }

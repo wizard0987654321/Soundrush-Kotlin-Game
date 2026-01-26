@@ -44,7 +44,8 @@ class GameplayRenderer(
     private val countdownState: CountdownState,
     private val scoreManager: ScoreManager,
     private val comboMilestoneOverlay: ComboMilestoneOverlay,
-    private val audioManager: AudioManager
+    private val audioManager: AudioManager,
+    private val noteTexture: Texture
 ) {
     val camera = OrthographicCamera()
     val viewport = ExtendViewport(Constants.WORLD_WIDTH, Constants.WORLD_HEIGHT, camera)
@@ -61,9 +62,6 @@ class GameplayRenderer(
 
     private val baseCameraX: Float
     private val baseCameraY: Float
-
-    // --- TEXTURE LOADED INTERNALLY ---
-    private val noteTexture = Texture(Gdx.files.internal("images/notes/noteCircle3.png"))
 
     private var lastSpotlightInstrument = ""
     private var spotlightBannerTime = -100f
@@ -360,6 +358,6 @@ class GameplayRenderer(
         accuracyFont.dispose()
         milestoneFont.dispose()
         spotlightFont.dispose()
-        noteTexture.dispose() // Clean up the internally loaded texture
+        // Texture is owned by AssetManager
     }
 }

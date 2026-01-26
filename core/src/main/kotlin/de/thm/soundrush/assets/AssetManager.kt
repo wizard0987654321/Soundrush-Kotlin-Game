@@ -12,6 +12,7 @@ class AssetManager {
 
     val levelCardTextures = mutableMapOf<Int, Texture>()
     val buttonTextures = mutableMapOf<String, Texture>()
+    private val gameTextures = mutableMapOf<String, Texture>()
 
     lateinit var titleTexture: Texture
     lateinit var levelSelectTitleTexture: Texture
@@ -38,6 +39,7 @@ class AssetManager {
         loadTextures()
         loadLevelCards()
         loadButtons()
+        loadGameTextures()
         loadAudio()
         loadSounds()
         isLoaded = true
@@ -106,7 +108,8 @@ class AssetManager {
             "settings", "settings_pressed",
             "leaderboard", "leaderboard_pressed",
             "pause", "pause_pressed",
-            "closed", "closed_pressed"
+            "closed", "closed_pressed",
+            "resume", "menu"
         )
 
         for (name in buttonNames) {
@@ -125,6 +128,40 @@ class AssetManager {
             menuMusic?.volume = 0.5f
         } catch (e: Exception) {
             // Ignore
+        }
+    }
+
+    private fun loadGameTextures() {
+        val paths = mutableSetOf<String>()
+
+        // Player + notes
+        paths.add("images/player/characterModified.png")
+        paths.add("images/player/characterModified2.png")
+        paths.add("images/player/frameSheet.png")
+        paths.add("images/notes/noteCircle3.png")
+
+        // Level backgrounds
+        for (level in LevelCatalog.levels) {
+            paths.add(level.backLayer1Path)
+            paths.add(level.backLayer2Path)
+            paths.add(level.middleLayer1Path)
+            paths.add(level.middleLayer2Path)
+            paths.add(level.frontLayer1Path)
+            paths.add(level.frontLayer2Path)
+        }
+
+        for (path in paths) {
+            if (gameTextures.containsKey(path)) continue
+            try {
+                gameTextures[path] = Texture(Gdx.files.internal(path))
+            } catch (e: Exception) {
+                val pix = Pixmap(1, 1, Pixmap.Format.RGBA8888)
+                pix.setColor(Color.WHITE)
+                pix.fill()
+                gameTextures[path] = Texture(pix)
+                pix.dispose()
+                Gdx.app.error("AssetManager", "Missing game texture: $path")
+            }
         }
     }
 
@@ -150,6 +187,10 @@ class AssetManager {
 
     fun getButton(name: String): Texture {
         return buttonTextures[name] ?: buttonTextures["play"] ?: titleTexture
+    }
+
+    fun getTexture(path: String): Texture {
+        return gameTextures[path] ?: Texture(Gdx.files.internal(path)).also { gameTextures[path] = it }
     }
 
     private fun createRoundedTexture(source: Texture, radius: Int): Texture {
@@ -185,6 +226,7 @@ class AssetManager {
     fun dispose() {
         levelCardTextures.values.forEach { it.dispose() }
         buttonTextures.values.forEach { it.dispose() }
+        gameTextures.values.forEach { it.dispose() }
         if (::titleTexture.isInitialized) titleTexture.dispose()
         if (::levelSelectTitleTexture.isInitialized) levelSelectTitleTexture.dispose()
         if (::splashBackgroundTexture.isInitialized) splashBackgroundTexture.dispose()

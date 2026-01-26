@@ -122,8 +122,6 @@ class Player(
     }
 
     fun dispose() {
-        textureCyan.dispose()
-        textureMagenta.dispose()
-        backsideTexture.dispose()
+        // Textures are owned by AssetManager
     }
 }
