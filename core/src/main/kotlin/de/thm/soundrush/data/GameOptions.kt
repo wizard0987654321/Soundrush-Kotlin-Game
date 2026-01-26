@@ -10,8 +10,8 @@ enum class Difficulty(
     val speedMultiplier: Float,
     val description: String
 ) {
-    EASY("Easy", 1.0f, "Normale Geschwindigkeit"),
-    MEDIUM("Medium", 1.5f, "1.5x Geschwindigkeit & Score"),
-    HARD("Hard", 2.0f, "2x Geschwindigkeit & Score"),
-    EXPERT("Expert", 2.5f, "2.5x Geschwindigkeit & Score")
+    EASY("Easy", 0.75f, "0.75x Geschwindigkeit & Score"),
+    MEDIUM("Medium", 1.0f, "1x Geschwindigkeit & Score"),
+    HARD("Hard", 1.25f, "1.25x Geschwindigkeit & Score"),
+    EXPERT("Expert", 1.5f, "1.5x Geschwindigkeit & Score")
 }

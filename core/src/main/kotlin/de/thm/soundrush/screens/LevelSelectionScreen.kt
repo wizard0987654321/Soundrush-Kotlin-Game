@@ -16,8 +16,10 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import de.thm.soundrush.Main
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.app.Main
+import de.thm.soundrush.data.LevelCatalog
+import de.thm.soundrush.data.LevelProgressRepository
+
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
 
@@ -25,7 +27,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(1920f, 1080f, camera)
 
-    private val levels = LevelConfiguration.levels
+    private val levels = LevelCatalog.levels
 
     private val levelTextures get() = game.assets.levelCardTextures
     private val titleTexture: Texture get() = game.assets.levelSelectTitleTexture
@@ -109,12 +111,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                     if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                         val level = levels[currentLevelIndex]
-                        if (level.isUnlocked()) {  // GEÄNDERT: isUnlocked() statt unlocked
+                        if (LevelProgressRepository.isUnlocked(level.id)) {
                             game.assets.playClick()
                             game.setScreenAndDispose(LevelOptionsScreen(game, level.id))
                         } else {
-                            // NEU: Feedback wenn locked
-                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${level.getMedalsNeeded()} Medallien.")
+                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${LevelProgressRepository.getMedalsNeeded(level.id)} Medallien.")
                         }
                         return true
                     }
@@ -199,7 +200,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
             level.bounds.set(x, y, drawW, drawH)
 
-            game.batch.setColor(if (level.isUnlocked()) Color.WHITE else Color.DARK_GRAY)
+            game.batch.setColor(if (LevelProgressRepository.isUnlocked(level.id)) Color.WHITE else Color.DARK_GRAY)
             game.batch.draw(texture, x, y, drawW, drawH)
             game.batch.setColor(Color.WHITE)
 
@@ -270,7 +271,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.draw(game.batch, glyph, x + pad, y + pad + baseline)
     }
 
-    // NEU: Medallien-Anzeige auf den Karten
     private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float, w: Float, h: Float) {
         val pad = 60f
 
@@ -279,19 +279,19 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = getDifficultyColor(level.difficulty)
         drawTopRight(level.difficulty, x, y, w, h, pad)
 
-        // NEU: Medallien oben links
-        font.data.setScale(5f)
-        val medals = level.getMedals()
-        val medalText = when (medals) {
-            4 -> "💎"  // Platin
-            3 -> "🥇"  // Gold
-            2 -> "🥈"  // Silber
-            1 -> "🥉"  // Bronze
-            else -> ""
-        }
-        if (medalText.isNotEmpty()) {
+        // Medallien oben links - MIT TEXT!
+        val medals = LevelProgressRepository.getMedals(level.id)
+        if (medals > 0) {
+            font.data.setScale(3.5f)
+            val medalText = when (medals) {
+                4 -> "PLATIN"
+                3 -> "GOLD"
+                2 -> "SILBER"
+                1 -> "BRONZE"
+                else -> ""
+            }
             font.color = getMedalColor(medals)
-            drawTopLeft(medalText, x, y, w, h, pad - 20f)
+            drawTopLeft(medalText, x, y, w, h, pad)
         }
 
         // Titel unten links
@@ -299,36 +299,36 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = Color.WHITE
         drawBottomLeft(level.name, x, y, pad, baseline = 180f)
 
-        // NEU: Lock-Status wenn nicht freigeschaltet
-        if (!level.isUnlocked()) {
+        // Lock-Status wenn nicht freigeschaltet
+        if (!LevelProgressRepository.isUnlocked(level.id)) {
             font.data.setScale(3f)
             font.color = Color.RED
-            val needed = level.getMedalsNeeded()
-            drawBottomLeft("🔒 Benötigt: $needed Medallien", x, y, pad, baseline = 130f)
+            val needed = LevelProgressRepository.getMedalsNeeded(level.id)
+            val totalMedals = LevelProgressRepository.getTotalMedals()
+            drawBottomLeft("LOCKED: $totalMedals/$needed Medallien", x, y, pad, baseline = 130f)
         } else {
             // Highscore anzeigen
             font.data.setScale(3f)
             font.color = Color.CYAN
-            val hs = level.getHighscore()
+            val hs = LevelProgressRepository.getHighscore(level.id)
             drawBottomLeft(if (hs > 0) "Highscore: $hs" else "Highscore: ---", x, y, pad, baseline = 130f)
         }
 
         // Accuracy
         font.data.setScale(3f)
-        val acc = level.getAccuracy()
+        val acc = LevelProgressRepository.getAccuracy(level.id)
         font.color = if (acc > 0) getAccuracyColor(acc) else Color.GRAY
         drawBottomLeft(if (acc > 0) "Accuracy: ${String.format("%.1f%%", acc)}" else "Accuracy: ---", x, y, pad, baseline = 80f)
 
         // Rank
         font.data.setScale(3f)
-        val r = level.getRank()
+        val r = LevelProgressRepository.getRank(level.id)
         font.color = if (r != "-") getRankColor(r) else Color.GRAY
         drawBottomLeft("Rank: $r", x, y, pad, baseline = 30f)
 
         font.color = Color.WHITE
     }
 
-    // NEU: Medallien-Farbe
     private fun getMedalColor(medals: Int): Color = when (medals) {
         4 -> Color(0.7f, 0.9f, 1f, 1f)  // Hellblau (Platin)
         3 -> Color.GOLD
@@ -337,7 +337,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         else -> Color.GRAY
     }
 
-    // NEU: Accuracy-Farbe
     private fun getAccuracyColor(acc: Float): Color = when {
         acc >= 95f -> Color.GOLD
         acc >= 85f -> Color.GREEN

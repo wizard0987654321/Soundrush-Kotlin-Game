@@ -14,10 +14,10 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import de.thm.soundrush.Main
+import de.thm.soundrush.app.Main
 import de.thm.soundrush.data.Difficulty
 import de.thm.soundrush.data.GameOptions
-import de.thm.soundrush.data.LevelConfiguration
+import de.thm.soundrush.data.LevelCatalog
 
 class LevelOptionsScreen(
     private val game: Main,
@@ -30,7 +30,7 @@ class LevelOptionsScreen(
     private val viewport = ExtendViewport(1920f, 1080f, camera)
     private val glyph = GlyphLayout()
 
-    private val level = LevelConfiguration.getLevelById(levelId)
+    private val level = LevelCatalog.getLevelById(levelId)
     private val levelTexture: Texture? get() = game.assets.levelCardTextures[levelId]
 
     private val backTexture: Texture get() = game.assets.getButton("back")
@@ -56,8 +56,12 @@ class LevelOptionsScreen(
         val buttonWidth = 300f
         val buttonHeight = 100f
         val spacing = 40f
+
+        // Slightly shift difficulty buttons to the LEFT to make room for the big Play button
         val totalWidth = (buttonWidth * 4) + (spacing * 3)
-        val startX = (1920f - totalWidth) / 2
+        // Original Center: (1920 - totalWidth) / 2
+        // New: Shift left by 100px
+        val startX = ((1920f - totalWidth) / 2) - 100f
         val y = 350f
 
         Difficulty.entries.forEachIndexed { index, _ ->
@@ -67,13 +71,19 @@ class LevelOptionsScreen(
     }
 
     private fun setupStartButton() {
-        val buttonSize = 200f
-        startButton.set(
-            (1920f - buttonSize) / 2,
-            100f,
-            buttonSize,
-            buttonSize
-        )
+        // --- UPDATED: BIGGER & ALIGNED ---
+        val buttonSize = 240f // Increased from 200f
+
+        // 1. Position on Right Side
+        val paddingRight = 60f
+        val x = 1920f - buttonSize - paddingRight
+
+        // 2. Align Vertical Center with Difficulty Buttons
+        // Diff Buttons are at Y=350, Height=100. Center = 350 + 50 = 400.
+        val diffButtonCenterY = 350f + 50f
+        val y = diffButtonCenterY - (buttonSize / 2f)
+
+        startButton.set(x, y, buttonSize, buttonSize)
     }
 
     override fun show() {
@@ -195,7 +205,9 @@ class LevelOptionsScreen(
         Gdx.gl.glLineWidth(4f)
         Difficulty.entries.forEachIndexed { index, difficulty ->
             val rect = difficultyButtons[index]
-            if (difficulty == selectedDifficulty) {
+            val isSelected = difficulty == selectedDifficulty
+
+            if (isSelected) {
                 shapeRenderer.color = Color.WHITE
                 shapeRenderer.rect(rect.x, rect.y, rect.width, rect.height)
             }
