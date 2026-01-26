@@ -148,7 +148,7 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         when {
             playButton.contains(touchPos.x, touchPos.y) -> {
-                game.setScreenAndDispose(LevelSelectionScreen(game))
+                game.setScreen(FadeTransitionScreen(game, this, LevelSelectionScreen(game)))
             }
             statsButton.contains(touchPos.x, touchPos.y) -> {
                 // ToDo: Stats

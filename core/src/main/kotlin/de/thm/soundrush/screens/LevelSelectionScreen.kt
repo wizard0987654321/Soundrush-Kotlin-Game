@@ -79,7 +79,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                 if (backButton.contains(touchPos.x, touchPos.y)) {
                     game.assets.playClick()
-                    game.setScreenAndDispose(MainMenuScreen(game))
+                    game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, MainMenuScreen(game)))
                     return true
                 }
                 return false
@@ -113,7 +113,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                         val level = levels[currentLevelIndex]
                         if (LevelProgressRepository.isUnlocked(level.id)) {
                             game.assets.playClick()
-                            game.setScreenAndDispose(LevelOptionsScreen(game, level.id))
+                            game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, LevelOptionsScreen(game, level.id)))
                         } else {
                             Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${LevelProgressRepository.getMedalsNeeded(level.id)} Medallien.")
                         }

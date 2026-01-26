@@ -94,7 +94,7 @@ class LevelOptionsScreen(
                 // Back button
                 if (backButton.contains(touchPoint.x, touchPoint.y)) {
                     game.assets.playClick()
-                    game.setScreenAndDispose(LevelSelectionScreen(game))
+                    game.setScreen(FadeTransitionScreen(game, this@LevelOptionsScreen, LevelSelectionScreen(game)))
                     return true
                 }
 
@@ -112,7 +112,7 @@ class LevelOptionsScreen(
                     game.assets.playClick()
                     game.assets.menuMusic?.stop()
                     val options = GameOptions(levelId, selectedDifficulty)
-                    game.setScreenAndDispose(GameScreen(game, options))
+                    game.setScreen(FadeTransitionScreen(game, this@LevelOptionsScreen, GameScreen(game, options)))
                     return true
                 }
 

@@ -281,7 +281,7 @@ class GameScreen(
 
         // Sicherer Wechsel am Ende des Frames
         Gdx.app.postRunnable {
-            game.setScreenAndDispose(ResultScreen(game, scoreManager, levelId, levelName))
+            game.setScreen(FadeTransitionScreen(game, this@GameScreen, ResultScreen(game, scoreManager, levelId, levelName)))
         }
     }
 
@@ -304,7 +304,7 @@ class GameScreen(
     }
 
     private fun exitToLevelSelect() {
-        game.setScreenAndDispose(LevelSelectionScreen(game))
+        game.setScreen(FadeTransitionScreen(game, this@GameScreen, LevelSelectionScreen(game)))
     }
 
     override fun resize(width: Int, height: Int) {
