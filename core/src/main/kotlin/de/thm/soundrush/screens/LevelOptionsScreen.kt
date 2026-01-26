@@ -14,7 +14,7 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import de.thm.soundrush.Main
+import de.thm.soundrush.app.Main
 import de.thm.soundrush.data.Difficulty
 import de.thm.soundrush.data.GameOptions
 import de.thm.soundrush.data.LevelConfiguration

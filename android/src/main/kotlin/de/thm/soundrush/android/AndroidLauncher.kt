@@ -6,7 +6,7 @@ import android.graphics.Rect // WICHTIG: Um die Bereiche zu definieren
 
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
-import de.thm.soundrush.Main
+import de.thm.soundrush.app.Main
 
 class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -7,13 +7,25 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
-import de.thm.soundrush.Main
+import de.thm.soundrush.app.Main
+import de.thm.soundrush.audio.AudioManager
 import de.thm.soundrush.data.GameOptions
 import de.thm.soundrush.data.LevelConfiguration
-import de.thm.soundrush.entities.Background
-import de.thm.soundrush.entities.Player
-import de.thm.soundrush.systems.*
-import de.thm.soundrush.utils.Constants
+import de.thm.soundrush.gameplay.effects.VfxManager
+import de.thm.soundrush.gameplay.effects.ScreenShake
+import de.thm.soundrush.gameplay.entities.Background
+import de.thm.soundrush.gameplay.entities.Player
+import de.thm.soundrush.gameplay.render.GameplayRenderer
+import de.thm.soundrush.gameplay.state.CountdownState
+import de.thm.soundrush.gameplay.systems.CollisionSystem
+import de.thm.soundrush.gameplay.systems.ComboMilestone
+import de.thm.soundrush.ui.overlays.CountdownOverlay
+import de.thm.soundrush.gameplay.systems.InputSystem
+import de.thm.soundrush.gameplay.systems.LaneLayout
+import de.thm.soundrush.gameplay.systems.LevelController
+import de.thm.soundrush.gameplay.systems.ScoreManager
+import de.thm.soundrush.ui.overlays.PauseOverlay
+import de.thm.soundrush.util.Constants
 import kotlin.math.max
 
 class GameScreen(
@@ -26,12 +38,13 @@ class GameScreen(
 
     private val shapeRenderer = ShapeRenderer()
 
-    private val laneSystem = LaneSystem(Constants.WORLD_HEIGHT)
+    private val laneLayout = LaneLayout(Constants.WORLD_HEIGHT)
     private val audioManager = AudioManager()
-    private val levelManager = LevelManager(laneSystem, speedMultiplier)
-    private val effectManager = EffectManager(laneSystem)
+    private val levelController = LevelController(laneLayout, speedMultiplier)
+    private val vfxManager = VfxManager(laneLayout)
     private val screenShake = ScreenShake()
-    private val countdown = Countdown()
+    private val countdownState = CountdownState()
+    private val countdownOverlay = CountdownOverlay(countdownState)
     private val scoreManager = ScoreManager(speedMultiplier)  // Same multiplier for score
     private val comboMilestone = ComboMilestone()
 
@@ -39,7 +52,7 @@ class GameScreen(
     private lateinit var background: Background
     private lateinit var inputSystem: InputSystem
     private lateinit var collisionSystem: CollisionSystem
-    private lateinit var gameRenderer: GameRenderer
+    private lateinit var gameplayRenderer: GameplayRenderer
 
     private var isPaused = false
     private lateinit var pauseOverlay: PauseOverlay
@@ -89,7 +102,7 @@ class GameScreen(
         val texMagenta = Texture(Gdx.files.internal("images/player/characterModified2.png"))
         val texBackside = Texture(Gdx.files.internal("images/player/frameSheet.png"))
 
-        player = Player(texCyan, texMagenta, texBackside, laneSystem)
+        player = Player(texCyan, texMagenta, texBackside, laneLayout)
 
         val texBack1 = Texture(Gdx.files.internal(levelData.backLayer1Path))
         val texBack2 = Texture(Gdx.files.internal(levelData.backLayer2Path))
@@ -102,14 +115,14 @@ class GameScreen(
     }
 
     private fun initSystems(levelData: de.thm.soundrush.data.Level) {
-        levelManager.loadLevel(levelData.levelDataPath)
+        levelController.loadLevel(levelData.levelDataPath)
         val levelFolder = levelData.levelDataPath.substringBeforeLast("/")
         audioManager.loadLevel(levelFolder)
 
         inputSystem = InputSystem()
 
         collisionSystem = CollisionSystem(
-            levelManager, audioManager, effectManager,
+            levelController, audioManager, vfxManager,
             player, screenShake, scoreManager, game.assets
         )
 
@@ -122,16 +135,16 @@ class GameScreen(
 
     private fun initRenderer() {
         // Updated: No longer passing noteTexture, GameRenderer loads it internally
-        gameRenderer = GameRenderer(
+        gameplayRenderer = GameplayRenderer(
             game.batch, shapeRenderer, player, background,
-            levelManager, laneSystem, collisionSystem, effectManager,
-            inputSystem, screenShake, countdown, scoreManager, comboMilestone,
+            levelController, laneLayout, collisionSystem, vfxManager,
+            inputSystem, screenShake, countdownOverlay, countdownState, scoreManager, comboMilestone,
             audioManager
         )
     }
 
     private fun initUi() {
-        inputSystem.setUiViewport(gameRenderer.uiViewport)
+        inputSystem.setUiViewport(gameplayRenderer.uiViewport)
         updatePauseButtonBounds()
     }
 
@@ -142,8 +155,8 @@ class GameScreen(
     private fun updatePauseButtonBounds() {
         val padding = 30f
         pauseButtonBounds.set(
-            gameRenderer.uiViewport.worldWidth - pauseButtonSize - padding,
-            gameRenderer.uiViewport.worldHeight - pauseButtonSize - padding,
+            gameplayRenderer.uiViewport.worldWidth - pauseButtonSize - padding,
+            gameplayRenderer.uiViewport.worldHeight - pauseButtonSize - padding,
             pauseButtonSize,
             pauseButtonSize
         )
@@ -160,7 +173,7 @@ class GameScreen(
         if (isPaused) return
 
         if (Gdx.input.justTouched()) {
-            gameRenderer.uiViewport.unproject(
+            gameplayRenderer.uiViewport.unproject(
                 touchPoint.set(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
             )
             if (pauseButtonBounds.contains(touchPoint.x, touchPoint.y)) {
@@ -184,21 +197,17 @@ class GameScreen(
     private fun renderFrame(delta: Float) {
         if (isGameFinished) return
 
-        gameRenderer.render(currentTime, delta)
+        gameplayRenderer.render(currentTime, delta)
         renderPauseButton()
 
-        if (isPaused) {
-            pauseOverlay.render()
-            // Restore game viewport after overlay rendering (prevents viewport state leak)
-            gameRenderer.viewport.apply()
-        }
+        if (isPaused) pauseOverlay.render()
     }
 
     private fun renderPauseButton() {
         if (isPaused) return
 
         val batch = game.batch
-        val uiCam = gameRenderer.uiCamera
+        val uiCam = gameplayRenderer.uiCamera
 
         val oldMatrix = batch.projectionMatrix.cpy()
         batch.projectionMatrix = uiCam.combined
@@ -207,7 +216,7 @@ class GameScreen(
         batch.setColor(Color.WHITE)
 
         val tex = if (Gdx.input.isTouched()) {
-            gameRenderer.uiViewport.unproject(
+            gameplayRenderer.uiViewport.unproject(
                 touchPoint.set(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
             )
             if (pauseButtonBounds.contains(touchPoint.x, touchPoint.y)) btnPausePressed else btnPause
@@ -233,8 +242,8 @@ class GameScreen(
             isPlaying = true
         }
 
-        if (!countdown.isFinished) {
-            countdown.update(delta)
+        if (!countdownState.isFinished) {
+            countdownState.update(delta)
             return
         }
 
@@ -252,12 +261,12 @@ class GameScreen(
 
         collisionSystem.checkMisses(currentTime)
 
-        levelManager.updateSpawning(currentTime)
-        levelManager.cleanUp(currentTime)
-        effectManager.update(delta)
+        levelController.updateSpawning(currentTime)
+        levelController.cleanUp(currentTime)
+        vfxManager.update(delta)
         audioManager.update(delta)
 
-        if (audioManager.isSongFinished() || currentTime > levelManager.getLastNoteTime() + 1.0f) {
+        if (audioManager.isSongFinished() || currentTime > levelController.getLastNoteTime() + 1.0f) {
             showResultScreen()
         }
     }
@@ -279,14 +288,12 @@ class GameScreen(
         if (isPlaying) {
             audioManager.pause()
         }
-        levelManager.setPaused(true)  // Prevent note cleanup during pause
         inputSystem.clearInputBuffer()  // Clear any buffered inputs
         pauseOverlay.show()
     }
 
     private fun resumeGame() {
         isPaused = false
-        levelManager.setPaused(false)  // Re-enable note cleanup
         pauseOverlay.hide()  // Reset input processor to prevent race condition
         if (isPlaying) {
             audioManager.resume()
@@ -299,15 +306,15 @@ class GameScreen(
     }
 
     override fun resize(width: Int, height: Int) {
-        gameRenderer.resize(width, height)
+        gameplayRenderer.resize(width, height)
         inputSystem.resize(width, height)
         pauseOverlay.resize(width, height)
 
         val padding = 30f
-        if (::gameRenderer.isInitialized) {
+        if (::gameplayRenderer.isInitialized) {
             pauseButtonBounds.set(
-                gameRenderer.uiViewport.worldWidth - pauseButtonSize - padding,
-                gameRenderer.uiViewport.worldHeight - pauseButtonSize - padding,
+                gameplayRenderer.uiViewport.worldWidth - pauseButtonSize - padding,
+                gameplayRenderer.uiViewport.worldHeight - pauseButtonSize - padding,
                 pauseButtonSize,
                 pauseButtonSize
             )
@@ -324,10 +331,10 @@ class GameScreen(
         audioManager.dispose()
         background.dispose()
         player.dispose()
-        gameRenderer.dispose()
+        gameplayRenderer.dispose()
         pauseOverlay.dispose()
-        countdown.dispose()
-        effectManager.clear()
+        countdownOverlay.dispose()
+        vfxManager.clear()
     }
 
     override fun pause() {

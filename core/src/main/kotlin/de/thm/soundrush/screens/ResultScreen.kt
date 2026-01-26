@@ -16,8 +16,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import de.thm.soundrush.Main
-import de.thm.soundrush.systems.ScoreManager
+import de.thm.soundrush.app.Main
+import de.thm.soundrush.gameplay.systems.ScoreManager
 
 class ResultScreen(
     private val game: Main,

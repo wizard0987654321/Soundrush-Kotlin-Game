@@ -16,7 +16,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
-import de.thm.soundrush.Main
+import de.thm.soundrush.app.Main
 import de.thm.soundrush.data.LevelConfiguration
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
