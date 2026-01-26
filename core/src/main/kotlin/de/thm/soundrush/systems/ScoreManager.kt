@@ -38,10 +38,10 @@ class ScoreManager(
     // NEU: Medallien-Berechnung basierend auf Accuracy
     fun getMedals(): Int {
         return when {
-            accuracy >= 95f -> 4  // 💎 Platin
-            accuracy >= 85f -> 3  // 🥇 Gold
-            accuracy >= 75f -> 2  // 🥈 Silber
-            accuracy >= 65f -> 1  // 🥉 Bronze
+            accuracy >= 80f -> 4  // 💎 Platin
+            accuracy >= 70f -> 3  // 🥇 Gold
+            accuracy >= 60f -> 2  // 🥈 Silber
+            accuracy >= 40f -> 1  // 🥉 Bronze
             else -> 0
         }
     }

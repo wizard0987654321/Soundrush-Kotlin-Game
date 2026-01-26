@@ -2,7 +2,6 @@ package de.thm.soundrush.data
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
-import de.thm.soundrush.utils.Constants
 
 data class Level(
     val id: Int,
@@ -38,21 +37,18 @@ data class Level(
         return prefs.getString("level_${id}_rank", "-")
     }
 
-    // NEU: Medallien für dieses Level laden
     fun getMedals(): Int {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         return prefs.getInteger("level_${id}_medals", 0)
     }
 
-    // NEU: Accuracy für dieses Level laden
     fun getAccuracy(): Float {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         return prefs.getFloat("level_${id}_accuracy", 0f)
     }
 
-    // NEU: Dynamisches Unlock-System basierend auf Gesamt-Medallien
+    // FIX: ADMIN_UNLOCK_ALL_LEVELS entfernt!
     fun isUnlocked(): Boolean {
-        if (Constants.ADMIN_UNLOCK_ALL_LEVELS) return true
         val totalMedals = getTotalMedals()
         return when (id) {
             1 -> true              // Level 1: Immer freigeschaltet
@@ -63,19 +59,17 @@ data class Level(
         }
     }
 
-    // NEU: Berechne Gesamt-Medallien über alle Levels
     private fun getTotalMedals(): Int {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         var total = 0
         for (i in 1..4) {
             total += prefs.getInteger("level_${i}_medals", 0)
         }
+        Gdx.app.log("MEDALS", "Total medals: $total")  // DEBUG
         return total
     }
 
-    // NEU: Wie viele Medallien fehlen noch?
     fun getMedalsNeeded(): Int {
-        if (Constants.ADMIN_UNLOCK_ALL_LEVELS) return 0
         val totalMedals = getTotalMedals()
         return when (id) {
             1 -> 0
@@ -182,7 +176,6 @@ object LevelConfiguration {
 
     fun getLevelById(id: Int): Level = levels.find { it.id == id }!!
 
-    // NEU: Gesamt-Medallien über alle Levels
     fun getTotalMedals(): Int {
         val prefs = Gdx.app.getPreferences("soundrush_highscores")
         var total = 0

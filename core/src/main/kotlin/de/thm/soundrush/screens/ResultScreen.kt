@@ -32,7 +32,6 @@ class ResultScreen(
     private val textures = mutableListOf<Texture>()
     private val fonts = mutableListOf<BitmapFont>()
 
-    // Drawables als Klassenvariablen
     private lateinit var panelBg: TextureRegionDrawable
     private lateinit var greenUp: TextureRegionDrawable
     private lateinit var greenOver: TextureRegionDrawable
@@ -41,7 +40,6 @@ class ResultScreen(
     private lateinit var redOver: TextureRegionDrawable
     private lateinit var redDown: TextureRegionDrawable
 
-    // Fonts als Klassenvariablen
     private lateinit var fontStats: BitmapFont
     private lateinit var fontSmall: BitmapFont
     private lateinit var fontButton: BitmapFont
@@ -51,9 +49,11 @@ class ResultScreen(
         buildUI()
         scoreManager.saveHighscore(levelId)
     }
+
     override fun show() {
         Gdx.input.inputProcessor = stage
     }
+
     private fun createColorTexture(r: Float, g: Float, b: Float, a: Float): Texture {
         val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
         pixmap.setColor(r, g, b, a)
@@ -65,7 +65,6 @@ class ResultScreen(
     }
 
     private fun createAssets() {
-        // Fonts
         val fontTitle = BitmapFont().apply { data.setScale(4f) }
         val fontRank = BitmapFont().apply { data.setScale(14f) }
         fontStats = BitmapFont().apply { data.setScale(2.5f) }
@@ -74,7 +73,6 @@ class ResultScreen(
 
         fonts.addAll(listOf(fontTitle, fontRank, fontStats, fontButton, fontSmall))
 
-        // Drawables
         panelBg = TextureRegionDrawable(TextureRegion(createColorTexture(0f, 0f, 0f, 0.85f)))
 
         greenUp = TextureRegionDrawable(TextureRegion(createColorTexture(0.1f, 0.4f, 0.1f, 1f)))
@@ -85,7 +83,6 @@ class ResultScreen(
         redOver = TextureRegionDrawable(TextureRegion(createColorTexture(0.5f, 0.15f, 0.15f, 1f)))
         redDown = TextureRegionDrawable(TextureRegion(createColorTexture(0.3f, 0.08f, 0.08f, 1f)))
 
-        // Label Styles in Skin
         skin.add("default", Label.LabelStyle(fontStats, Color.WHITE))
         skin.add("title", Label.LabelStyle(fontTitle, Color.WHITE))
         skin.add("rank", Label.LabelStyle(fontRank, getRankColor()))
@@ -93,25 +90,22 @@ class ResultScreen(
     }
 
     private fun buildUI() {
-        Gdx.input.inputProcessor = stage
-
         val root = Table()
         root.setFillParent(true)
         stage.addActor(root)
 
-        // Hauptcontainer
         val container = Table()
         container.background = panelBg
         container.pad(50f)
 
-        // === HEADER ===
+        // HEADER
         val titleLabel = Label("LEVEL COMPLETE!", skin, "title")
         val levelLabel = Label(levelName, skin, "small")
 
         container.add(titleLabel).expandX().align(Align.center).row()
         container.add(levelLabel).expandX().align(Align.center).padTop(10f).padBottom(40f).row()
 
-        // === RANG + STATS ===
+        // RANG + STATS + MEDALLIEN
         val middleTable = Table()
 
         // Rang (links)
@@ -122,9 +116,24 @@ class ResultScreen(
         val rankSubtext = Label("RANK", skin, "small")
         rankSubtext.setAlignment(Align.center)
 
+        // Medallien unter dem Rank - MIT TEXT!
+        val medals = scoreManager.getMedals()
+        val medalText = when (medals) {
+            4 -> "PLATIN"
+            3 -> "GOLD"
+            2 -> "SILBER"
+            1 -> "BRONZE"
+            else -> "KEINE"
+        }
+        val medalLabel = Label(medalText, skin)
+        medalLabel.setFontScale(2f)
+        medalLabel.color = getMedalColor(medals)
+        medalLabel.setAlignment(Align.center)
+
         val rankTable = Table()
         rankTable.add(rankLabel).row()
-        rankTable.add(rankSubtext).padTop(10f)
+        rankTable.add(rankSubtext).padTop(10f).row()
+        rankTable.add(medalLabel).padTop(20f)
 
         // Stats (rechts)
         val statsTable = Table()
@@ -133,13 +142,14 @@ class ResultScreen(
         addStatRow(statsTable, "SCORE", "${scoreManager.currentScore}", Color.WHITE)
         addStatRow(statsTable, "ACCURACY", String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor())
         addStatRow(statsTable, "MAX COMBO", "${scoreManager.maxCombo}x", Color.YELLOW)
+        addStatRow(statsTable, "MEDALS", "$medals / 4", getMedalColor(medals))
 
         middleTable.add(rankTable).width(300f).padRight(60f)
         middleTable.add(statsTable).expandX().fillX()
 
         container.add(middleTable).expandX().fillX().padBottom(50f).row()
 
-        // === HIT DETAILS ===
+        // HIT DETAILS
         val detailsTable = Table()
         detailsTable.defaults().pad(15f).width(180f)
 
@@ -150,10 +160,9 @@ class ResultScreen(
 
         container.add(detailsTable).expandX().padBottom(50f).row()
 
-        // === BUTTONS ===
+        // BUTTONS
         val buttonTable = Table()
 
-        // Button Styles direkt erstellen
         val greenBtnStyle = TextButton.TextButtonStyle()
         greenBtnStyle.font = fontButton
         greenBtnStyle.up = greenUp
@@ -175,13 +184,14 @@ class ResultScreen(
 
         retryBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.assets.playClick()
                 game.setScreenAndDispose(LevelOptionsScreen(game, levelId))
             }
         })
 
         menuBtn.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
-
+                game.assets.playClick()
                 game.setScreenAndDispose(LevelSelectionScreen(game))
             }
         })
@@ -191,10 +201,8 @@ class ResultScreen(
 
         container.add(buttonTable)
 
-        // Container zum Root
         root.add(container).width(1000f)
 
-        // Fade-In Animation
         container.color.a = 0f
         container.addAction(Actions.fadeIn(0.3f))
     }
@@ -242,6 +250,16 @@ class ResultScreen(
             scoreManager.accuracy >= 85f -> Color.GREEN
             scoreManager.accuracy >= 70f -> Color.YELLOW
             scoreManager.accuracy >= 50f -> Color.ORANGE
+            else -> Color.RED
+        }
+    }
+
+    private fun getMedalColor(medals: Int): Color {
+        return when (medals) {
+            4 -> Color(0.7f, 0.9f, 1f, 1f)  // Platin
+            3 -> Color.GOLD
+            2 -> Color(0.75f, 0.75f, 0.75f, 1f)  // Silber
+            1 -> Color(0.8f, 0.5f, 0.2f, 1f)  // Bronze
             else -> Color.RED
         }
     }

@@ -109,11 +109,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                     if (currentCardBounds.contains(touchPos.x, touchPos.y)) {
                         val level = levels[currentLevelIndex]
-                        if (level.isUnlocked()) {  // GEÄNDERT: isUnlocked() statt unlocked
+                        if (level.isUnlocked()) {
                             game.assets.playClick()
                             game.setScreenAndDispose(LevelOptionsScreen(game, level.id))
                         } else {
-                            // NEU: Feedback wenn locked
                             Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${level.getMedalsNeeded()} Medallien.")
                         }
                         return true
@@ -270,7 +269,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.draw(game.batch, glyph, x + pad, y + pad + baseline)
     }
 
-    // NEU: Medallien-Anzeige auf den Karten
     private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float, w: Float, h: Float) {
         val pad = 60f
 
@@ -279,19 +277,19 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = getDifficultyColor(level.difficulty)
         drawTopRight(level.difficulty, x, y, w, h, pad)
 
-        // NEU: Medallien oben links
-        font.data.setScale(5f)
+        // Medallien oben links - MIT TEXT!
         val medals = level.getMedals()
-        val medalText = when (medals) {
-            4 -> "💎"  // Platin
-            3 -> "🥇"  // Gold
-            2 -> "🥈"  // Silber
-            1 -> "🥉"  // Bronze
-            else -> ""
-        }
-        if (medalText.isNotEmpty()) {
+        if (medals > 0) {
+            font.data.setScale(3.5f)
+            val medalText = when (medals) {
+                4 -> "PLATIN"
+                3 -> "GOLD"
+                2 -> "SILBER"
+                1 -> "BRONZE"
+                else -> ""
+            }
             font.color = getMedalColor(medals)
-            drawTopLeft(medalText, x, y, w, h, pad - 20f)
+            drawTopLeft(medalText, x, y, w, h, pad)
         }
 
         // Titel unten links
@@ -299,12 +297,13 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = Color.WHITE
         drawBottomLeft(level.name, x, y, pad, baseline = 180f)
 
-        // NEU: Lock-Status wenn nicht freigeschaltet
+        // Lock-Status wenn nicht freigeschaltet
         if (!level.isUnlocked()) {
             font.data.setScale(3f)
             font.color = Color.RED
             val needed = level.getMedalsNeeded()
-            drawBottomLeft("🔒 Benötigt: $needed Medallien", x, y, pad, baseline = 130f)
+            val totalMedals = LevelConfiguration.getTotalMedals()
+            drawBottomLeft("LOCKED: $totalMedals/$needed Medallien", x, y, pad, baseline = 130f)
         } else {
             // Highscore anzeigen
             font.data.setScale(3f)
@@ -328,7 +327,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         font.color = Color.WHITE
     }
 
-    // NEU: Medallien-Farbe
     private fun getMedalColor(medals: Int): Color = when (medals) {
         4 -> Color(0.7f, 0.9f, 1f, 1f)  // Hellblau (Platin)
         3 -> Color.GOLD
@@ -337,7 +335,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         else -> Color.GRAY
     }
 
-    // NEU: Accuracy-Farbe
     private fun getAccuracyColor(acc: Float): Color = when {
         acc >= 95f -> Color.GOLD
         acc >= 85f -> Color.GREEN
