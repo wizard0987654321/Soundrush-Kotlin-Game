@@ -22,7 +22,7 @@ class SettingsOverlay(
 
     private val shapeRenderer = ShapeRenderer()
     private val batch = SpriteBatch()
-    private val font = BitmapFont()
+    private val font: BitmapFont = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "settings-overlay")
     private val camera = OrthographicCamera()
     private val viewport = ScreenViewport(camera)
 
@@ -41,7 +41,6 @@ class SettingsOverlay(
 
     init {
         font.data.setScale(3f)
-        font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
     fun show() {
@@ -161,6 +160,5 @@ class SettingsOverlay(
     fun dispose() {
         shapeRenderer.dispose()
         batch.dispose()
-        font.dispose()
     }
 }

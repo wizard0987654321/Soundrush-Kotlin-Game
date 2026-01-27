@@ -196,9 +196,9 @@ class AssetManager {
         return gameTextures[path] ?: Texture(Gdx.files.internal(path)).also { gameTextures[path] = it }
     }
 
-    fun getFont(path: String, size: Int): BitmapFont {
-        val key = "$path@$size"
-        return fontCache.getOrPut(key) { createFont(path, size) }
+    fun getFont(path: String, size: Int, key: String = ""): BitmapFont {
+        val cacheKey = if (key.isBlank()) "$path@$size" else "$path@$size#$key"
+        return fontCache.getOrPut(cacheKey) { createFont(path, size) }
     }
 
     private fun createFont(path: String, size: Int): BitmapFont {

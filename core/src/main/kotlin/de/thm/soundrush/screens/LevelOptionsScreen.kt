@@ -48,8 +48,8 @@ class LevelOptionsScreen(
     private val touchPoint = Vector3()
 
     init {
-        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 18)
-        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 18)
+        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14)
+        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14)
         setupDifficultyButtons()
         setupStartButton()
     }

@@ -30,8 +30,6 @@ class ResultScreen(
     private val skin = Skin()
 
     private val textures = mutableListOf<Texture>()
-    private val fonts = mutableListOf<BitmapFont>()
-
     private lateinit var panelBg: TextureRegionDrawable
     private lateinit var greenUp: TextureRegionDrawable
     private lateinit var greenOver: TextureRegionDrawable
@@ -65,13 +63,11 @@ class ResultScreen(
     }
 
     private fun createAssets() {
-        val fontTitle = BitmapFont().apply { data.setScale(4f) }
-        val fontRank = BitmapFont().apply { data.setScale(14f) }
-        fontStats = BitmapFont().apply { data.setScale(2.5f) }
-        fontButton = BitmapFont().apply { data.setScale(2.5f) }
-        fontSmall = BitmapFont().apply { data.setScale(1.8f) }
-
-        fonts.addAll(listOf(fontTitle, fontRank, fontStats, fontButton, fontSmall))
+        val fontTitle = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-title").apply { data.setScale(4f) }
+        val fontRank = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-rank").apply { data.setScale(14f) }
+        fontStats = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-stats").apply { data.setScale(2.5f) }
+        fontButton = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-button").apply { data.setScale(2.5f) }
+        fontSmall = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-small").apply { data.setScale(1.8f) }
 
         panelBg = TextureRegionDrawable(TextureRegion(createColorTexture(0f, 0f, 0f, 0.85f)))
 
@@ -268,7 +264,6 @@ class ResultScreen(
     override fun dispose() {
         stage.dispose()
         textures.forEach { it.dispose() }
-        fonts.forEach { it.dispose() }
         skin.dispose()
     }
 }

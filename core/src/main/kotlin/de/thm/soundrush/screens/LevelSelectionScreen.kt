@@ -60,8 +60,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val glyph = com.badlogic.gdx.graphics.g2d.GlyphLayout()
 
     init {
-        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 18)
-        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 18)
+        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14)
+        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14)
     }
 
     override fun show() {

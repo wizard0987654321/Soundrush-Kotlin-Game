@@ -7,8 +7,13 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.utils.viewport.Viewport
 import de.thm.soundrush.gameplay.state.CountdownState
 
-class CountdownOverlay(private val state: CountdownState) {
-    private val font = BitmapFont().apply { data.setScale(8f) }
+class CountdownOverlay(
+    private val state: CountdownState,
+    private val font: BitmapFont
+) {
+    init {
+        font.data.setScale(8f)
+    }
 
     fun render(batch: SpriteBatch, shapeRenderer: ShapeRenderer, viewport: Viewport) {
         if (state.isFinished) return
@@ -33,5 +38,5 @@ class CountdownOverlay(private val state: CountdownState) {
         batch.end()
     }
 
-    fun dispose() = font.dispose()
+    fun dispose() {}
 }

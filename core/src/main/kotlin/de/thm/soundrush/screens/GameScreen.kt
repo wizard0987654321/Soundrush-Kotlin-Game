@@ -45,7 +45,10 @@ class GameScreen(
     private val vfxManager = VfxManager(laneLayout)
     private val screenShake = ScreenShake()
     private val countdownState = CountdownState()
-    private val countdownOverlay = CountdownOverlay(countdownState)
+    private val countdownOverlay = CountdownOverlay(
+        countdownState,
+        game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "countdown")
+    )
     private val scoreManager = ScoreManager(speedMultiplier)  // Same multiplier for score
     private val comboMilestoneTracker = ComboMilestoneTracker()
     private val comboMilestoneOverlay = ComboMilestoneOverlay(comboMilestoneTracker)
@@ -147,7 +150,9 @@ class GameScreen(
             levelController, laneLayout, collisionSystem, vfxManager,
             inputSystem, screenShake, countdownOverlay, countdownState, scoreManager, comboMilestoneOverlay,
             audioManager,
-            game.assets.getTexture("images/notes/noteCircle3.png")
+            game.assets.getTexture("images/notes/noteCircle3.png"),
+            game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "game-ui-regular"),
+            game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "game-ui-bold")
         )
     }
 

@@ -45,20 +45,15 @@ class GameplayRenderer(
     private val scoreManager: ScoreManager,
     private val comboMilestoneOverlay: ComboMilestoneOverlay,
     private val audioManager: AudioManager,
-    private val noteTexture: Texture
+    private val noteTexture: Texture,
+    private val fontRegular: BitmapFont,
+    private val fontBold: BitmapFont
 ) {
     val camera = OrthographicCamera()
     val viewport = ExtendViewport(Constants.WORLD_WIDTH, Constants.WORLD_HEIGHT, camera)
 
     val uiCamera = OrthographicCamera()
     val uiViewport = ScreenViewport(uiCamera)
-
-    private val font = BitmapFont()
-    private val hitFont = BitmapFont()
-    private val comboFont = BitmapFont()
-    private val accuracyFont = BitmapFont()
-    private val milestoneFont = BitmapFont()
-    private val spotlightFont = BitmapFont()
 
     private val baseCameraX: Float
     private val baseCameraY: Float
@@ -72,14 +67,6 @@ class GameplayRenderer(
         camera.position.set(Constants.WORLD_WIDTH / 2f, Constants.WORLD_HEIGHT / 2f, 0f)
         baseCameraX = camera.position.x
         baseCameraY = camera.position.y
-
-        // Font scaling
-        font.data.setScale(2f)
-        hitFont.data.setScale(3f)
-        comboFont.data.setScale(4f)
-        accuracyFont.data.setScale(1.5f)
-        milestoneFont.data.setScale(2f)
-        spotlightFont.data.setScale(3f)
 
         // Texture settings
         noteTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
@@ -142,7 +129,7 @@ class GameplayRenderer(
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
-        comboMilestoneOverlay.render(shapeRenderer, batch, milestoneFont, uiViewport.worldWidth, uiViewport.worldHeight)
+        comboMilestoneOverlay.render(shapeRenderer, batch, fontBold, uiViewport.worldWidth, uiViewport.worldHeight)
 
         if (!countdownState.isFinished) {
             countdownOverlay.render(batch, shapeRenderer, uiViewport)
@@ -246,34 +233,34 @@ class GameplayRenderer(
         val textY = height - 45f
 
         // Score
-        font.data.setScale(3.0f)
-        font.color = Color.WHITE
-        font.draw(batch, "SCORE: ${scoreManager.currentScore}", 40f, textY)
+        fontRegular.data.setScale(3.0f)
+        fontRegular.color = Color.WHITE
+        fontRegular.draw(batch, "SCORE: ${scoreManager.currentScore}", 40f, textY)
 
         // Accuracy
-        accuracyFont.data.setScale(2.5f)
-        accuracyFont.color = accColor
+        fontRegular.data.setScale(2.5f)
+        fontRegular.color = accColor
         val accText = String.format("ACC: %.1f%%", scoreManager.accuracy)
-        accuracyFont.draw(batch, accText, 600f, textY)
+        fontRegular.draw(batch, accText, 600f, textY)
 
         // Spotlight label in header
         val spotlightName = audioManager.getCurrentInstrument().replace("_", " ").uppercase()
         if (spotlightName.isNotBlank()) {
-            font.data.setScale(2.3f)
-            font.color = Color.CYAN
+            fontRegular.data.setScale(2.3f)
+            fontRegular.color = Color.CYAN
             val spotlightText = "SPOTLIGHT: $spotlightName"
-            font.draw(batch, spotlightText, width - 520f, textY)
+            fontRegular.draw(batch, spotlightText, width - 520f, textY)
         }
 
         // Combo
         if (scoreManager.combo > 1) {
             val pulse = 1f + (sin(currentTime * 10f) * 0.1f).toFloat()
-            comboFont.data.setScale(4f * pulse)
-            comboFont.color = Color.GOLD
+            fontBold.data.setScale(4f * pulse)
+            fontBold.color = Color.GOLD
 
             val text = "${scoreManager.combo}x"
             val textWidth = text.length * 40f
-            comboFont.draw(batch, text, (width / 2f) - textWidth, height / 2f + 100f)
+            fontBold.draw(batch, text, (width / 2f) - textWidth, height / 2f + 100f)
         }
 
         // Hit Judgement Text
@@ -283,8 +270,8 @@ class GameplayRenderer(
             val yOffset = timeSinceHit * 100f
             val scale = 1f + (1f - alpha) * 0.5f
 
-            hitFont.data.setScale(3f * scale)
-            hitFont.color = when (collisionSystem.lastHitText) {
+            fontBold.data.setScale(3f * scale)
+            fontBold.color = when (collisionSystem.lastHitText) {
                 "PERFECT" -> Color(0f, 1f, 1f, alpha)
                 "GOOD" -> Color(0f, 1f, 0f, alpha)
                 "OKAY" -> Color(1f, 0.8f, 0f, alpha)
@@ -294,7 +281,7 @@ class GameplayRenderer(
 
             val hitText = collisionSystem.lastHitText
             val hitWidth = hitText.length * 30f
-            hitFont.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
+            fontBold.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
         }
 
         // Spotlight switch banner
@@ -307,10 +294,11 @@ class GameplayRenderer(
         val spotlightElapsed = currentTime - spotlightBannerTime
         if (spotlightElapsed in 0f..1.0f) {
             val alpha = 1f - (spotlightElapsed / 1.0f)
-            spotlightFont.color = Color(1f, 1f, 1f, alpha)
+            fontBold.data.setScale(3f)
+            fontBold.color = Color(1f, 1f, 1f, alpha)
             val bannerText = nowInstrument.replace("_", " ").uppercase()
             val textWidth = bannerText.length * 40f
-            spotlightFont.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
+            fontBold.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
         }
 
         // Lane switch banner based on upcoming notes
@@ -325,10 +313,11 @@ class GameplayRenderer(
         val laneElapsed = currentTime - laneSwitchBannerTime
         if (laneElapsed in 0f..0.8f && nextLane != null) {
             val alpha = 1f - (laneElapsed / 0.8f)
-            spotlightFont.color = Color(1f, 0.9f, 0.2f, alpha)
+            fontBold.data.setScale(3f)
+            fontBold.color = Color(1f, 0.9f, 0.2f, alpha)
             val laneText = if (nextLane == 1) "SWITCH TOP" else "SWITCH BOTTOM"
             val textWidth = laneText.length * 35f
-            spotlightFont.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
+            fontBold.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
         }
 
         batch.setColor(Color.WHITE)  // Reset color
@@ -352,12 +341,6 @@ class GameplayRenderer(
     }
 
     fun dispose() {
-        font.dispose()
-        hitFont.dispose()
-        comboFont.dispose()
-        accuracyFont.dispose()
-        milestoneFont.dispose()
-        spotlightFont.dispose()
         // Texture is owned by AssetManager
     }
 }
