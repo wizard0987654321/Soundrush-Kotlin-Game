@@ -28,7 +28,6 @@ import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.ui.overlays.PauseOverlay
 import de.thm.soundrush.util.Constants
-import com.badlogic.gdx.utils.ScreenUtils
 import kotlin.math.max
 import kotlin.math.min
 
@@ -217,12 +216,11 @@ class GameScreen(
     private fun renderFrame(delta: Float) {
         if (isGameFinished) return
 
+        gameplayRenderer.render(currentTime, delta)
+
         if (isPaused) {
-            // While paused: clear screen and only render pause overlay
-            ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f)
             pauseOverlay.render(game.batch, shapeRenderer)
         } else {
-            gameplayRenderer.render(currentTime, delta)
             renderPauseButton()
         }
     }
