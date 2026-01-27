@@ -29,7 +29,7 @@ class Explosion(
         val ringRadius = 0.3f + progress * 1.5f
         val ringThickness = 0.15f * (1f - progress)
 
-        shapeRenderer.color = Color(color.r, color.g, color.b, alpha * 0.8f)
+        shapeRenderer.setColor(color.r, color.g, color.b, alpha * 0.8f)
 
         // Äußerer Ring
         drawRing(shapeRenderer, x, y, ringRadius, ringThickness)
@@ -37,7 +37,7 @@ class Explosion(
         // Innerer Blitz
         if (progress < 0.3f) {
             val flashAlpha = 1f - (progress / 0.3f)
-            shapeRenderer.color = Color(1f, 1f, 1f, flashAlpha)
+            shapeRenderer.setColor(1f, 1f, 1f, flashAlpha)
             shapeRenderer.circle(x, y, 0.4f * (1f - progress * 2f))
         }
 
@@ -70,7 +70,7 @@ class Explosion(
             val py = y + kotlin.math.sin(angle) * spreadRadius
             val size = 0.1f * (1f - progress)
 
-            shapeRenderer.color = Color(color.r, color.g, color.b, alpha * 0.6f)
+            shapeRenderer.setColor(color.r, color.g, color.b, alpha * 0.6f)
             shapeRenderer.circle(px, py, size)
         }
     }

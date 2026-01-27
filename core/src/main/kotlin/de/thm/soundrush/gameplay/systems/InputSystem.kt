@@ -11,6 +11,7 @@ import de.thm.soundrush.util.Constants
 class InputSystem : InputAdapter() {
 
     private val tappedLanes = BooleanArray(Constants.LANES)
+    private val tappedLaneList = ArrayList<Int>(Constants.LANES)
 
     // Pause Button
     val pauseButton = Circle()
@@ -58,11 +59,11 @@ class InputSystem : InputAdapter() {
     }
 
     fun consumeTappedLanes(): List<Int> {
-        val lanes = mutableListOf<Int>()
+        tappedLaneList.clear()
         for (i in 0 until Constants.LANES) {
-            if (tappedLanes[i]) lanes.add(i)
+            if (tappedLanes[i]) tappedLaneList.add(i)
         }
-        return lanes
+        return tappedLaneList
     }
 
     fun resetTaps() {

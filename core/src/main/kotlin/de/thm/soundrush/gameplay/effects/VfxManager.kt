@@ -45,15 +45,33 @@ class VfxManager(private val laneLayout: LaneLayout) {
     fun update(delta: Float) {
         // Update Projektile
         projectiles.forEach { it.update(delta) }
-        projectiles.removeAll { it.isFinished }
+        var i = projectiles.size - 1
+        while (i >= 0) {
+            if (projectiles[i].isFinished) {
+                projectiles.removeAt(i)
+            }
+            i--
+        }
 
         // Update Explosionen
         explosions.forEach { it.update(delta) }
-        explosions.removeAll { it.isFinished }
+        i = explosions.size - 1
+        while (i >= 0) {
+            if (explosions[i].isFinished) {
+                explosions.removeAt(i)
+            }
+            i--
+        }
 
         // Update Muzzle Flashes
         muzzleFlashes.forEach { it.update(delta) }
-        muzzleFlashes.removeAll { it.isFinished }
+        i = muzzleFlashes.size - 1
+        while (i >= 0) {
+            if (muzzleFlashes[i].isFinished) {
+                muzzleFlashes.removeAt(i)
+            }
+            i--
+        }
     }
 
     fun render(shapeRenderer: ShapeRenderer) {

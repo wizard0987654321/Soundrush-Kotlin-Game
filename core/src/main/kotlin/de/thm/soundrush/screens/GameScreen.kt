@@ -5,6 +5,7 @@ import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import de.thm.soundrush.app.Main
@@ -27,7 +28,9 @@ import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.ui.overlays.PauseOverlay
 import de.thm.soundrush.util.Constants
+import com.badlogic.gdx.utils.ScreenUtils
 import kotlin.math.max
+import kotlin.math.min
 
 class GameScreen(
     private val game: Main,
@@ -68,6 +71,7 @@ class GameScreen(
     private val btnPausePressed: Texture get() = game.assets.getButton("pause_pressed")
     private val pauseButtonBounds = Rectangle()
     private val pauseButtonSize = 140f
+    private val pauseMatrix = Matrix4()
 
     private var isPlaying = false
     private var currentTime = 0f
@@ -176,11 +180,14 @@ class GameScreen(
     }
 
     override fun render(delta: Float) {
-        if (isGameFinished) return // Verhindert, dass nach dem Ende noch gezeichnet wird
+        if (isGameFinished) return
+
+        // Cap delta to prevent time spikes (e.g. after resume or window drag)
+        val cappedDelta = min(delta, 0.05f)
 
         handleInput()
-        update(delta)
-        renderFrame(delta)
+        update(cappedDelta)
+        renderFrame(cappedDelta)
     }
     private fun handleInput() {
         if (isPaused) return
@@ -210,10 +217,14 @@ class GameScreen(
     private fun renderFrame(delta: Float) {
         if (isGameFinished) return
 
-        gameplayRenderer.render(currentTime, delta)
-        renderPauseButton()
-
-        if (isPaused) pauseOverlay.render()
+        if (isPaused) {
+            // While paused: clear screen and only render pause overlay
+            ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f)
+            pauseOverlay.render(game.batch, shapeRenderer)
+        } else {
+            gameplayRenderer.render(currentTime, delta)
+            renderPauseButton()
+        }
     }
 
     private fun renderPauseButton() {
@@ -222,7 +233,7 @@ class GameScreen(
         val batch = game.batch
         val uiCam = gameplayRenderer.uiCamera
 
-        val oldMatrix = batch.projectionMatrix.cpy()
+        pauseMatrix.set(batch.projectionMatrix)
         batch.projectionMatrix = uiCam.combined
 
         batch.begin()
@@ -238,7 +249,7 @@ class GameScreen(
         batch.draw(tex, pauseButtonBounds.x, pauseButtonBounds.y, pauseButtonBounds.width, pauseButtonBounds.height)
         batch.end()
 
-        batch.projectionMatrix = oldMatrix
+        batch.projectionMatrix = pauseMatrix
     }
 
 

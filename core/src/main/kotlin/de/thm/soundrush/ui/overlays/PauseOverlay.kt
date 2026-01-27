@@ -13,13 +13,10 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.app.Main  // NEU: Import Main
 
 class PauseOverlay(
-    private val game: Main,  // NEU: Main als Parameter!
+    private val game: Main,
     private val onResume: () -> Unit,
     private val onExit: () -> Unit
 ) : InputAdapter() {
-
-    private val shapeRenderer = ShapeRenderer()
-    private val batch = SpriteBatch()
 
     private val camera = OrthographicCamera()
     private val viewport = ScreenViewport(camera)
@@ -69,7 +66,7 @@ class PauseOverlay(
         )
     }
 
-    fun render() {
+    fun render(batch: SpriteBatch, shapeRenderer: ShapeRenderer) {
         viewport.apply()
 
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -110,7 +107,6 @@ class PauseOverlay(
     }
 
     fun dispose() {
-        shapeRenderer.dispose()
-        batch.dispose()
+        // No owned resources to dispose (uses shared batch/shapeRenderer)
     }
 }

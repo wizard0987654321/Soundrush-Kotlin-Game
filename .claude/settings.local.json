@@ -3,7 +3,8 @@
     "allow": [
       "Bash(./gradlew compileKotlin:*)",
       "Bash(python midi_spotlight_analyzer.py:*)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(cmd /c \"cd /d c:\\\\Users\\\\Jakob\\\\Desktop\\\\Projekte\\\\UniProjekte\\\\teama && .\\\\gradlew.bat compileKotlin 2>&1\")"
     ]
   }
 }

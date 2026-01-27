@@ -95,8 +95,7 @@ class CollisionSystem(
 
     private fun markChordNotes(anchor: Note, currentTime: Float, result: HitResult) {
         val chordWindow = 0.03f
-        // Create copy to avoid ConcurrentModificationException
-        val notesToMark = levelController.activeNotes.toList()
+        val notesToMark = levelController.activeNotes
         for (note in notesToMark) {
             if (note === anchor) continue
             if (note.isFinished) continue
@@ -109,8 +108,8 @@ class CollisionSystem(
     }
 
     fun checkMisses(currentTime: Float) {
-        // Create copy to avoid ConcurrentModificationException
-        val notesToCheck = levelController.activeNotes.toList()
+        val notesToCheck = levelController.activeNotes
+        var didShake = false
         for (note in notesToCheck) {
             if (note.isFinished) continue
 
@@ -126,7 +125,10 @@ class CollisionSystem(
                 audioManager.isMelodyActive = false
 
                 // Screen Shake
-                screenShake.shake()
+                if (!didShake) {
+                    screenShake.shake()
+                    didShake = true
+                }
             }
         }
     }

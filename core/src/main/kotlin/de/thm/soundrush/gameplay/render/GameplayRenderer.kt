@@ -15,6 +15,7 @@ import de.thm.soundrush.audio.AudioManager
 import de.thm.soundrush.gameplay.effects.VfxManager
 import de.thm.soundrush.gameplay.effects.ScreenShake
 import de.thm.soundrush.gameplay.entities.Background
+import de.thm.soundrush.gameplay.entities.Note
 import de.thm.soundrush.gameplay.entities.Player
 import de.thm.soundrush.gameplay.state.CountdownState
 import de.thm.soundrush.gameplay.systems.CollisionSystem
@@ -27,6 +28,7 @@ import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.gameplay.render.NoteRenderer
 import de.thm.soundrush.util.Constants
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 class GameplayRenderer(
@@ -63,6 +65,16 @@ class GameplayRenderer(
     private var lastLaneHint: Int? = null
     private var laneSwitchBannerTime = -100f
 
+    private var cachedScore = Int.MIN_VALUE
+    private var cachedScoreText = "SCORE: 0"
+    private var cachedAccTenth = Int.MIN_VALUE
+    private var cachedAccText = "ACC: 100.0%"
+    private var cachedSpotlightInstrument = ""
+    private var cachedSpotlightText = ""
+    private var cachedCombo = -1
+    private var cachedComboText = ""
+    private var nextUpcomingNote: Note? = null
+
     init {
         camera.position.set(Constants.WORLD_WIDTH / 2f, Constants.WORLD_HEIGHT / 2f, 0f)
         baseCameraX = camera.position.x
@@ -84,13 +96,15 @@ class GameplayRenderer(
         batch.projectionMatrix = camera.combined
         batch.enableBlending()
 
+        nextUpcomingNote = getNextUpcomingNote()
+
         batch.begin()
         background.render(batch, 0f, viewport.worldWidth, viewport.worldHeight)
         player.render(batch)
 
         // Render the Note Sprites
         for (note in levelController.activeNotes) {
-            NoteRenderer.renderSprite(note, batch, noteTexture, currentTime)
+            NoteRenderer.renderSprite(note, batch, noteTexture, currentTime, note === nextUpcomingNote)
         }
         batch.end()
 
@@ -101,12 +115,12 @@ class GameplayRenderer(
         shapeRenderer.projectionMatrix = camera.combined
 
         // Render Hit Zone Marker (vertical line)
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        renderHitZoneMarker(currentTime)
-        shapeRenderer.end()
+
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
         renderHitZone()
+
+
 
         // Draw the approach ring (the shrinking circle) on top of the sprite
         for (note in levelController.activeNotes) {
@@ -140,7 +154,7 @@ class GameplayRenderer(
 
     private fun renderHitZoneMarker(currentTime: Float) {
         // Bright white vertical line
-        shapeRenderer.color = Color(1f, 1f, 1f, 0.8f)
+        shapeRenderer.setColor(1f, 1f, 1f, 0.8f)
         shapeRenderer.rect(
             Constants.HIT_ZONE_X - 0.075f,  // Center the line
             0f,
@@ -150,7 +164,7 @@ class GameplayRenderer(
 
         // Pulsing cyan glow
         val pulse = 1f + (sin(currentTime * 5f) * 0.2f).toFloat()
-        shapeRenderer.color = Color(0.5f, 1f, 1f, 0.3f * pulse)
+        shapeRenderer.setColor(0.5f, 1f, 1f, 0.3f * pulse)
         shapeRenderer.rect(
             Constants.HIT_ZONE_X - (0.3f * pulse / 2f),  // Center the glow
             0f,
@@ -164,16 +178,34 @@ class GameplayRenderer(
             val lane = laneLayout.getLane(i)
             val color = if (i == 1) Color.CYAN else Color.MAGENTA
 
-            shapeRenderer.color = Color(color.r, color.g, color.b, 0.3f)
-            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 12f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 0.3f)
+            drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 7f)
 
-            shapeRenderer.color = Color(color.r, color.g, color.b, 0.5f)
-            shapeRenderer.circle(Constants.HIT_ZONE_X, lane.centerY, 0.1f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 0.5f)
+            val radius = Constants.noteSize / 5f
+            val gap = radius * 0.35f
+            val crossHalf = (radius - gap).coerceAtLeast(0f)
+            val crossThickness = radius * 0.12f
+            // Crosshair "+" with gap to outer ring
+            shapeRenderer.rectLine(
+                Constants.HIT_ZONE_X - crossHalf,
+                lane.centerY,
+                Constants.HIT_ZONE_X + crossHalf,
+                lane.centerY,
+                crossThickness
+            )
+            shapeRenderer.rectLine(
+                Constants.HIT_ZONE_X,
+                lane.centerY - crossHalf,
+                Constants.HIT_ZONE_X,
+                lane.centerY + crossHalf,
+                crossThickness
+            )
         }
     }
 
     private fun drawCircleOutline(cx: Float, cy: Float, noteSize: Float, segments: Int = 48, thickness: Float = 6f) {
-        val radius = noteSize / 1.8f
+        val radius = noteSize / 5f
         val step = 0.02f
 
         // center the thickness around the actual radius
@@ -202,14 +234,14 @@ class GameplayRenderer(
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
         // Header
-        shapeRenderer.color = Color(0f, 0f, 0f, 0.6f)
+        shapeRenderer.setColor(0f, 0f, 0f, 0.6f)
         shapeRenderer.rect(0f, height - headerHeight, width, headerHeight)
 
         // Accuracy Line
         val lineThickness = 6f
         val lineY = height - headerHeight - lineThickness
 
-        shapeRenderer.color = Color(0.2f, 0.2f, 0.2f, 0.8f)
+        shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.8f)
         shapeRenderer.rect(0f, lineY, width, lineThickness)
 
         val accPercent = (scoreManager.accuracy / 100f).coerceIn(0f, 1f)
@@ -220,7 +252,7 @@ class GameplayRenderer(
             else -> Color.ORANGE
         }
 
-        shapeRenderer.color = accColor
+        shapeRenderer.setColor(accColor)
         shapeRenderer.rect(0f, lineY, width * accPercent, lineThickness)
 
         shapeRenderer.end()
@@ -234,33 +266,53 @@ class GameplayRenderer(
 
         // Score
         fontRegular.data.setScale(3.0f)
-        fontRegular.color = Color.WHITE
-        fontRegular.draw(batch, "SCORE: ${scoreManager.currentScore}", 40f, textY)
+        fontRegular.setColor(Color.WHITE)
+        if (scoreManager.currentScore != cachedScore) {
+            cachedScore = scoreManager.currentScore
+            cachedScoreText = "SCORE: $cachedScore"
+        }
+        fontRegular.draw(batch, cachedScoreText, 40f, textY)
 
         // Accuracy
         fontRegular.data.setScale(2.5f)
-        fontRegular.color = accColor
-        val accText = String.format("ACC: %.1f%%", scoreManager.accuracy)
-        fontRegular.draw(batch, accText, 600f, textY)
+        fontRegular.setColor(accColor)
+        val accTenth = (scoreManager.accuracy * 10f).roundToInt()
+        if (accTenth != cachedAccTenth) {
+            cachedAccTenth = accTenth
+            val whole = accTenth / 10
+            val frac = kotlin.math.abs(accTenth % 10)
+            cachedAccText = "ACC: $whole.$frac%"
+        }
+        fontRegular.draw(batch, cachedAccText, 600f, textY)
 
         // Spotlight label in header
-        val spotlightName = audioManager.getCurrentInstrument().replace("_", " ").uppercase()
-        if (spotlightName.isNotBlank()) {
+        val spotlightInstrument = audioManager.getCurrentInstrument()
+        if (spotlightInstrument != cachedSpotlightInstrument) {
+            cachedSpotlightInstrument = spotlightInstrument
+            cachedSpotlightText = if (spotlightInstrument.isNotBlank()) {
+                "SPOTLIGHT: ${spotlightInstrument.replace("_", " ").uppercase()}"
+            } else {
+                ""
+            }
+        }
+        if (cachedSpotlightText.isNotBlank()) {
             fontRegular.data.setScale(2.3f)
-            fontRegular.color = Color.CYAN
-            val spotlightText = "SPOTLIGHT: $spotlightName"
-            fontRegular.draw(batch, spotlightText, width - 520f, textY)
+            fontRegular.setColor(Color.CYAN)
+            fontRegular.draw(batch, cachedSpotlightText, width - 520f, textY)
         }
 
         // Combo
         if (scoreManager.combo > 1) {
             val pulse = 1f + (sin(currentTime * 10f) * 0.1f).toFloat()
             fontBold.data.setScale(4f * pulse)
-            fontBold.color = Color.GOLD
+            fontBold.setColor(Color.GOLD)
 
-            val text = "${scoreManager.combo}x"
-            val textWidth = text.length * 40f
-            fontBold.draw(batch, text, (width / 2f) - textWidth, height / 2f + 100f)
+            if (scoreManager.combo != cachedCombo) {
+                cachedCombo = scoreManager.combo
+                cachedComboText = "${cachedCombo}x"
+            }
+            val textWidth = cachedComboText.length * 40f
+            fontBold.draw(batch, cachedComboText, (width / 2f) - textWidth, height / 2f + 100f)
         }
 
         // Hit Judgement Text
@@ -271,12 +323,12 @@ class GameplayRenderer(
             val scale = 1f + (1f - alpha) * 0.5f
 
             fontBold.data.setScale(3f * scale)
-            fontBold.color = when (collisionSystem.lastHitText) {
-                "PERFECT" -> Color(0f, 1f, 1f, alpha)
-                "GOOD" -> Color(0f, 1f, 0f, alpha)
-                "OKAY" -> Color(1f, 0.8f, 0f, alpha)
-                "MISS" -> Color(1f, 0f, 0f, alpha)
-                else -> Color(1f, 1f, 1f, alpha)
+            when (collisionSystem.lastHitText) {
+                "PERFECT" -> fontBold.setColor(0f, 1f, 1f, alpha)
+                "GOOD" -> fontBold.setColor(0f, 1f, 0f, alpha)
+                "OKAY" -> fontBold.setColor(1f, 0.8f, 0f, alpha)
+                "MISS" -> fontBold.setColor(1f, 0f, 0f, alpha)
+                else -> fontBold.setColor(1f, 1f, 1f, alpha)
             }
 
             val hitText = collisionSystem.lastHitText
@@ -295,14 +347,14 @@ class GameplayRenderer(
         if (spotlightElapsed in 0f..1.0f) {
             val alpha = 1f - (spotlightElapsed / 1.0f)
             fontBold.data.setScale(3f)
-            fontBold.color = Color(1f, 1f, 1f, alpha)
+            fontBold.setColor(1f, 1f, 1f, alpha)
             val bannerText = nowInstrument.replace("_", " ").uppercase()
             val textWidth = bannerText.length * 40f
             fontBold.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
         }
 
         // Lane switch banner based on upcoming notes
-        val nextLane = getNextLaneHint(currentTime)
+        val nextLane = getNextLaneHint(currentTime, nextUpcomingNote)
         if (nextLane != null && lastLaneHint != null && nextLane != lastLaneHint) {
             laneSwitchBannerTime = currentTime
         }
@@ -314,7 +366,7 @@ class GameplayRenderer(
         if (laneElapsed in 0f..0.8f && nextLane != null) {
             val alpha = 1f - (laneElapsed / 0.8f)
             fontBold.data.setScale(3f)
-            fontBold.color = Color(1f, 0.9f, 0.2f, alpha)
+            fontBold.setColor(1f, 0.9f, 0.2f, alpha)
             val laneText = if (nextLane == 1) "SWITCH TOP" else "SWITCH BOTTOM"
             val textWidth = laneText.length * 35f
             fontBold.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
@@ -324,15 +376,24 @@ class GameplayRenderer(
         batch.end()
     }
 
-    private fun getNextLaneHint(currentTime: Float): Int? {
-        val next = levelController.activeNotes
-            .filter { !it.isFinished && it.targetTime >= currentTime }
-            .minByOrNull { it.targetTime }
-        return if (next != null && (next.targetTime - currentTime) <= 1.5f) {
-            next.laneIndex
-        } else {
-            null
+    private fun getNextUpcomingNote(): Note? {
+        var best: Note? = null
+        var bestTime = Float.MAX_VALUE
+        for (note in levelController.activeNotes) {
+            if (note.isFinished) continue
+            val t = note.targetTime
+            if (t < bestTime) {
+                bestTime = t
+                best = note
+            }
         }
+        return best
+    }
+
+    private fun getNextLaneHint(currentTime: Float, nextNote: Note?): Int? {
+        val note = nextNote ?: return null
+        val timeDiff = note.targetTime - currentTime
+        return if (timeDiff in 0f..1.5f) note.laneIndex else null
     }
 
     fun resize(width: Int, height: Int) {

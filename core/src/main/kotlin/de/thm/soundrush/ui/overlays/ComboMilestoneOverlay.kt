@@ -28,13 +28,13 @@ class ComboMilestoneOverlay(
         val color = tracker.currentColor
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        shapeRenderer.color = Color(color.r, color.g, color.b, alpha * 0.15f)
+        shapeRenderer.setColor(color.r, color.g, color.b, alpha * 0.15f)
         shapeRenderer.rect(0f, screenHeight / 2f - 60f, screenWidth, 120f)
         shapeRenderer.end()
 
         val scale = 3f + (1f - progress) * 1f
         font.data.setScale(scale)
-        font.color = Color(color.r, color.g, color.b, alpha)
+        font.setColor(color.r, color.g, color.b, alpha)
 
         batch.begin()
         val textWidth = tracker.currentText.length * 25f * scale / 3f

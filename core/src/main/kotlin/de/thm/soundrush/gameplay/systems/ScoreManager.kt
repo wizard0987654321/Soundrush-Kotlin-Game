@@ -1,6 +1,7 @@
 package de.thm.soundrush.gameplay.systems
 
 import com.badlogic.gdx.Gdx
+import de.thm.soundrush.util.Constants
 
 class ScoreManager(
     private val scoreMultiplier: Float = 1.0f
@@ -70,7 +71,9 @@ class ScoreManager(
             maxCombo = combo
         }
 
-        Gdx.app.log("Score", "+$points points! Total: $currentScore | Combo: ${combo}x")
+        if (Constants.DEBUG_LOGS) {
+            Gdx.app.log("Score", "+$points points! Total: $currentScore | Combo: ${combo}x")
+        }
     }
 
     fun removeScore(points: Int) {
@@ -82,7 +85,9 @@ class ScoreManager(
             currentScore = 0
         }
 
-        Gdx.app.log("Score", "-$points points! Total: $currentScore | COMBO BROKEN!")
+        if (Constants.DEBUG_LOGS) {
+            Gdx.app.log("Score", "-$points points! Total: $currentScore | COMBO BROKEN!")
+        }
     }
 
     fun reset() {
@@ -130,11 +135,15 @@ class ScoreManager(
             // NEU: Speichere Medallien
             if (medals > currentMedals) {
                 prefs.putInteger("level_${levelId}_medals", medals)
-                Gdx.app.log("Score", "NEW MEDALS for Level $levelId: $medals (${getMedalName()})")
+                if (Constants.DEBUG_LOGS) {
+                    Gdx.app.log("Score", "NEW MEDALS for Level $levelId: $medals (${getMedalName()})")
+                }
             }
 
             prefs.flush()
-            Gdx.app.log("Score", "NEW HIGHSCORE for Level $levelId: $currentScore (Rank: ${getRank()})")
+            if (Constants.DEBUG_LOGS) {
+                Gdx.app.log("Score", "NEW HIGHSCORE for Level $levelId: $currentScore (Rank: ${getRank()})")
+            }
         }
     }
 }

@@ -32,7 +32,7 @@ class LaneLayout(
 
     fun render(shapeRenderer: ShapeRenderer, screenWidth: Float, cameraX: Float) {
         // Trennlinie zwischen den Lanes
-        shapeRenderer.color = Color(1f, 1f, 1f, 0.1f)
+        shapeRenderer.setColor(1f, 1f, 1f, 0.1f)
         val y = laneHeight
         shapeRenderer.rect(cameraX, y - 0.02f, screenWidth, 0.04f)
     }

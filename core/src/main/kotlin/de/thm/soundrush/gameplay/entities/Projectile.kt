@@ -61,7 +61,7 @@ class Projectile(
 
         // Laser-Glow (farbig)
         val glowColor = if (lane == 1) Color.CYAN else Color.MAGENTA
-        shapeRenderer.color = Color(glowColor.r, glowColor.g, glowColor.b, 0.4f)
+        shapeRenderer.setColor(glowColor.r, glowColor.g, glowColor.b, 0.4f)
         shapeRenderer.rect(
             x - width / 2f, y - height * 1.5f,
             width / 2f, height * 1.5f,
@@ -69,7 +69,7 @@ class Projectile(
             1f, 1f, rotation
         )
 
-        shapeRenderer.color = Color.WHITE
+        shapeRenderer.setColor(Color.WHITE)
         shapeRenderer.rect(
             x - width / 2f, y - height / 2f,
             width / 2f, height / 2f,

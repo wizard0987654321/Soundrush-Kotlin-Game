@@ -62,8 +62,13 @@ class LevelController(
     }
 
     fun cleanUp(currentTime: Float) {
-        activeNotes.removeAll { note ->
-            note.isFinished && (currentTime - note.targetTime) > cleanupThreshold
+        var i = activeNotes.size - 1
+        while (i >= 0) {
+            val note = activeNotes[i]
+            if (note.isFinished && (currentTime - note.targetTime) > cleanupThreshold) {
+                activeNotes.removeAt(i)
+            }
+            i--
         }
     }
 
@@ -73,9 +78,16 @@ class LevelController(
     }
 
     fun getNextUnhitNote(lane: Int): Note? {
-        return activeNotes
-            .filter { !it.isFinished && it.laneIndex == lane }
-            .minByOrNull { it.targetTime }
+        var best: Note? = null
+        var bestTime = Float.MAX_VALUE
+        for (note in activeNotes) {
+            if (note.isFinished || note.laneIndex != lane) continue
+            if (note.targetTime < bestTime) {
+                bestTime = note.targetTime
+                best = note
+            }
+        }
+        return best
     }
 
     fun getLastNoteTime(): Float {

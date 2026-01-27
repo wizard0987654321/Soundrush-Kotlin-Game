@@ -10,18 +10,34 @@ import de.thm.soundrush.util.Constants
 
 object NoteRenderer {
 
-    fun renderSprite(note: Note, batch: SpriteBatch, texture: Texture, currentTime: Float) {
+    fun renderSprite(
+        note: Note,
+        batch: SpriteBatch,
+        texture: Texture,
+        currentTime: Float,
+        highlight: Boolean
+    ) {
         val x = note.getX(currentTime)
 
         // Culling
         if (x > Constants.WORLD_WIDTH + 2f) return
         if (x < Constants.HIT_ZONE_X - 2f) return
 
-        // If hit successfully, don't draw (an effect usually plays instead)
+        // If hit successfully, draw a short "pop" effect, then disappear
         if (note.hitResult == HitResult.PERFECT ||
             note.hitResult == HitResult.GOOD ||
             note.hitResult == HitResult.OKAY
         ) {
+            val timeSinceHit = currentTime - note.hitTime
+            val popDuration = 0.12f
+            if (timeSinceHit in 0f..popDuration) {
+                val progress = timeSinceHit / popDuration
+                val alpha = ((1f - progress) * 0.8f).coerceIn(0f, 1f)
+                val popScale = 2.0f - (progress * 0.6f)
+                batch.setColor(Color.GOLD.r, Color.GOLD.g, Color.GOLD.b, alpha)
+                drawCentered(batch, texture, x, note.laneCenterY, Constants.noteSize * popScale)
+                batch.setColor(Color.WHITE)
+            }
             return
         }
 
@@ -39,69 +55,28 @@ object NoteRenderer {
             return
         }
 
-        val baseColor = if (note.laneIndex == 1) Color.CYAN else Color.MAGENTA
+        val baseColor = if (highlight) Color.GOLD else if (note.laneIndex == 1) Color.CYAN else Color.MAGENTA
         val radius = noteSize / 2f
-
-        // === TRAIL ===
-        renderTrail(note, batch, texture, x, radius, baseColor)
+        val outerAlpha = 0.22f
+        val outerScale = 1.6f
+        val innerScale = 1.2f
+        val r = baseColor.r
+        val g = baseColor.g
+        val b = baseColor.b
 
         // === MAIN BODY ===
-        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 0.3f)
-        drawCentered(batch, texture, x, note.laneCenterY, radius * 2.8f)
+        batch.setColor(r, g, b, outerAlpha)
+        drawCentered(batch, texture, x, note.laneCenterY, radius * outerScale)
 
-        batch.setColor(baseColor.r, baseColor.g, baseColor.b, 1f)
-        drawCentered(batch, texture, x, note.laneCenterY, radius * 2f)
+        batch.setColor(r, g, b, 1f)
+        drawCentered(batch, texture, x, note.laneCenterY, radius * innerScale)
 
         batch.setColor(Color.WHITE)
     }
 
     fun renderApproachRing(note: Note, shape: ShapeRenderer, currentTime: Float) {
-        val x = note.getX(currentTime)
-
-        // Culling & logic checks
-        if (x > Constants.WORLD_WIDTH + 2f) return
-        if (x < Constants.HIT_ZONE_X - 2f) return
-        if (note.hitResult != HitResult.NONE) return
-
-        val timeDiff = note.targetTime - currentTime
-        if (timeDiff !in 0f..0.8f) return
-
-        val noteSize = Constants.noteSize
-        val radius = noteSize / 2f
-
-        val t = (timeDiff / 0.8f).coerceIn(0f, 1f)
-        val ringRadius = radius + (radius * 1.5f) * t
-        val alpha = 0.9f * t
-
-        val baseColor = if (note.laneIndex == 1) Color.CYAN else Color.MAGENTA
-
-        shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha)
-        shape.circle(x, note.laneCenterY, ringRadius, 32)
-
-        shape.setColor(baseColor.r, baseColor.g, baseColor.b, alpha * 0.3f)
-        shape.circle(x, note.laneCenterY, ringRadius * 1.2f, 32)
-    }
-
-    private fun renderTrail(
-        note: Note,
-        batch: SpriteBatch,
-        texture: Texture,
-        x: Float,
-        radius: Float,
-        baseColor: Color
-    ) {
-        val trailLength = 1.8f
-        val trailSegments = 4
-
-        for (i in 0 until trailSegments) {
-            val progress = i.toFloat() / trailSegments
-            val segmentX = x + (progress * trailLength)
-            val segmentAlpha = 0.4f * (1f - progress)
-            val segmentSize = (radius * 2f) * (0.8f - progress * 0.5f)
-
-            batch.setColor(baseColor.r, baseColor.g, baseColor.b, segmentAlpha)
-            drawCentered(batch, texture, segmentX, note.laneCenterY, segmentSize)
-        }
+        // Disabled: approach circles removed for cleaner visuals.
+        return
     }
 
     private fun drawCentered(batch: SpriteBatch, texture: Texture, cx: Float, cy: Float, size: Float) {

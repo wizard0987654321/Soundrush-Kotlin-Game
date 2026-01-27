@@ -3,7 +3,6 @@ package de.thm.soundrush.audio
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
 import com.badlogic.gdx.utils.JsonReader
-import kotlin.math.abs
 
 /**
  * AudioManager for Spotlight-only levels.
@@ -25,11 +24,11 @@ class AudioManager {
     private val mutedVolume = 0.0f
 
     private var isPlaying = false
-    private var syncCooldown = 0f
+    private var fadeInTimer = 0f
     private var savedPosition = 0f
-    private var syncTimer = 0f  // Only sync every N frames
 
     var isMelodyActive = false
+
 
     val position: Float
         get() {
@@ -156,6 +155,8 @@ class AudioManager {
 
     fun play() {
         if (instrumentTracks.isEmpty() && backgroundMusic == null) return
+
+        // Start all tracks together at volume 0, then fade in
         backgroundMusic?.apply {
             volume = 0f
             play()
@@ -166,13 +167,12 @@ class AudioManager {
         }
 
         isPlaying = true
-        syncCooldown = 0.5f
+        fadeInTimer = 0.5f  // Fade in over 0.5 seconds
     }
 
     fun pause() {
         val master = getMasterTrack() ?: return
 
-        // Always save position, even if already paused (fixes resume->pause->resume bug)
         if (master.isPlaying || isPlaying) {
             savedPosition = master.position
         }
@@ -187,74 +187,36 @@ class AudioManager {
     fun resume() {
         if (instrumentTracks.isEmpty() && backgroundMusic == null) return
 
-        try {
-            // Timeout protection: max 100ms for all position-setting operations
-            val startTime = System.currentTimeMillis()
-
-            // Set background position with exception handling
-            backgroundMusic?.let { bg ->
-                try {
-                    bg.position = savedPosition
-                } catch (e: Exception) {
-                    Gdx.app.error("AudioManager", "Failed to set background position", e)
-                }
-            }
-
-            // Set spotlight positions with timeout check
-            for ((name, music) in instrumentTracks) {
-                // Check timeout: skip remaining tracks if taking too long
-                if (System.currentTimeMillis() - startTime > 100) {
-                    Gdx.app.error("AudioManager", "Resume timeout, skipping remaining tracks")
-                    break
-                }
-
-                try {
-                    music.position = savedPosition
-                } catch (e: Exception) {
-                    Gdx.app.error("AudioManager", "Failed to set $name position", e)
-                }
-            }
-
-            // Play all tracks
-            backgroundMusic?.play()
-            for ((_, music) in instrumentTracks) {
-                music.play()
-            }
-
-            isPlaying = true
-            syncCooldown = 0.1f
-
-            val elapsed = System.currentTimeMillis() - startTime
-            Gdx.app.log("AudioManager", "Resume completed in ${elapsed}ms")
-
-        } catch (e: Exception) {
-            Gdx.app.error("AudioManager", "Resume failed completely", e)
-            isPlaying = false
+        // Resume all paused tracks (libGDX play() on paused track = resume)
+        backgroundMusic?.play()
+        for ((_, music) in instrumentTracks) {
+            music.play()
         }
+
+        isPlaying = true
+        // No fade-in or sync needed on resume - tracks resume from paused position
     }
 
     fun update(delta: Float) {
         val master = getMasterTrack()
         if (!isPlaying || master == null || !master.isPlaying) return
 
-        if (syncCooldown > 0f) {
-            syncCooldown -= delta
-            val fadeProgress = 1f - (syncCooldown / 0.5f)
-            backgroundMusic?.volume = (fadeProgress * backgroundVolume).coerceIn(0f, backgroundVolume)
-            for ((_, music) in instrumentTracks) {
-                music.volume = (fadeProgress * backgroundVolume).coerceIn(0f, backgroundVolume)
+        // Fade-in after initial play()
+        if (fadeInTimer > 0f) {
+            fadeInTimer -= delta
+            val fadeProgress = 1f - (fadeInTimer / 0.5f).coerceIn(0f, 1f)
+
+            backgroundMusic?.volume = fadeProgress * backgroundVolume
+            for ((instrument, music) in instrumentTracks) {
+                val isSpotlight = instrument == currentSpotlightInstrument
+                val targetVol = if (isSpotlight && isMelodyActive) spotlightVolume else backgroundVolume
+                music.volume = fadeProgress * targetVol
             }
             return
         }
 
         updateSpotlight(delta)
-
-        // OPTIMIZATION: Only sync every 0.1 seconds instead of every frame
-        syncTimer += delta
-        if (syncTimer >= 0.1f) {
-            syncTracks()
-            syncTimer = 0f
-        }
+        // No track syncing - tracks started together stay in sync naturally
     }
 
     private fun updateSpotlight(delta: Float) {
@@ -283,32 +245,6 @@ class AudioManager {
             val fadeSpeed = if (targetVolume > currentVolume) 6f else 3f
             val newVolume = currentVolume + (targetVolume - currentVolume) * fadeSpeed * delta
             music.volume = newVolume.coerceIn(mutedVolume, spotlightVolume)
-        }
-    }
-
-    private fun syncTracks() {
-        val master = getMasterTrack() ?: return
-        if (!master.isPlaying) return
-
-        val masterPosition = master.position
-
-        backgroundMusic?.let { bg ->
-            if (bg != master && bg.isPlaying) {
-                val drift = abs(masterPosition - bg.position)
-                if (drift > 0.05f) {
-                    bg.position = masterPosition
-                }
-            }
-        }
-
-        // OPTIMIZATION: Only sync tracks that are audible (volume > 0)
-        for ((instrument, music) in instrumentTracks) {
-            if (!music.isPlaying || music.volume < 0.01f) continue
-
-            val drift = abs(masterPosition - music.position)
-            if (drift > 0.05f) {
-                music.position = masterPosition
-            }
         }
     }
 

@@ -29,11 +29,11 @@ class MuzzleFlash(
         val color = if (lane == 1) Color.CYAN else Color.MAGENTA
 
         // Heller Kern
-        shapeRenderer.color = Color(1f, 1f, 1f, alpha)
+        shapeRenderer.setColor(1f, 1f, 1f, alpha)
         shapeRenderer.circle(x, y, size * 0.5f)
 
         // Farbiger Glow
-        shapeRenderer.color = Color(color.r, color.g, color.b, alpha * 0.7f)
+        shapeRenderer.setColor(color.r, color.g, color.b, alpha * 0.7f)
         shapeRenderer.circle(x, y, size)
     }
 }
