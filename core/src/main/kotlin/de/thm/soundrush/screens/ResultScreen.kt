@@ -105,35 +105,23 @@ class ResultScreen(
         container.add(titleLabel).expandX().align(Align.center).row()
         container.add(levelLabel).expandX().align(Align.center).padTop(10f).padBottom(40f).row()
 
-        // RANG + STATS + MEDALLIEN
         val middleTable = Table()
 
-        // Rang (links)
-        val rankLabel = Label(scoreManager.getRank(), skin, "rank")
-        rankLabel.color = getRankColor()
-        rankLabel.setAlignment(Align.center)
-
-        val rankSubtext = Label("RANK", skin, "small")
-        rankSubtext.setAlignment(Align.center)
-
-        // Medallien unter dem Rank - MIT TEXT!
+        // Medaille (groß links)
         val medals = scoreManager.getMedals()
-        val medalText = when (medals) {
-            4 -> "PLATIN"
-            3 -> "GOLD"
-            2 -> "SILBER"
-            1 -> "BRONZE"
-            else -> "KEINE"
-        }
+        val medalText = scoreManager.getMedalName()
+
         val medalLabel = Label(medalText, skin)
-        medalLabel.setFontScale(2f)
+        medalLabel.setFontScale(5f) // Schön groß machen
         medalLabel.color = getMedalColor(medals)
         medalLabel.setAlignment(Align.center)
 
-        val rankTable = Table()
-        rankTable.add(rankLabel).row()
-        rankTable.add(rankSubtext).padTop(10f).row()
-        rankTable.add(medalLabel).padTop(20f)
+        val medalSubtext = Label("MEDAL EARNED", skin, "small")
+        medalSubtext.setAlignment(Align.center)
+
+        val leftContainer = Table()
+        leftContainer.add(medalLabel).row()
+        leftContainer.add(medalSubtext).padTop(10f)
 
         // Stats (rechts)
         val statsTable = Table()
@@ -142,9 +130,10 @@ class ResultScreen(
         addStatRow(statsTable, "SCORE", "${scoreManager.currentScore}", Color.WHITE)
         addStatRow(statsTable, "ACCURACY", String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor())
         addStatRow(statsTable, "MAX COMBO", "${scoreManager.maxCombo}x", Color.YELLOW)
-        addStatRow(statsTable, "MEDALS", "$medals / 4", getMedalColor(medals))
+        // Zeigt nur die Accuracy als "Rank" Info klein an, falls gewünscht
+        addStatRow(statsTable, "PERFORMANCE", scoreManager.getRank(), getRankColor())
 
-        middleTable.add(rankTable).width(300f).padRight(60f)
+        middleTable.add(leftContainer).width(400f).padRight(60f)
         middleTable.add(statsTable).expandX().fillX()
 
         container.add(middleTable).expandX().fillX().padBottom(50f).row()

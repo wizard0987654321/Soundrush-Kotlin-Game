@@ -115,7 +115,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                             game.assets.playClick()
                             game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, LevelOptionsScreen(game, level.id)))
                         } else {
-                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt! Benötigt ${LevelProgressRepository.getMedalsNeeded(level.id)} Medallien.")
+                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt!")
                         }
                         return true
                     }
@@ -176,12 +176,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val centerY = camera.position.y
 
         game.batch.begin()
-
         renderCards(centerX, centerY)
         renderTitle(centerX, centerY)
         renderPager(centerX, centerY)
         renderBackButton()
-
         game.batch.end()
     }
 
@@ -242,7 +240,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val touchPos = getTouchWorldPos()
         val isBackPressed = Gdx.input.isTouched && backButton.contains(touchPos.x, touchPos.y)
         val tex = if (isBackPressed) backPressedTexture else backTexture
-
         game.batch.draw(tex, backButton.x, backButton.y, backButton.width, backButton.height)
     }
 
@@ -274,92 +271,76 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private fun renderCardText(level: de.thm.soundrush.data.Level, x: Float, y: Float, w: Float, h: Float) {
         val pad = 60f
 
-        // Difficulty oben rechts
-        font.data.setScale(4f)
+        // 1. DIFFICULTY (Oben Rechts)
+        font.data.setScale(3.5f)
         font.color = getDifficultyColor(level.difficulty)
-        drawTopRight(level.difficulty, x, y, w, h, pad)
+        drawTopRight(level.difficulty.uppercase(), x, y, w, h, pad)
 
-        // Medallien oben links - MIT TEXT!
+        // 2. MEDAILLE (Oben Links)
         val medals = LevelProgressRepository.getMedals(level.id)
         if (medals > 0) {
             font.data.setScale(3.5f)
-            val medalText = when (medals) {
-                4 -> "PLATIN"
-                3 -> "GOLD"
-                2 -> "SILBER"
-                1 -> "BRONZE"
-                else -> ""
-            }
             font.color = getMedalColor(medals)
-            drawTopLeft(medalText, x, y, w, h, pad)
+            drawTopLeft(getLevelMedalName(medals), x, y, w, h, pad)
         }
 
-        // Titel unten links
-        font.data.setScale(4f)
-        font.color = Color.WHITE
-        drawBottomLeft(level.name, x, y, pad, baseline = 180f)
+        // --- 3. LEVEL NAME (GOLD & GROSS) ---
+        font.data.setScale(5.5f)
+        font.color = Color.GOLD
+        // Baseline auf 250 angehoben, um massig Platz nach unten zu schaffen
+        drawBottomLeft(level.name, x, y, pad, baseline = 250f)
 
-        // Lock-Status wenn nicht freigeschaltet
+        // --- STATS BLOCK (Farbschema: Soft-Blue / Cyan) ---
+        // Skala etwas kleiner (2.8f statt 3f), damit es edler wirkt
+        font.data.setScale(2.8f)
+
+        // 4. LOCK-STATUS oder HIGHSCORE
         if (!LevelProgressRepository.isUnlocked(level.id)) {
-            font.data.setScale(3f)
-            font.color = Color.RED
-            val needed = LevelProgressRepository.getMedalsNeeded(level.id)
-            val totalMedals = LevelProgressRepository.getTotalMedals()
-            drawBottomLeft("LOCKED: $totalMedals/$needed Medallien", x, y, pad, baseline = 130f)
+            font.color = Color.FIREBRICK
+            val threshold = LevelProgressRepository.getRequiredThreshold(level.id)
+            val total = LevelProgressRepository.getTotalMedals()
+            drawBottomLeft("LOCKED: $total / $threshold Medals", x, y, pad, baseline = 180f)
         } else {
-            // Highscore anzeigen
-            font.data.setScale(3f)
-            font.color = Color.CYAN
+            font.color = Color.WHITE
             val hs = LevelProgressRepository.getHighscore(level.id)
-            drawBottomLeft(if (hs > 0) "Highscore: $hs" else "Highscore: ---", x, y, pad, baseline = 130f)
+            drawBottomLeft("Highscore: ${if (hs > 0) hs else "---"}", x, y, pad, baseline = 180f)
         }
 
-        // Accuracy
-        font.data.setScale(3f)
+        // 5. ACCURACY (In sanftem Cyan/Hellblau)
         val acc = LevelProgressRepository.getAccuracy(level.id)
-        font.color = if (acc > 0) getAccuracyColor(acc) else Color.GRAY
-        drawBottomLeft(if (acc > 0) "Accuracy: ${String.format("%.1f%%", acc)}" else "Accuracy: ---", x, y, pad, baseline = 80f)
+        font.color = Color(0.4f, 0.8f, 1f, 1f) // Schönes Soft-Cyan
+        drawBottomLeft("Accuracy: ${String.format("%.1f%%", acc)}", x, y, pad, baseline = 120f)
 
-        // Rank
-        font.data.setScale(3f)
+        // 6. RANK (In einem etwas tieferen Blau)
         val r = LevelProgressRepository.getRank(level.id)
-        font.color = if (r != "-") getRankColor(r) else Color.GRAY
-        drawBottomLeft("Rank: $r", x, y, pad, baseline = 30f)
+        font.color = Color(0.3f, 0.6f, 0.9f, 1f) // Steel Blue
+        drawBottomLeft("Rank: $r", x, y, pad, baseline = 60f)
 
+        // Reset
         font.color = Color.WHITE
+    }
+    private fun getLevelMedalName(medals: Int): String = when(medals) {
+        4 -> "PLATIN"
+        3 -> "GOLD"
+        2 -> "SILVER"
+        1 -> "BRONZE"
+        else -> ""
     }
 
     private fun getMedalColor(medals: Int): Color = when (medals) {
-        4 -> Color(0.7f, 0.9f, 1f, 1f)  // Hellblau (Platin)
+        4 -> Color(0.7f, 0.9f, 1f, 1f)
         3 -> Color.GOLD
-        2 -> Color(0.75f, 0.75f, 0.75f, 1f)  // Silber
-        1 -> Color(0.8f, 0.5f, 0.2f, 1f)  // Bronze
+        2 -> Color(0.75f, 0.75f, 0.75f, 1f)
+        1 -> Color(0.8f, 0.5f, 0.2f, 1f)
         else -> Color.GRAY
     }
 
-    private fun getAccuracyColor(acc: Float): Color = when {
-        acc >= 95f -> Color.GOLD
-        acc >= 85f -> Color.GREEN
-        acc >= 75f -> Color.YELLOW
-        acc >= 65f -> Color.ORANGE
-        else -> Color.RED
-    }
-
-    private fun getDifficultyColor(diff: String): Color = when (diff) {
-        "Easy" -> Color.GREEN
-        "Medium" -> Color.YELLOW
-        "Hard" -> Color.ORANGE
-        "Expert" -> Color.RED
+    private fun getDifficultyColor(diff: String): Color = when (diff.lowercase()) {
+        "easy" -> Color.GREEN
+        "medium" -> Color.YELLOW
+        "hard" -> Color.ORANGE
+        "expert" -> Color.RED
         else -> Color.WHITE
-    }
-
-    private fun getRankColor(rank: String): Color = when (rank) {
-        "S+", "S" -> Color.GOLD
-        "A" -> Color(0.75f, 0.75f, 0.75f, 1f)
-        "B" -> Color(0.8f, 0.5f, 0.2f, 1f)
-        "C" -> Color.ORANGE
-        "D" -> Color.RED
-        else -> Color.GRAY
     }
 
     override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
