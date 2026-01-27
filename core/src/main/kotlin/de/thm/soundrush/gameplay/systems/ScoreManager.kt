@@ -35,14 +35,13 @@ class ScoreManager(
     val totalNotes: Int
         get() = perfectHits + goodHits + okayHits + missedNotes
 
-    // NEU: Medallien-Berechnung basierend auf Accuracy
     fun getMedals(): Int {
         return when {
-            accuracy >= 80f -> 4  // 💎 Platin
-            accuracy >= 70f -> 3  // 🥇 Gold
-            accuracy >= 60f -> 2  // 🥈 Silber
-            accuracy >= 40f -> 1  // 🥉 Bronze
-            else -> 0
+            accuracy >= 95f -> 4  // PLATIN (Entspricht A und höher)
+            accuracy >= 85f -> 3  // GOLD (Entspricht B)
+            accuracy >= 70f -> 2  // SILBER (Entspricht C)
+            accuracy >= 50f -> 1  // BRONZE (Entspricht D)
+            else -> 0             // KEINE (Entspricht F)
         }
     }
 
@@ -103,6 +102,8 @@ class ScoreManager(
         val acc = accuracy
         val perfectRatio = perfectHits.toFloat() / totalNotes.toFloat()
 
+        // S-Ränge bleiben etwas Besonderes (Full Combo + Perfect Ratio)
+        // Aber die Buchstaben-Ränge A-D sind jetzt identisch mit den Medaillen
         return when {
             perfectRatio >= 0.95f && missedNotes == 0 -> "S+"
             perfectRatio >= 0.90f && missedNotes == 0 -> "S"

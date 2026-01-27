@@ -20,7 +20,8 @@ object LevelProgressRepository {
 
     fun getTotalMedals(): Int {
         var total = 0
-        for (i in 1..4) total += getMedals(i)
+        // Erhöht auf 10, falls du mal mehr Level hinzufügst
+        for (i in 1..10) total += getMedals(i)
         return total
     }
 
@@ -29,19 +30,19 @@ object LevelProgressRepository {
         return when (levelId) {
             1 -> true
             2 -> total >= 2
-            3 -> total >= 5
-            4 -> total >= 9
+            3 -> total >= 6 // Geändert auf 6
+            4 -> total >= 10
             else -> false
         }
     }
 
-    fun getMedalsNeeded(levelId: Int): Int {
-        val total = getTotalMedals()
+    // Zeigt jetzt den festen Schwellenwert an (z.B. "6"), nicht die Differenz
+    fun getRequiredThreshold(levelId: Int): Int {
         return when (levelId) {
             1 -> 0
-            2 -> maxOf(0, 2 - total)
-            3 -> maxOf(0, 5 - total)
-            4 -> maxOf(0, 9 - total)
+            2 -> 2
+            3 -> 6 // Geändert auf 6
+            4 -> 10
             else -> 0
         }
     }
