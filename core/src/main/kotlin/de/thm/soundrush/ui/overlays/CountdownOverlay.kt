@@ -18,10 +18,7 @@ class CountdownOverlay(private val state: CountdownState) {
         val displayNumber = state.displayNumber
         val text = if (displayNumber > 0) displayNumber.toString() else "GO!"
 
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
-        shapeRenderer.color = Color(0f, 0f, 0f, 0.5f)
-        shapeRenderer.rect(0f, 0f, viewport.worldWidth, viewport.worldHeight)
-        shapeRenderer.end()
+        // Removed dark overlay - no dimming during countdown
 
         batch.begin()
         font.color = when (displayNumber) {

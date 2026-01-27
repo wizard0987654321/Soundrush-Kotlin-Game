@@ -252,7 +252,6 @@ class GameScreen(
 
         // Game time runs from 0
         gameTime += delta
-        currentTime = gameTime - musicStartDelay - Constants.AUDIO_LATENCY_OFFSET
 
         // Start music after delay (0 = immediate, 3 = after countdown, 6 = 3s after countdown)
         if (!isPlaying && gameTime >= musicStartDelay) {
@@ -260,16 +259,21 @@ class GameScreen(
             isPlaying = true
         }
 
-        // Block inputs during countdown (first 3 seconds)
-        if (countdownState.isFinished) {
-            val tappedLanes = inputSystem.consumeTappedLanes()
-            if (tappedLanes.isNotEmpty()) {
-                for (lane in tappedLanes) {
-                    collisionSystem.shoot(lane, currentTime)
-                }
-                inputSystem.resetTaps()
-                comboMilestoneTracker.check(scoreManager.combo)
+        // Use audio playback time as master clock once music has started
+        currentTime = if (isPlaying) {
+            audioManager.position - Constants.AUDIO_LATENCY_OFFSET
+        } else {
+            gameTime - musicStartDelay - Constants.AUDIO_LATENCY_OFFSET
+        }
+
+        // Allow inputs even during countdown
+        val tappedLanes = inputSystem.consumeTappedLanes()
+        if (tappedLanes.isNotEmpty()) {
+            for (lane in tappedLanes) {
+                collisionSystem.shoot(lane, currentTime)
             }
+            inputSystem.resetTaps()
+            comboMilestoneTracker.check(scoreManager.combo)
         }
 
         collisionSystem.checkMisses(currentTime)

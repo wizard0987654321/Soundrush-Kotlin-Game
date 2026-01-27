@@ -73,7 +73,7 @@ object LevelCatalog {
             // Custom audio mix: Background louder than default, 6s delay
             spotlightVolume = 0.9f,
             backgroundVolume = 0.9f,  // Increased from default 0.2f
-            musicStartDelay = 4.0f  // 3s countdown + 3s note spawn delay
+            musicStartDelay = 3.5f  // 3s countdown + 3s note spawn delay
         ),
         Level(
             id = 4,
@@ -95,7 +95,10 @@ object LevelCatalog {
             middleLayer2Path = "images/backgrounds/area4.2.png",
 
             frontLayer1Path = "images/backgrounds/sky4.1.png",
-            frontLayer2Path = "images/backgrounds/sky4.2.png"
+            frontLayer2Path = "images/backgrounds/sky4.2.png",
+            spotlightVolume = 0.9f,
+            backgroundVolume = 0.9f,  // Increased from default 0.2f
+            musicStartDelay = 3.0f  // 3s countdown + 3s note spawn delay
         )
     )
 

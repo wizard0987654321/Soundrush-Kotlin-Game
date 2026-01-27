@@ -205,27 +205,90 @@ def smart_reduce(notes, target_nps):
 # Export
 # -----------------------------
 
+def assign_lanes_pitch_based(playable):
+    """
+    Assign lanes based on pitch + timing groups.
+
+    Strategy:
+    1. Group fast consecutive notes (< 0.3s gap) into phrases
+    2. Assign each phrase to a lane based on its average pitch
+    3. High phrases → TOP (lane 1), Low phrases → BOTTOM (lane 0)
+
+    This creates natural grouping that follows the melody contour.
+    Uses Middle C (MIDI 60) as threshold for absolute pitch positioning.
+    """
+    if not playable:
+        return []
+
+    sorted_notes = sorted(playable, key=lambda n: n["t"])
+
+    # Calculate average pitch of ALL notes in this track
+    all_pitches = [n["p"] for n in sorted_notes]
+    average_pitch = sum(all_pitches) / len(all_pitches)
+
+    # Use average as threshold: higher than average → TOP, lower → BOTTOM
+    pitch_threshold = average_pitch
+
+    # Group notes into phrases based on timing gaps
+    phrases = []
+    current_phrase = [sorted_notes[0]]
+
+    for i in range(1, len(sorted_notes)):
+        time_gap = sorted_notes[i]["t"] - sorted_notes[i-1]["t"]
+
+        if time_gap < 0.3:
+            # Continue current phrase
+            current_phrase.append(sorted_notes[i])
+        else:
+            # End phrase, start new one
+            phrases.append(current_phrase)
+            current_phrase = [sorted_notes[i]]
+
+    # Add last phrase
+    if current_phrase:
+        phrases.append(current_phrase)
+
+    # Assign lanes to each phrase based on average pitch
+    lane_assignments = []
+
+    for phrase in phrases:
+        # Calculate average pitch of phrase
+        avg_pitch = sum(n["p"] for n in phrase) / len(phrase)
+
+        # High phrases → TOP, Low phrases → BOTTOM
+        lane = 1 if avg_pitch >= pitch_threshold else 0
+
+        # Assign all notes in phrase to same lane
+        for note in phrase:
+            lane_assignments.append((note, lane))
+
+    return lane_assignments
+
 def generate(tracks, inst, nps, offset):
     raw = tracks.get(inst, [])
-    playable = smart_reduce(raw, nps)
-    
+    instrument_name = inst.split("_ch")[0] if "_ch" in inst else inst
+
+    # If nps is 0, keep ALL notes (no filtering)
+    if nps == 0:
+        playable = raw
+    else:
+        playable = smart_reduce(raw, nps)
+
     out = []
     if playable:
-        # Lane Split Median based only on selected notes
-        med_p = median([n["p"] for n in playable])
-        
-        for i, n in enumerate(playable):
+        # Pitch-based lane assignment: high notes top, low notes bottom
+        lane_assignments = assign_lanes_pitch_based(playable)
+
+        for i, (n, lane) in enumerate(lane_assignments):
             t = n["t"] + offset
             if t < 0: continue
-            
-            lane = 1 if n["p"] >= med_p else 0
-            
+
             out.append({
                 "id": i,
                 "time": round(t, 3),
                 "duration": round(n["d"], 3),
                 "lane": lane,
-                "instrument": inst
+                "instrument": instrument_name
             })
     return out
 
@@ -233,7 +296,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("midi_file")
     parser.add_argument("-o", "--output", default=".")
-    parser.add_argument("--nps", type=float, default=4.0, help="Max Notes Per Second (Difficulty)")
+    parser.add_argument("--nps", type=float, default=0, help="Max Notes Per Second (0 = no filter, keep all notes)")
     parser.add_argument("--offset", type=float, default=0.0, help="Start offset in seconds (use only if needed)")
     parser.add_argument("--prefer", default="piano")
     parser.add_argument("--auto", action="store_true", help="Skip interactive selection")
@@ -276,9 +339,11 @@ def main():
                 pitches = [n["p"] for n in channel_notes]
                 min_pitch = min(pitches)
                 max_pitch = max(pitches)
+                first_note_time = min(n["t"] for n in channel_notes)
 
                 print(f"  [{i}] {track_name.upper():<20} ({note_count} notes)")
                 print(f"      Program: {program:<3} | Pitch range: {min_pitch}-{max_pitch} | Channel: {channel_notes[0]['channel']}")
+                print(f"      First note: {first_note_time:.3f}s")
 
         print("=" * 60)
 
@@ -319,34 +384,33 @@ def main():
         for i, note in enumerate(sorted_notes[:5]):
             print(f"  Note {i+1}: t={note['t']:.3f}s, pitch={note['p']}, duration={note['d']:.3f}s")
 
-    # Auto-detect silence offset (first note time)
-    if raw_notes and args.offset == 0.0:
-        first_note_time = min(n["t"] for n in raw_notes)
-        if first_note_time > 0.5:  # More than 0.5s silence at start
-            print(f"\n⚠ Detected {first_note_time:.2f}s silence at start!")
-            print(f"   Automatically removing silence (shifting notes to t=0)")
-            args.offset = -first_note_time  # Negative offset to shift back
-
     data = generate(tracks, selected, args.nps, args.offset)
     
     os.makedirs(args.output, exist_ok=True)
     with open(os.path.join(args.output, "level_data.json"), "w") as f:
         json.dump(data, f, indent=2)
     
-    tl = {"segments": [{"start": 0, "end": 999, "instrument": selected}], "tracks": [{"name": selected}]}
+    instrument_name = selected.split("_ch")[0] if "_ch" in selected else selected
+    tl = {"segments": [{"start": 0, "end": 999, "instrument": instrument_name}], "tracks": [{"name": instrument_name}]}
     with open(os.path.join(args.output, "spotlight_timeline.json"), "w") as f:
         json.dump(tl, f, indent=2)
 
-    print(f"Generated {len(data)} smart rhythmic notes.")
+    if args.nps == 0:
+        print(f"Generated {len(data)} notes (ALL notes, no filtering).")
+    else:
+        print(f"Generated {len(data)} filtered notes (max {args.nps} NPS).")
 
     # Export Instructions
     print("\n" + "=" * 60)
     print("EXPORT INSTRUCTIONS FOR DAW (e.g., FL Studio, Ableton)")
     print("=" * 60)
 
+    # Extract instrument name without channel suffix (piano_ch3 -> piano)
+    instrument_name = selected.split("_ch")[0] if "_ch" in selected else selected
+
     other_instruments = [name for name in tracks.keys() if name != selected]
 
-    print(f"\n1. Export '{selected}.ogg':")
+    print(f"\n1. Export '{instrument_name}.ogg':")
     print(f"   -> Solo track: {selected.upper()}")
     print(f"   -> This is the spotlight instrument (playable notes)")
 
