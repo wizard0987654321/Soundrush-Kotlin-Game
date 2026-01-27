@@ -20,8 +20,8 @@ class AudioManager {
     private var backgroundStem = "background"
     private val spotlightCandidates = mutableSetOf<String>()
 
-    private val spotlightVolume = 0.9f
-    private val backgroundVolume = 0.2f
+    private var spotlightVolume = 0.9f  // Can be customized per-level
+    private var backgroundVolume = 0.2f  // Can be customized per-level
     private val mutedVolume = 0.0f
 
     private var isPlaying = false
@@ -48,12 +48,28 @@ class AudioManager {
      *
      * @param levelFolder Path to the level folder (e.g., "levels/level_2")
      */
-    fun loadLevel(levelFolder: String) {
+    fun loadLevel(levelFolder: String, spotlightVol: Float = 0.9f, backgroundVol: Float = 0.2f) {
+        // Stop and dispose all old tracks BEFORE clearing
+        for ((_, music) in instrumentTracks) {
+            music.stop()
+            music.dispose()
+        }
         instrumentTracks.clear()
+
         spotlightSegments.clear()
         spotlightCandidates.clear()
+
+        backgroundMusic?.stop()
         backgroundMusic?.dispose()
         backgroundMusic = null
+
+        // Reset playback state
+        isPlaying = false
+        savedPosition = 0f
+
+        // Set per-level volume settings
+        this.spotlightVolume = spotlightVol
+        this.backgroundVolume = backgroundVol
 
         val timelinePath = "$levelFolder/spotlight_timeline.json"
         val timelineFile = Gdx.files.internal(timelinePath)

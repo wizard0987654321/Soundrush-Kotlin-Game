@@ -57,6 +57,8 @@ class GameScreen(
     private lateinit var gameplayRenderer: GameplayRenderer
 
     private var isPaused = false
+    private var gameTime = 0f  // Game time starts at 0
+    private var musicStartDelay = 0f  // Per-level music start delay (loaded from Level)
     private lateinit var pauseOverlay: PauseOverlay
 
     private val btnPause: Texture get() = game.assets.getButton("pause")
@@ -119,7 +121,10 @@ class GameScreen(
     private fun initSystems(levelData: de.thm.soundrush.data.Level) {
         levelController.loadLevel(levelData.levelDataPath)
         val levelFolder = levelData.levelDataPath.substringBeforeLast("/")
-        audioManager.loadLevel(levelFolder)
+        audioManager.loadLevel(levelFolder, levelData.spotlightVolume, levelData.backgroundVolume)
+
+        // Load per-level music start delay
+        musicStartDelay = levelData.musicStartDelay
 
         inputSystem = InputSystem()
 
@@ -240,26 +245,31 @@ class GameScreen(
 
         if(isGameFinished) return
 
-        if (!isPlaying) {
+        // Update countdown (but don't pause game logic)
+        if (!countdownState.isFinished) {
+            countdownState.update(delta)
+        }
+
+        // Game time runs from 0
+        gameTime += delta
+        currentTime = gameTime - musicStartDelay - Constants.AUDIO_LATENCY_OFFSET
+
+        // Start music after delay (0 = immediate, 3 = after countdown, 6 = 3s after countdown)
+        if (!isPlaying && gameTime >= musicStartDelay) {
             audioManager.play()
             isPlaying = true
         }
 
-        if (!countdownState.isFinished) {
-            countdownState.update(delta)
-            return
-        }
-
-        val songPosition = audioManager.position
-        currentTime = max(0f, songPosition - Constants.AUDIO_LATENCY_OFFSET)
-
-        val tappedLanes = inputSystem.consumeTappedLanes()
-        if (tappedLanes.isNotEmpty()) {
-            for (lane in tappedLanes) {
-                collisionSystem.shoot(lane, currentTime)
+        // Block inputs during countdown (first 3 seconds)
+        if (countdownState.isFinished) {
+            val tappedLanes = inputSystem.consumeTappedLanes()
+            if (tappedLanes.isNotEmpty()) {
+                for (lane in tappedLanes) {
+                    collisionSystem.shoot(lane, currentTime)
+                }
+                inputSystem.resetTaps()
+                comboMilestoneTracker.check(scoreManager.combo)
             }
-            inputSystem.resetTaps()
-            comboMilestoneTracker.check(scoreManager.combo)
         }
 
         collisionSystem.checkMisses(currentTime)

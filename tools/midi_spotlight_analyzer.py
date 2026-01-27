@@ -70,29 +70,50 @@ def parse_midi(path):
     mid = mido.MidiFile(path, clip=True)
     tmap = TempoMap(mid)
     notes = []
+
+    # Extract track names from MIDI
+    track_names = {}
+    for i, track in enumerate(mid.tracks):
+        for msg in track:
+            if msg.type == 'track_name':
+                track_names[i] = msg.name
+                break
+
     msgs = mido.merge_tracks(mid.tracks)
     progs = {i:0 for i in range(16)}
     active = {}
     tick = 0
-    
+
     for msg in msgs:
         tick += msg.time
         if msg.type == 'program_change':
             progs[msg.channel] = msg.program
         elif msg.type == 'note_on' and msg.velocity > 0:
-            active[(msg.channel, msg.note)] = (tmap.tick_to_time(tick), msg.velocity, progs[msg.channel])
+            active[(msg.channel, msg.note)] = (tmap.tick_to_time(tick), msg.velocity, progs[msg.channel], msg.channel)
         elif msg.type == 'note_off' or (msg.type == 'note_on' and msg.velocity == 0):
             k = (msg.channel, msg.note)
             if k in active:
-                s, vel, p = active.pop(k)
+                s, vel, p, ch = active.pop(k)
                 e = tmap.tick_to_time(tick)
                 dur = e - s
-                if dur > 0.02: 
-                    base = get_name(p, msg.channel)
-                    for m in MERGE_BASES: 
+                if dur > 0.02:
+                    base = get_name(p, ch)
+                    for m in MERGE_BASES:
                         if m in base: base = m
-                    notes.append({"name": base, "t": s, "d": dur, "p": msg.note, "v": vel})
-    return notes
+
+                    # Keep channels separate (don't merge)
+                    track_name = f"{base}_ch{ch}"
+                    notes.append({
+                        "name": track_name,
+                        "t": s,
+                        "d": dur,
+                        "p": msg.note,
+                        "v": vel,
+                        "channel": ch,
+                        "program": p
+                    })
+
+    return notes, track_names
 
 def group_tracks(notes):
     g = {}
@@ -213,34 +234,98 @@ def main():
     parser.add_argument("midi_file")
     parser.add_argument("-o", "--output", default=".")
     parser.add_argument("--nps", type=float, default=4.0, help="Max Notes Per Second (Difficulty)")
-    parser.add_argument("--offset", type=float, default=0.0)
+    parser.add_argument("--offset", type=float, default=0.0, help="Start offset in seconds (use only if needed)")
     parser.add_argument("--prefer", default="piano")
+    parser.add_argument("--auto", action="store_true", help="Skip interactive selection")
     args = parser.parse_args()
 
     print(f"Reading {args.midi_file}...")
-    try: notes = parse_midi(args.midi_file)
-    except Exception as e: return print(e)
-    
+    try:
+        notes, track_names = parse_midi(args.midi_file)
+    except Exception as e:
+        return print(e)
+
     tracks = group_tracks(notes)
-    
-    # Auto-Select
+
     candidates = list(tracks.keys())
     if not candidates: return print("No tracks found.")
-    
-    selected = None
-    # Check preferred
-    wanted = [p.strip() for p in args.prefer.split(",")]
-    for w in wanted:
-        for c in candidates:
-            if w in c: 
-                selected = c
-                break
-        if selected: break
-    
-    if not selected:
-        selected = max(candidates, key=lambda c: len(tracks[c]))
-        
-    print(f"Selected Instrument: {selected} ({len(tracks[selected])} raw notes)")
+
+    # Show MIDI track names if available
+    if track_names:
+        print("\n" + "=" * 60)
+        print("MIDI TRACK NAMES (from file):")
+        print("=" * 60)
+        for idx, name in track_names.items():
+            print(f"  Track {idx}: {name}")
+        print("=" * 60)
+
+    # Interactive Track Selection
+    if not args.auto:
+        print("\n" + "=" * 60)
+        print("FOUND INSTRUMENT CHANNELS:")
+        print("=" * 60)
+        sorted_tracks = sorted(candidates, key=lambda c: len(tracks[c]), reverse=True)
+
+        for i, track_name in enumerate(sorted_tracks, 1):
+            channel_notes = tracks[track_name]
+            note_count = len(channel_notes)
+
+            # Get program number and note range
+            if channel_notes:
+                program = channel_notes[0].get("program", 0)
+                pitches = [n["p"] for n in channel_notes]
+                min_pitch = min(pitches)
+                max_pitch = max(pitches)
+
+                print(f"  [{i}] {track_name.upper():<20} ({note_count} notes)")
+                print(f"      Program: {program:<3} | Pitch range: {min_pitch}-{max_pitch} | Channel: {channel_notes[0]['channel']}")
+
+        print("=" * 60)
+
+        # User Input
+        while True:
+            try:
+                choice = input(f"\nSelect spotlight instrument [1-{len(sorted_tracks)}]: ").strip()
+                idx = int(choice) - 1
+                if 0 <= idx < len(sorted_tracks):
+                    selected = sorted_tracks[idx]
+                    break
+                else:
+                    print(f"Please enter a number between 1 and {len(sorted_tracks)}")
+            except (ValueError, KeyboardInterrupt):
+                print("\nAborted.")
+                return
+    else:
+        # Auto-Select (old behavior)
+        selected = None
+        wanted = [p.strip() for p in args.prefer.split(",")]
+        for w in wanted:
+            for c in candidates:
+                if w in c:
+                    selected = c
+                    break
+            if selected: break
+
+        if not selected:
+            selected = max(candidates, key=lambda c: len(tracks[c]))
+
+    print(f"\nSelected Instrument: {selected} ({len(tracks[selected])} raw notes)")
+
+    # Show first 5 note timings for debugging
+    raw_notes = tracks[selected]
+    if raw_notes:
+        sorted_notes = sorted(raw_notes, key=lambda n: n["t"])
+        print("\nFirst 5 notes (raw MIDI times):")
+        for i, note in enumerate(sorted_notes[:5]):
+            print(f"  Note {i+1}: t={note['t']:.3f}s, pitch={note['p']}, duration={note['d']:.3f}s")
+
+    # Auto-detect silence offset (first note time)
+    if raw_notes and args.offset == 0.0:
+        first_note_time = min(n["t"] for n in raw_notes)
+        if first_note_time > 0.5:  # More than 0.5s silence at start
+            print(f"\n⚠ Detected {first_note_time:.2f}s silence at start!")
+            print(f"   Automatically removing silence (shifting notes to t=0)")
+            args.offset = -first_note_time  # Negative offset to shift back
 
     data = generate(tracks, selected, args.nps, args.offset)
     
@@ -253,6 +338,27 @@ def main():
         json.dump(tl, f, indent=2)
 
     print(f"Generated {len(data)} smart rhythmic notes.")
+
+    # Export Instructions
+    print("\n" + "=" * 60)
+    print("EXPORT INSTRUCTIONS FOR DAW (e.g., FL Studio, Ableton)")
+    print("=" * 60)
+
+    other_instruments = [name for name in tracks.keys() if name != selected]
+
+    print(f"\n1. Export '{selected}.ogg':")
+    print(f"   -> Solo track: {selected.upper()}")
+    print(f"   -> This is the spotlight instrument (playable notes)")
+
+    print(f"\n2. Export 'background.ogg':")
+    if other_instruments:
+        print(f"   -> Solo tracks: {', '.join(other_instruments).upper()}")
+    else:
+        print(f"   -> Solo ALL tracks EXCEPT {selected.upper()}")
+    print(f"   -> This is the backing music (always plays)")
+
+    print(f"\n3. Place both files in: {args.output}")
+    print("=" * 60 + "\n")
 
 if __name__ == "__main__":
     main()

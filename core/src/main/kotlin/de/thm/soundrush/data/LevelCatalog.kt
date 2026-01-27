@@ -55,9 +55,9 @@ object LevelCatalog {
             stars = 0,
             unlocked = false,
 
-            levelDataPath = "levels/level_2/level_data.json",
-            musicBackPath = "levels/level_2/backing.ogg",
-            musicLeadPath = "levels/level_2/melody.ogg",
+            levelDataPath = "levels/level_3/level_data.json",
+            musicBackPath = "levels/level_3/backing.ogg",
+            musicLeadPath = "levels/level_3/melody.ogg",
 
             cardBackgroundPath = "images/backgrounds/levelPic3.png",
 
@@ -68,7 +68,12 @@ object LevelCatalog {
             middleLayer2Path = "images/backgrounds/area3.2.png",
 
             frontLayer1Path = "images/backgrounds/sky3.1.png",
-            frontLayer2Path = "images/backgrounds/sky3.2.png"
+            frontLayer2Path = "images/backgrounds/sky3.2.png",
+
+            // Custom audio mix: Background louder than default, 6s delay
+            spotlightVolume = 0.9f,
+            backgroundVolume = 0.9f,  // Increased from default 0.2f
+            musicStartDelay = 4.0f  // 3s countdown + 3s note spawn delay
         ),
         Level(
             id = 4,
@@ -77,9 +82,9 @@ object LevelCatalog {
             stars = 0,
             unlocked = false,
 
-            levelDataPath = "levels/level_2/level_data.json",
-            musicBackPath = "levels/level_2/backing.ogg",
-            musicLeadPath = "levels/level_2/melody.ogg",
+            levelDataPath = "levels/level_4/level_data.json",
+            musicBackPath = "levels/level_4/backing.ogg",
+            musicLeadPath = "levels/level_4/melody.ogg",
 
             cardBackgroundPath = "images/backgrounds/levelPic4.png",
 

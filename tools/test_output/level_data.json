@@ -1,0 +1,618 @@
+[
+  {
+    "id": 0,
+    "time": 0.004,
+    "duration": 0.207,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 1,
+    "time": 0.386,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 2,
+    "time": 0.571,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 3,
+    "time": 0.758,
+    "duration": 0.198,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 4,
+    "time": 1.13,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 5,
+    "time": 1.315,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 6,
+    "time": 1.7,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 7,
+    "time": 1.886,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 8,
+    "time": 2.071,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 9,
+    "time": 2.258,
+    "duration": 0.198,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 10,
+    "time": 2.63,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 11,
+    "time": 2.815,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 12,
+    "time": 3.201,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 13,
+    "time": 3.387,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 14,
+    "time": 3.572,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 15,
+    "time": 3.759,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 16,
+    "time": 4.13,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 17,
+    "time": 4.315,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 18,
+    "time": 4.701,
+    "duration": 0.197,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 19,
+    "time": 4.887,
+    "duration": 0.196,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 20,
+    "time": 5.072,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 21,
+    "time": 5.259,
+    "duration": 0.198,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 22,
+    "time": 5.633,
+    "duration": 0.089,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 23,
+    "time": 5.913,
+    "duration": 0.091,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 24,
+    "time": 6.011,
+    "duration": 1.13,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 25,
+    "time": 7.141,
+    "duration": 0.377,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 26,
+    "time": 7.52,
+    "duration": 1.513,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 27,
+    "time": 9.034,
+    "duration": 0.573,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 28,
+    "time": 9.607,
+    "duration": 0.558,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 29,
+    "time": 10.166,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 30,
+    "time": 10.538,
+    "duration": 1.499,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 31,
+    "time": 12.038,
+    "duration": 1.13,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 32,
+    "time": 13.168,
+    "duration": 0.377,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 33,
+    "time": 13.547,
+    "duration": 0.756,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 34,
+    "time": 14.303,
+    "duration": 0.75,
+    "lane": 0,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 35,
+    "time": 15.056,
+    "duration": 0.756,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 36,
+    "time": 15.812,
+    "duration": 0.742,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 37,
+    "time": 16.556,
+    "duration": 0.756,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 38,
+    "time": 17.312,
+    "duration": 0.742,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 39,
+    "time": 18.441,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 40,
+    "time": 18.813,
+    "duration": 0.375,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 41,
+    "time": 19.188,
+    "duration": 0.381,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 42,
+    "time": 19.571,
+    "duration": 0.388,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 43,
+    "time": 19.959,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 44,
+    "time": 20.331,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 45,
+    "time": 20.702,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 46,
+    "time": 21.459,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 47,
+    "time": 21.831,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 48,
+    "time": 22.203,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 49,
+    "time": 22.575,
+    "duration": 0.384,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 50,
+    "time": 22.96,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 51,
+    "time": 23.331,
+    "duration": 0.373,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 52,
+    "time": 23.705,
+    "duration": 0.377,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 53,
+    "time": 24.468,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 54,
+    "time": 24.84,
+    "duration": 0.375,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 55,
+    "time": 25.215,
+    "duration": 0.381,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 56,
+    "time": 25.598,
+    "duration": 0.388,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 57,
+    "time": 25.986,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 58,
+    "time": 26.358,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 59,
+    "time": 26.73,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 60,
+    "time": 27.486,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 61,
+    "time": 27.858,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 62,
+    "time": 28.23,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 63,
+    "time": 28.987,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 64,
+    "time": 29.359,
+    "duration": 0.373,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 65,
+    "time": 29.732,
+    "duration": 0.377,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 66,
+    "time": 30.495,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 67,
+    "time": 30.867,
+    "duration": 0.375,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 68,
+    "time": 31.242,
+    "duration": 0.381,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 69,
+    "time": 31.625,
+    "duration": 0.388,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 70,
+    "time": 32.013,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 71,
+    "time": 32.385,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 72,
+    "time": 32.757,
+    "duration": 0.37,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 73,
+    "time": 33.514,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 74,
+    "time": 33.885,
+    "duration": 0.373,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 75,
+    "time": 34.259,
+    "duration": 0.377,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 76,
+    "time": 34.638,
+    "duration": 0.384,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 77,
+    "time": 35.394,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 78,
+    "time": 36.138,
+    "duration": 0.384,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 79,
+    "time": 36.894,
+    "duration": 0.371,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 80,
+    "time": 37.638,
+    "duration": 0.198,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 81,
+    "time": 37.837,
+    "duration": 0.197,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 82,
+    "time": 38.023,
+    "duration": 0.185,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 83,
+    "time": 38.395,
+    "duration": 0.198,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 84,
+    "time": 38.582,
+    "duration": 0.196,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 85,
+    "time": 38.767,
+    "duration": 0.196,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 86,
+    "time": 39.139,
+    "duration": 0.159,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  },
+  {
+    "id": 87,
+    "time": 39.895,
+    "duration": 0.147,
+    "lane": 1,
+    "instrument": "piano_ch0"
+  }
+]
