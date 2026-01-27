@@ -124,6 +124,26 @@ class AudioManager {
         } else {
             currentSpotlightInstrument = ""
         }
+
+        // Pre-buffer all tracks to avoid frame spike on first play()
+        prebufferTracks()
+    }
+
+    /**
+     * Pre-start and immediately pause all tracks to initialize OpenAL buffers
+     * and streaming threads. The actual play() call later just resumes cheaply.
+     */
+    private fun prebufferTracks() {
+        backgroundMusic?.apply {
+            volume = 0f
+            play()
+            pause()
+        }
+        for ((_, music) in instrumentTracks) {
+            music.volume = 0f
+            music.play()
+            music.pause()
+        }
     }
 
     private fun parseSpotlightTimeline(timelineFile: com.badlogic.gdx.files.FileHandle) {

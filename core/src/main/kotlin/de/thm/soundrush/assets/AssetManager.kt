@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import de.thm.soundrush.app.PreferencesManager
 import de.thm.soundrush.data.LevelCatalog
 
 class AssetManager {
@@ -128,7 +129,7 @@ class AssetManager {
         try {
             menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmenu_soundtrack.ogg"))
             menuMusic?.isLooping = true
-            menuMusic?.volume = 0.5f
+            menuMusic?.volume = PreferencesManager.masterVolume * PreferencesManager.musicVolume
         } catch (e: Exception) {
             // Ignore
         }
@@ -176,12 +177,18 @@ class AssetManager {
         } catch (e: Exception) {
             Gdx.app.error("AssetManager", "Error loading sounds: ${e.message}")
         }
+
+        // Restore SFX enabled state from saved settings
+        soundsEnabled = PreferencesManager.sfxVolume > 0.01f
     }
 
     fun playShoot() {}
     fun playHit() {}
     fun playClick() {
-        if (soundsEnabled) clickSound?.play(0.2f)
+        if (soundsEnabled) {
+            val vol = PreferencesManager.sfxVolume * PreferencesManager.masterVolume * 0.2f
+            clickSound?.play(vol)
+        }
     }
 
     fun setSoundVolume(newVolume: Float) {

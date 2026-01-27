@@ -42,9 +42,11 @@ class MainMenuScreen(private val game: Main) : Screen {
         // Init Overlay
         settingsOverlay = SettingsOverlay(game, onClose = { closeSettings() })
 
-        // Ensure music plays if not muted (Volume check instead of flag)
+        // Apply saved volume and start music
         game.assets.menuMusic?.let {
-            if (!it.isPlaying && it.volume > 0f) {
+            val savedVolume = de.thm.soundrush.app.PreferencesManager.masterVolume * de.thm.soundrush.app.PreferencesManager.musicVolume
+            it.volume = savedVolume
+            if (!it.isPlaying && savedVolume > 0f) {
                 it.play()
             }
         }

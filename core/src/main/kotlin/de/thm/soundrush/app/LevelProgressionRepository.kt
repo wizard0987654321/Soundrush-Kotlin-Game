@@ -1,6 +1,7 @@
 package de.thm.soundrush.data
 
 import com.badlogic.gdx.Gdx
+import de.thm.soundrush.app.PreferencesManager
 
 object LevelProgressRepository {
 
@@ -26,11 +27,13 @@ object LevelProgressRepository {
     }
 
     fun isUnlocked(levelId: Int): Boolean {
+        if (PreferencesManager.adminMode) return true
+
         val total = getTotalMedals()
         return when (levelId) {
             1 -> true
             2 -> total >= 2
-            3 -> total >= 6 // Geändert auf 6
+            3 -> total >= 6
             4 -> total >= 10
             else -> false
         }

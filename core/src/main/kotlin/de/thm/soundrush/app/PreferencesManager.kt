@@ -78,6 +78,13 @@ object PreferencesManager {
             prefs.flush()
         }
 
+    var adminMode: Boolean
+        get() = prefs.getBoolean("admin_mode", false)
+        set(value) {
+            prefs.putBoolean("admin_mode", value)
+            prefs.flush()
+        }
+
     // === PROGRESS ===
 
     fun isLevelUnlocked(levelId: Int): Boolean {
