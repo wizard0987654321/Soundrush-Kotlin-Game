@@ -6,6 +6,8 @@ import com.badlogic.gdx.audio.Sound
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import de.thm.soundrush.data.LevelCatalog
 
 class AssetManager {
@@ -13,6 +15,7 @@ class AssetManager {
     val levelCardTextures = mutableMapOf<Int, Texture>()
     val buttonTextures = mutableMapOf<String, Texture>()
     private val gameTextures = mutableMapOf<String, Texture>()
+    private val fontCache = mutableMapOf<String, BitmapFont>()
 
     lateinit var titleTexture: Texture
     lateinit var levelSelectTitleTexture: Texture
@@ -193,6 +196,29 @@ class AssetManager {
         return gameTextures[path] ?: Texture(Gdx.files.internal(path)).also { gameTextures[path] = it }
     }
 
+    fun getFont(path: String, size: Int): BitmapFont {
+        val key = "$path@$size"
+        return fontCache.getOrPut(key) { createFont(path, size) }
+    }
+
+    private fun createFont(path: String, size: Int): BitmapFont {
+        val file = Gdx.files.internal(path)
+        if (!file.exists()) {
+            return BitmapFont()
+        }
+        val generator = FreeTypeFontGenerator(file)
+        val parameter = FreeTypeFontGenerator.FreeTypeFontParameter().apply {
+            this.size = size
+            minFilter = Texture.TextureFilter.Linear
+            magFilter = Texture.TextureFilter.Linear
+            color = Color.WHITE
+            characters = FreeTypeFontGenerator.DEFAULT_CHARS + "ÄÖÜäöüß"
+        }
+        val font = generator.generateFont(parameter)
+        generator.dispose()
+        return font
+    }
+
     private fun createRoundedTexture(source: Texture, radius: Int): Texture {
         if (!source.textureData.isPrepared) source.textureData.prepare()
         val sourcePixmap = source.textureData.consumePixmap()
@@ -227,6 +253,7 @@ class AssetManager {
         levelCardTextures.values.forEach { it.dispose() }
         buttonTextures.values.forEach { it.dispose() }
         gameTextures.values.forEach { it.dispose() }
+        fontCache.values.forEach { it.dispose() }
         if (::titleTexture.isInitialized) titleTexture.dispose()
         if (::levelSelectTitleTexture.isInitialized) levelSelectTitleTexture.dispose()
         if (::splashBackgroundTexture.isInitialized) splashBackgroundTexture.dispose()

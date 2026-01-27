@@ -24,7 +24,8 @@ class LevelOptionsScreen(
     private val levelId: Int
 ) : Screen {
 
-    private val font = BitmapFont()
+    private val fontRegular: BitmapFont
+    private val fontBold: BitmapFont
     private val shapeRenderer = ShapeRenderer()
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(1920f, 1080f, camera)
@@ -47,7 +48,8 @@ class LevelOptionsScreen(
     private val touchPoint = Vector3()
 
     init {
-        font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 18)
+        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 18)
         setupDifficultyButtons()
         setupStartButton()
     }
@@ -162,10 +164,10 @@ class LevelOptionsScreen(
         }
 
         // Level name
-        font.data.setScale(5f)
-        font.color = Color.WHITE
-        glyph.setText(font, level.name)
-        font.draw(
+        fontBold.data.setScale(5f)
+        fontBold.color = Color.WHITE
+        glyph.setText(fontBold, level.name)
+        fontBold.draw(
             game.batch,
             level.name,
             viewport.worldWidth / 2,
@@ -217,15 +219,15 @@ class LevelOptionsScreen(
 
         // Draw button text
         game.batch.begin()
-        font.data.setScale(3f)
+        fontRegular.data.setScale(3f)
 
         Difficulty.entries.forEachIndexed { index, difficulty ->
             val rect = difficultyButtons[index]
             val isSelected = difficulty == selectedDifficulty
 
-            font.color = if (isSelected) Color.WHITE else Color.LIGHT_GRAY
-            glyph.setText(font, difficulty.displayName)
-            font.draw(
+            fontRegular.color = if (isSelected) Color.WHITE else Color.LIGHT_GRAY
+            glyph.setText(fontRegular, difficulty.displayName)
+            fontRegular.draw(
                 game.batch,
                 difficulty.displayName,
                 rect.x + rect.width / 2,
@@ -243,9 +245,9 @@ class LevelOptionsScreen(
         game.batch.begin()
 
         // Description text
-        font.data.setScale(2.5f)
-        font.color = Color.LIGHT_GRAY
-        font.draw(
+        fontRegular.data.setScale(2.5f)
+        fontRegular.color = Color.LIGHT_GRAY
+        fontRegular.draw(
             game.batch,
             selectedDifficulty.description,
             viewport.worldWidth / 2,
@@ -256,9 +258,9 @@ class LevelOptionsScreen(
         )
 
         // "SCHWIERIGKEIT" title
-        font.data.setScale(3f)
-        font.color = Color.WHITE
-        font.draw(
+        fontBold.data.setScale(3f)
+        fontBold.color = Color.WHITE
+        fontBold.draw(
             game.batch,
             "SCHWIERIGKEIT",
             viewport.worldWidth / 2,
@@ -309,7 +311,6 @@ class LevelOptionsScreen(
     override fun resume() {}
 
     override fun dispose() {
-        font.dispose()
         shapeRenderer.dispose()
     }
 }

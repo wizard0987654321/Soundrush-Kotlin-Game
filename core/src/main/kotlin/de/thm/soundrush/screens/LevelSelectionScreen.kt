@@ -22,8 +22,12 @@ import de.thm.soundrush.data.LevelProgressRepository
 
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
+    companion object {
+        var lastSelectedLevelId: Int? = null
+    }
 
-    private val font = BitmapFont()
+    private val fontRegular: BitmapFont
+    private val fontBold: BitmapFont
     private val camera = OrthographicCamera()
     private val viewport = ExtendViewport(1920f, 1080f, camera)
 
@@ -56,11 +60,12 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val glyph = com.badlogic.gdx.graphics.g2d.GlyphLayout()
 
     init {
-        font.region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-        font.data.setScale(3f)
+        fontRegular = game.assets.getFont("fonts/Orbitron-Regular.ttf", 18)
+        fontBold = game.assets.getFont("fonts/Orbitron-Bold.ttf", 18)
     }
 
     override fun show() {
+        applySavedSelection()
         game.assets.menuMusic?.let {
             if (!it.isPlaying) it.play()
         }
@@ -79,6 +84,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
                 if (backButton.contains(touchPos.x, touchPos.y)) {
                     game.assets.playClick()
+                    lastSelectedLevelId = levels[currentLevelIndex].id
                     game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, MainMenuScreen(game)))
                     return true
                 }
@@ -113,6 +119,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                         val level = levels[currentLevelIndex]
                         if (LevelProgressRepository.isUnlocked(level.id)) {
                             game.assets.playClick()
+                            lastSelectedLevelId = level.id
                             game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, LevelOptionsScreen(game, level.id)))
                         } else {
                             Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt!")
@@ -154,6 +161,16 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private fun updateScroll(delta: Float) {
         targetScrollX = currentLevelIndex * itemWidth
         scrollX = MathUtils.lerp(scrollX, targetScrollX, 8f * delta)
+    }
+
+    private fun applySavedSelection() {
+        val savedId = lastSelectedLevelId ?: return
+        val idx = levels.indexOfFirst { it.id == savedId }
+        if (idx >= 0) {
+            currentLevelIndex = idx
+            scrollX = currentLevelIndex * itemWidth
+            targetScrollX = scrollX
+        }
     }
 
     private fun beginFrame() {
@@ -223,9 +240,9 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     }
 
     private fun renderPager(centerX: Float, centerY: Float) {
-        font.data.setScale(3f)
-        font.color = Color.WHITE
-        font.draw(
+        fontRegular.data.setScale(3f)
+        fontRegular.color = Color.WHITE
+        fontRegular.draw(
             game.batch,
             "${currentLevelIndex + 1} / ${levels.size}",
             centerX,
@@ -253,17 +270,17 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         game.batch.setColor(Color.WHITE)
     }
 
-    private fun drawTopRight(text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
+    private fun drawTopRight(font: BitmapFont, text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
         glyph.setText(font, text)
         font.draw(game.batch, glyph, x + w - pad - glyph.width, y + h - pad)
     }
 
-    private fun drawTopLeft(text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
+    private fun drawTopLeft(font: BitmapFont, text: String, x: Float, y: Float, w: Float, h: Float, pad: Float) {
         glyph.setText(font, text)
         font.draw(game.batch, glyph, x + pad, y + h - pad)
     }
 
-    private fun drawBottomLeft(text: String, x: Float, y: Float, pad: Float, baseline: Float) {
+    private fun drawBottomLeft(font: BitmapFont, text: String, x: Float, y: Float, pad: Float, baseline: Float) {
         glyph.setText(font, text)
         font.draw(game.batch, glyph, x + pad, y + pad + baseline)
     }
@@ -272,52 +289,53 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val pad = 60f
 
         // 1. DIFFICULTY (Oben Rechts)
-        font.data.setScale(3.5f)
-        font.color = getDifficultyColor(level.difficulty)
-        drawTopRight(level.difficulty.uppercase(), x, y, w, h, pad)
+        fontBold.data.setScale(3.5f)
+        fontBold.color = getDifficultyColor(level.difficulty)
+        drawTopRight(fontBold, level.difficulty.uppercase(), x, y, w, h, pad)
 
         // 2. MEDAILLE (Oben Links)
         val medals = LevelProgressRepository.getMedals(level.id)
         if (medals > 0) {
-            font.data.setScale(3.5f)
-            font.color = getMedalColor(medals)
-            drawTopLeft(getLevelMedalName(medals), x, y, w, h, pad)
+            fontBold.data.setScale(3.5f)
+            fontBold.color = getMedalColor(medals)
+            drawTopLeft(fontBold, getLevelMedalName(medals), x, y, w, h, pad)
         }
 
         // --- 3. LEVEL NAME (GOLD & GROSS) ---
-        font.data.setScale(5.5f)
-        font.color = Color.GOLD
+        fontBold.data.setScale(5.5f)
+        fontBold.color = Color.GOLD
         // Baseline auf 250 angehoben, um massig Platz nach unten zu schaffen
-        drawBottomLeft(level.name, x, y, pad, baseline = 250f)
+        drawBottomLeft(fontBold, level.name, x, y, pad, baseline = 250f)
 
         // --- STATS BLOCK (Farbschema: Soft-Blue / Cyan) ---
         // Skala etwas kleiner (2.8f statt 3f), damit es edler wirkt
-        font.data.setScale(2.8f)
+        fontRegular.data.setScale(2.8f)
 
         // 4. LOCK-STATUS oder HIGHSCORE
         if (!LevelProgressRepository.isUnlocked(level.id)) {
-            font.color = Color.FIREBRICK
+            fontRegular.color = Color.FIREBRICK
             val threshold = LevelProgressRepository.getRequiredThreshold(level.id)
             val total = LevelProgressRepository.getTotalMedals()
-            drawBottomLeft("LOCKED: $total / $threshold Medals", x, y, pad, baseline = 180f)
+            drawBottomLeft(fontRegular, "LOCKED: $total / $threshold Medals", x, y, pad, baseline = 180f)
         } else {
-            font.color = Color.WHITE
+            fontRegular.color = Color.WHITE
             val hs = LevelProgressRepository.getHighscore(level.id)
-            drawBottomLeft("Highscore: ${if (hs > 0) hs else "---"}", x, y, pad, baseline = 180f)
+            drawBottomLeft(fontRegular, "Highscore: ${if (hs > 0) hs else "---"}", x, y, pad, baseline = 180f)
         }
 
         // 5. ACCURACY (In sanftem Cyan/Hellblau)
         val acc = LevelProgressRepository.getAccuracy(level.id)
-        font.color = Color(0.4f, 0.8f, 1f, 1f) // Schönes Soft-Cyan
-        drawBottomLeft("Accuracy: ${String.format("%.1f%%", acc)}", x, y, pad, baseline = 120f)
+        fontRegular.color = Color(0.4f, 0.8f, 1f, 1f) // Schoenes Soft-Cyan
+        drawBottomLeft(fontRegular, "Accuracy: ${String.format("%.1f%%", acc)}", x, y, pad, baseline = 120f)
 
         // 6. RANK (In einem etwas tieferen Blau)
         val r = LevelProgressRepository.getRank(level.id)
-        font.color = Color(0.3f, 0.6f, 0.9f, 1f) // Steel Blue
-        drawBottomLeft("Rank: $r", x, y, pad, baseline = 60f)
+        fontRegular.color = Color(0.3f, 0.6f, 0.9f, 1f) // Steel Blue
+        drawBottomLeft(fontRegular, "Rank: $r", x, y, pad, baseline = 60f)
 
         // Reset
-        font.color = Color.WHITE
+        fontRegular.color = Color.WHITE
+        fontBold.color = Color.WHITE
     }
     private fun getLevelMedalName(medals: Int): String = when(medals) {
         4 -> "PLATIN"
@@ -345,8 +363,14 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     override fun fling(velocityX: Float, velocityY: Float, button: Int): Boolean {
         isSwiping = true
-        if (velocityX < -1000 && currentLevelIndex < levels.size - 1) currentLevelIndex++
-        if (velocityX > 1000 && currentLevelIndex > 0) currentLevelIndex--
+        if (velocityX < -1000 && currentLevelIndex < levels.size - 1) {
+            currentLevelIndex++
+            lastSelectedLevelId = levels[currentLevelIndex].id
+        }
+        if (velocityX > 1000 && currentLevelIndex > 0) {
+            currentLevelIndex--
+            lastSelectedLevelId = levels[currentLevelIndex].id
+        }
         return true
     }
 
@@ -367,6 +391,5 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     override fun resume() {}
 
     override fun dispose() {
-        font.dispose()
     }
 }
