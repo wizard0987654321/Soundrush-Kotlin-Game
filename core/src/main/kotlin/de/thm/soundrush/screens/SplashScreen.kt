@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.utils.viewport.FillViewport
 import de.thm.soundrush.app.Main
+import de.thm.soundrush.util.Constants
 
 class SplashScreen(private val game: Main) : Screen {
 
@@ -51,7 +52,12 @@ class SplashScreen(private val game: Main) : Screen {
         // Übergang zum Menü
         if (timer > SPLASH_DURATION && assetsLoaded && !transitionStarted) {
             transitionStarted = true
-            game.setScreen(FadeTransitionScreen(game, this, MainMenuScreen(game)))
+            val nextScreen = if (Constants.DEBUG_START_RESULT_SCREEN) {
+                ResultScreen.withTestData(game)
+            } else {
+                MainMenuScreen(game)
+            }
+            game.setScreen(FadeTransitionScreen(game, this, nextScreen))
             return
         }
 

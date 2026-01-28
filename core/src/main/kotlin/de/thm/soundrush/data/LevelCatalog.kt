@@ -46,7 +46,10 @@ object LevelCatalog {
             middleLayer2Path = "images/backgrounds/area2.2.png",
 
             frontLayer1Path = "images/backgrounds/sky2.1.png",
-            frontLayer2Path = "images/backgrounds/sky2.2.png"
+            frontLayer2Path = "images/backgrounds/sky2.2.png",
+            spotlightVolume = 0.9f,
+            backgroundVolume = 0.9f,  // Increased from default 0.2f
+            musicStartDelay = 3.0f  // 3s countdown + 3s note spawn delay
         ),
         Level(
             id = 3,
@@ -96,9 +99,7 @@ object LevelCatalog {
 
             frontLayer1Path = "images/backgrounds/sky4.1.png",
             frontLayer2Path = "images/backgrounds/sky4.2.png",
-            spotlightVolume = 0.9f,
-            backgroundVolume = 0.9f,  // Increased from default 0.2f
-            musicStartDelay = 3.0f  // 3s countdown + 3s note spawn delay
+
         )
     )
 

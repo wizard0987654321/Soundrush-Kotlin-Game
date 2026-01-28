@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.ScreenViewport
-import de.thm.soundrush.app.Main  // NEU: Import Main
+import de.thm.soundrush.app.Main
 
 class PauseOverlay(
     private val game: Main,
@@ -23,19 +23,28 @@ class PauseOverlay(
 
     private val resumeBounds = Rectangle()
     private val menuBounds = Rectangle()
+    private val settingsBounds = Rectangle()
 
     private val buttonSize = 250f
+    private val settingsButtonSize = 120f
 
     private val texResume get() = game.assets.getButton("resume")
     private val texMenu get() = game.assets.getButton("menu")
+    private val texSettings get() = game.assets.getButton("settings")
+    private val texSettingsPressed get() = game.assets.getButton("settings_pressed")
 
     private val touchPoint = Vector3()
+
+    // Settings overlay state
+    private var isSettingsOpen = false
+    private val settingsOverlay = SettingsOverlay(game, onClose = { closeSettings() })
 
     init {
         // Textures are loaded by AssetManager
     }
 
     fun show() {
+        isSettingsOpen = false
         Gdx.input.inputProcessor = this
     }
 
@@ -46,6 +55,7 @@ class PauseOverlay(
 
     fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
+        settingsOverlay.resize(width, height)
 
         val centerX = width / 2f
         val centerY = height / 2f
@@ -64,9 +74,34 @@ class PauseOverlay(
             buttonSize,
             buttonSize
         )
+
+        // Settings button - top right corner with padding
+        val padding = 40f
+        settingsBounds.set(
+            width - settingsButtonSize - padding,
+            height - settingsButtonSize - padding,
+            settingsButtonSize,
+            settingsButtonSize
+        )
+    }
+
+    private fun openSettings() {
+        isSettingsOpen = true
+        settingsOverlay.show()
+    }
+
+    private fun closeSettings() {
+        isSettingsOpen = false
+        Gdx.input.inputProcessor = this
     }
 
     fun render(batch: SpriteBatch, shapeRenderer: ShapeRenderer) {
+        // If settings is open, render settings overlay instead
+        if (isSettingsOpen) {
+            settingsOverlay.render()
+            return
+        }
+
         viewport.apply()
 
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -83,30 +118,48 @@ class PauseOverlay(
         batch.begin()
         batch.setColor(Color.WHITE)
 
+        // Main pause buttons
         batch.draw(texResume, resumeBounds.x, resumeBounds.y, resumeBounds.width, resumeBounds.height)
         batch.draw(texMenu, menuBounds.x, menuBounds.y, menuBounds.width, menuBounds.height)
+
+        // Settings button (top right) - check if hovered
+        val touchPos = Vector3(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
+        viewport.unproject(touchPos)
+        val isSettingsHovered = Gdx.input.isTouched && settingsBounds.contains(touchPos.x, touchPos.y)
+        batch.draw(
+            if (isSettingsHovered) texSettingsPressed else texSettings,
+            settingsBounds.x, settingsBounds.y, settingsBounds.width, settingsBounds.height
+        )
 
         batch.end()
     }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        // Don't handle input if settings is open (SettingsOverlay handles its own input)
+        if (isSettingsOpen) return false
+
         val touchPos = Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
         viewport.unproject(touchPos)
 
         if (resumeBounds.contains(touchPos.x, touchPos.y)) {
-            game.assets.playClick()  // NEU: Click-Sound!
+            game.assets.playClick()
             onResume()
             return true
         }
         if (menuBounds.contains(touchPos.x, touchPos.y)) {
-            game.assets.playClick()  // NEU: Click-Sound!
+            game.assets.playClick()
             onExit()
+            return true
+        }
+        if (settingsBounds.contains(touchPos.x, touchPos.y)) {
+            game.assets.playClick()
+            openSettings()
             return true
         }
         return true
     }
 
     fun dispose() {
-        // No owned resources to dispose (uses shared batch/shapeRenderer)
+        settingsOverlay.dispose()
     }
 }

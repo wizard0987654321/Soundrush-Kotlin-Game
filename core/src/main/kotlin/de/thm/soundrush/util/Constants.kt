@@ -3,6 +3,7 @@ package de.thm.soundrush.util
 object Constants {
     const val ADMIN_UNLOCK_ALL_LEVELS = true
     const val DEBUG_LOGS = false
+    const val DEBUG_START_RESULT_SCREEN = false
 
     const val WORLD_WIDTH = 16f
     const val WORLD_HEIGHT = 9f

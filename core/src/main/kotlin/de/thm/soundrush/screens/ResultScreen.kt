@@ -4,266 +4,271 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
-import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
-import com.badlogic.gdx.graphics.g2d.BitmapFont
-import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
-import com.badlogic.gdx.scenes.scene2d.ui.*
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.gameplay.systems.ScoreManager
+import de.thm.soundrush.ui.SkinFactory
 
 class ResultScreen(
     private val game: Main,
     private val scoreManager: ScoreManager,
     private val levelId: Int,
-    private val levelName: String
+    private val levelName: String,
+    private val saveHighscore: Boolean = true
 ) : ScreenAdapter() {
 
-    private val stage = Stage(ExtendViewport(1920f, 1080f))
-    private val skin = Skin()
+    private val viewport = ExtendViewport(1920f, 1080f)
+    private var stage: Stage? = null
 
-    private val textures = mutableListOf<Texture>()
-    private lateinit var panelBg: TextureRegionDrawable
-    private lateinit var greenUp: TextureRegionDrawable
-    private lateinit var greenOver: TextureRegionDrawable
-    private lateinit var greenDown: TextureRegionDrawable
-    private lateinit var redUp: TextureRegionDrawable
-    private lateinit var redOver: TextureRegionDrawable
-    private lateinit var redDown: TextureRegionDrawable
+    private var skin: com.badlogic.gdx.scenes.scene2d.ui.Skin? = null
+    private var ownedTextures: List<Texture> = emptyList()
 
-    private lateinit var fontStats: BitmapFont
-    private lateinit var fontSmall: BitmapFont
-    private lateinit var fontButton: BitmapFont
+    private val backgroundTexture: Texture? get() = game.assets.levelCardTextures[levelId]
 
     init {
-        createAssets()
-        buildUI()
-        scoreManager.saveHighscore(levelId)
+        if (saveHighscore) {
+            scoreManager.saveHighscore(levelId)
+        }
+    }
+
+    companion object {
+        fun withTestData(game: Main): ResultScreen {
+            val scoreManager = ScoreManager()
+            seedDebugScores(scoreManager)
+            return ResultScreen(
+                game = game,
+                scoreManager = scoreManager,
+                levelId = 1,
+                levelName = "DEBUG RESULT",
+                saveHighscore = false
+            )
+        }
+
+        private fun seedDebugScores(scoreManager: ScoreManager) {
+            repeat(140) { scoreManager.addScore(300, "PERFECT") }
+            repeat(35) { scoreManager.addScore(200, "GOOD") }
+            repeat(15) { scoreManager.addScore(100, "OKAY") }
+            repeat(10) { scoreManager.removeScore(0) }
+        }
     }
 
     override fun show() {
+        stage = Stage(viewport, game.batch)
         Gdx.input.inputProcessor = stage
-    }
+        ensureSkin()
 
-    private fun createColorTexture(r: Float, g: Float, b: Float, a: Float): Texture {
-        val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888)
-        pixmap.setColor(r, g, b, a)
-        pixmap.fill()
-        val texture = Texture(pixmap)
-        pixmap.dispose()
-        textures.add(texture)
-        return texture
-    }
-
-    private fun createAssets() {
-        val fontTitle = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-title").apply { data.setScale(4f) }
-        val fontRank = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-rank").apply { data.setScale(14f) }
-        fontStats = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-stats").apply { data.setScale(2.5f) }
-        fontButton = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-button").apply { data.setScale(2.5f) }
-        fontSmall = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-small").apply { data.setScale(1.8f) }
-
-        panelBg = TextureRegionDrawable(TextureRegion(createColorTexture(0f, 0f, 0f, 0.85f)))
-
-        greenUp = TextureRegionDrawable(TextureRegion(createColorTexture(0.1f, 0.4f, 0.1f, 1f)))
-        greenOver = TextureRegionDrawable(TextureRegion(createColorTexture(0.15f, 0.5f, 0.15f, 1f)))
-        greenDown = TextureRegionDrawable(TextureRegion(createColorTexture(0.08f, 0.3f, 0.08f, 1f)))
-
-        redUp = TextureRegionDrawable(TextureRegion(createColorTexture(0.4f, 0.1f, 0.1f, 1f)))
-        redOver = TextureRegionDrawable(TextureRegion(createColorTexture(0.5f, 0.15f, 0.15f, 1f)))
-        redDown = TextureRegionDrawable(TextureRegion(createColorTexture(0.3f, 0.08f, 0.08f, 1f)))
-
-        skin.add("default", Label.LabelStyle(fontStats, Color.WHITE))
-        skin.add("title", Label.LabelStyle(fontTitle, Color.WHITE))
-        skin.add("rank", Label.LabelStyle(fontRank, getRankColor()))
-        skin.add("small", Label.LabelStyle(fontSmall, Color.GRAY))
+        buildUI()
     }
 
     private fun buildUI() {
-        val root = Table()
-        root.setFillParent(true)
-        stage.addActor(root)
+        ensureSkin()
 
-        val container = Table()
-        container.background = panelBg
-        container.pad(50f)
+        val currentSkin = skin
+        val currentStage = stage
 
-        // HEADER
-        val titleLabel = Label("LEVEL COMPLETE!", skin, "title")
-        val levelLabel = Label(levelName, skin, "small")
+        // Defensive check - skin and stage must be initialized
+        if (currentSkin == null || currentStage == null) {
+            Gdx.app.error("ResultScreen", "Skin or Stage is null! skin=$skin, stage=$stage")
+            return
+        }
 
-        container.add(titleLabel).expandX().align(Align.center).row()
-        container.add(levelLabel).expandX().align(Align.center).padTop(10f).padBottom(40f).row()
+        val root = Table().apply {
+            setFillParent(true)
+            pad(70f)
+            defaults().space(18f)
+        }
+        currentStage.addActor(root)
 
-        val middleTable = Table()
+        val container = Table().apply {
+            background = currentSkin.getDrawable("panel")
+            pad(55f)
+        }
 
-        // Medaille (groß links)
-        val medals = scoreManager.getMedals()
-        val medalText = scoreManager.getMedalName()
+        // Header
+        val title = Label("LEVEL ABGESCHLOSSEN!", currentSkin, "title").apply { setAlignment(Align.center) }
+        val sub = Label(levelName, currentSkin, "small").apply { setAlignment(Align.center) }
+        container.add(title).growX().row()
+        container.add(sub).growX().padTop(8f).padBottom(26f).row()
 
-        val medalLabel = Label(medalText, skin)
-        medalLabel.setFontScale(5f) // Schön groß machen
-        medalLabel.color = getMedalColor(medals)
-        medalLabel.setAlignment(Align.center)
+        // Middle (Medal / Stats)
+        val mid = Table().apply { defaults().space(14f) }
 
-        val medalSubtext = Label("MEDAL EARNED", skin, "small")
-        medalSubtext.setAlignment(Align.center)
+        val medalLabel = Label(scoreManager.getMedalName(), currentSkin).apply {
+            setAlignment(Align.center)
+            setFontScale(5f)
+            color = getMedalColor(scoreManager.getMedals())
+        }
+        val medalSub = Label("Medallie erhalten", currentSkin, "small").apply { setAlignment(Align.center) }
 
-        val leftContainer = Table()
-        leftContainer.add(medalLabel).row()
-        leftContainer.add(medalSubtext).padTop(10f)
+        val left = Table().apply {
+            add(medalLabel).row()
+            add(medalSub).padTop(10f)
+        }
 
-        // Stats (rechts)
-        val statsTable = Table()
-        statsTable.defaults().pad(8f)
+        val stats = Table().apply { defaults().pad(10f) }
+        addStatRow(stats, "Score", "${scoreManager.currentScore}", Color.WHITE, currentSkin)
+        addStatRow(stats, "Genauigkeit", String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor(), currentSkin)
+        addStatRow(stats, "Max Combo", "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
+        addStatRow(stats, "Leistung", scoreManager.getRank(), getRankColor(), currentSkin)
 
-        addStatRow(statsTable, "SCORE", "${scoreManager.currentScore}", Color.WHITE)
-        addStatRow(statsTable, "ACCURACY", String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor())
-        addStatRow(statsTable, "MAX COMBO", "${scoreManager.maxCombo}x", Color.YELLOW)
-        // Zeigt nur die Accuracy als "Rank" Info klein an, falls gewünscht
-        addStatRow(statsTable, "PERFORMANCE", scoreManager.getRank(), getRankColor())
+        mid.add(left).width(420f)
+        mid.add(stats).expandX().fillX()
 
-        middleTable.add(leftContainer).width(400f).padRight(60f)
-        middleTable.add(statsTable).expandX().fillX()
+        container.add(mid).growX().padBottom(26f).row()
 
-        container.add(middleTable).expandX().fillX().padBottom(50f).row()
+        // Hit details
+        val details = Table().apply { defaults().pad(18f).width(190f) }
+        details.add(createHitDetail("PERFECT", scoreManager.perfectHits, Color.YELLOW, currentSkin))
+        details.add(createHitDetail("GOOD", scoreManager.goodHits, Color.GREEN, currentSkin))
+        details.add(createHitDetail("OKAY", scoreManager.okayHits, Color.ORANGE, currentSkin))
+        details.add(createHitDetail("MISS", scoreManager.missedNotes, Color.RED, currentSkin))
+        container.add(details).growX().padBottom(30f).row()
 
-        // HIT DETAILS
-        val detailsTable = Table()
-        detailsTable.defaults().pad(15f).width(180f)
+        // Buttons
+        val buttons = Table().apply { defaults().space(24f) }
 
-        detailsTable.add(createHitDetail("PERFECT", scoreManager.perfectHits, Color.YELLOW))
-        detailsTable.add(createHitDetail("GOOD", scoreManager.goodHits, Color.GREEN))
-        detailsTable.add(createHitDetail("OKAY", scoreManager.okayHits, Color.ORANGE))
-        detailsTable.add(createHitDetail("MISS", scoreManager.missedNotes, Color.RED))
+        val retryBtn = TextButton("RETRY", currentSkin, "primary").apply {
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.assets.playClick()
+                    game.setScreen(FadeTransitionScreen(game, this@ResultScreen, LevelOptionsScreen(game, levelId)))
+                }
+            })
+        }
 
-        container.add(detailsTable).expandX().padBottom(50f).row()
+        val menuBtn = TextButton("MENU", currentSkin, "danger").apply {
+            addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.assets.playClick()
+                    game.setScreen(FadeTransitionScreen(game, this@ResultScreen, LevelSelectionScreen(game)))
+                }
+            })
+        }
 
-        // BUTTONS
-        val buttonTable = Table()
+        buttons.add(retryBtn).width(320f).height(90f)
+        buttons.add(menuBtn).width(320f).height(90f)
 
-        val greenBtnStyle = TextButton.TextButtonStyle()
-        greenBtnStyle.font = fontButton
-        greenBtnStyle.up = greenUp
-        greenBtnStyle.over = greenOver
-        greenBtnStyle.down = greenDown
-        greenBtnStyle.fontColor = Color.WHITE
-        greenBtnStyle.overFontColor = Color.GREEN
+        container.add(buttons).padTop(8f)
 
-        val redBtnStyle = TextButton.TextButtonStyle()
-        redBtnStyle.font = fontButton
-        redBtnStyle.up = redUp
-        redBtnStyle.over = redOver
-        redBtnStyle.down = redDown
-        redBtnStyle.fontColor = Color.WHITE
-        redBtnStyle.overFontColor = Color.RED
-
-        val retryBtn = TextButton("RETRY", greenBtnStyle)
-        val menuBtn = TextButton("MENU", redBtnStyle)
-
-        retryBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                game.assets.playClick()
-                game.setScreen(FadeTransitionScreen(game, this@ResultScreen, LevelOptionsScreen(game, levelId)))
-            }
-        })
-
-        menuBtn.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) {
-                game.assets.playClick()
-                game.setScreen(FadeTransitionScreen(game, this@ResultScreen, LevelSelectionScreen(game)))
-            }
-        })
-
-        buttonTable.add(retryBtn).width(280f).height(80f).padRight(30f)
-        buttonTable.add(menuBtn).width(280f).height(80f)
-
-        container.add(buttonTable)
-
-        root.add(container).width(1000f)
+        root.add(container).width(1100f)
 
         container.color.a = 0f
-        container.addAction(Actions.fadeIn(0.3f))
+        container.addAction(Actions.fadeIn(0.28f))
     }
 
-    private fun addStatRow(table: Table, label: String, value: String, valueColor: Color) {
-        val labelL = Label(label, skin, "small")
-        val valueL = Label(value, skin)
-        valueL.color = valueColor
+    private fun ensureSkin() {
+        if (skin != null) return
 
-        table.add(labelL).expandX().align(Align.left)
-        table.add(valueL).align(Align.right).row()
+        try {
+            val fontTitle = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-title").apply { data.setScale(4f) }
+            val fontBody = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-body").apply { data.setScale(2.5f) }
+            val fontSmall = game.assets.getFont("fonts/Orbitron-Regular.ttf", 14, "result-small").apply { data.setScale(1.8f) }
+            val fontButton = game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "result-btn").apply { data.setScale(2.6f) }
+
+            val bundle = SkinFactory.createResultSkin(
+                fontTitle = fontTitle,
+                fontBody = fontBody,
+                fontSmall = fontSmall,
+                fontButton = fontButton
+            )
+            skin = bundle.skin
+            ownedTextures = bundle.ownedTextures
+        } catch (e: Exception) {
+            Gdx.app.error("ResultScreen", "Failed to create skin: ${e.message}", e)
+        }
     }
 
-    private fun createHitDetail(name: String, count: Int, color: Color): Table {
+    private fun addStatRow(table: Table, label: String, value: String, valueColor: Color, useSkin: com.badlogic.gdx.scenes.scene2d.ui.Skin) {
+        val labelL = Label(label, useSkin, "small")
+        val valueL = Label(value, useSkin).apply { color = valueColor }
+
+        table.add(labelL).expandX().left()
+        table.add(valueL).right().row()
+    }
+
+    private fun createHitDetail(name: String, count: Int, color: Color, useSkin: com.badlogic.gdx.scenes.scene2d.ui.Skin): Table {
         val t = Table()
 
-        val countLabel = Label(count.toString(), skin)
-        countLabel.color = color
-        countLabel.setFontScale(2f)
-        countLabel.setAlignment(Align.center)
+        val countLabel = Label(count.toString(), useSkin).apply {
+            this.color = color
+            setFontScale(2.2f)
+            setAlignment(Align.center)
+        }
 
-        val nameLabel = Label(name, skin, "small")
-        nameLabel.setAlignment(Align.center)
+        val nameLabel = Label(name, useSkin, "small").apply {
+            setAlignment(Align.center)
+        }
 
         t.add(countLabel).row()
-        t.add(nameLabel).padTop(5f)
-
+        t.add(nameLabel).padTop(6f)
         return t
     }
 
-    private fun getRankColor(): Color {
-        return when (scoreManager.getRank()) {
-            "S+", "S" -> Color.GOLD
-            "A" -> Color.GREEN
-            "B" -> Color.CYAN
-            "C" -> Color.YELLOW
-            "D" -> Color.ORANGE
-            else -> Color.RED
-        }
+    private fun getRankColor(): Color = when (scoreManager.getRank()) {
+        "S+", "S" -> Color.GOLD
+        "A" -> Color.GREEN
+        "B" -> Color.CYAN
+        "C" -> Color.YELLOW
+        "D" -> Color.ORANGE
+        else -> Color.RED
     }
 
-    private fun getAccuracyColor(): Color {
-        return when {
-            scoreManager.accuracy >= 95f -> Color.GOLD
-            scoreManager.accuracy >= 85f -> Color.GREEN
-            scoreManager.accuracy >= 70f -> Color.YELLOW
-            scoreManager.accuracy >= 50f -> Color.ORANGE
-            else -> Color.RED
-        }
+    private fun getAccuracyColor(): Color = when {
+        scoreManager.accuracy >= 95f -> Color.GOLD
+        scoreManager.accuracy >= 85f -> Color.GREEN
+        scoreManager.accuracy >= 70f -> Color.YELLOW
+        scoreManager.accuracy >= 50f -> Color.ORANGE
+        else -> Color.RED
     }
 
-    private fun getMedalColor(medals: Int): Color {
-        return when (medals) {
-            4 -> Color(0.7f, 0.9f, 1f, 1f)  // Platin
-            3 -> Color.GOLD
-            2 -> Color(0.75f, 0.75f, 0.75f, 1f)  // Silber
-            1 -> Color(0.8f, 0.5f, 0.2f, 1f)  // Bronze
-            else -> Color.RED
-        }
+    private fun getMedalColor(medals: Int): Color = when (medals) {
+        4 -> Color(0.7f, 0.9f, 1f, 1f)
+        3 -> Color.GOLD
+        2 -> Color(0.75f, 0.75f, 0.75f, 1f)
+        1 -> Color(0.8f, 0.5f, 0.2f, 1f)
+        else -> Color.RED
     }
 
     override fun render(delta: Float) {
-        Gdx.gl.glClearColor(0.02f, 0.02f, 0.08f, 1f)
+        viewport.apply()
+
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
-        stage.act(delta)
-        stage.draw()
+        // Background (Map / Level Preview)
+        game.batch.projectionMatrix = viewport.camera.combined
+        game.batch.begin()
+        backgroundTexture?.let { tex ->
+            game.batch.setColor(0.25f, 0.25f, 0.25f, 1f)
+            game.batch.draw(tex, 0f, 0f, viewport.worldWidth, viewport.worldHeight)
+            game.batch.setColor(1f, 1f, 1f, 1f)
+        }
+        game.batch.end()
+
+        stage?.act(delta)
+        stage?.draw()
     }
 
     override fun resize(width: Int, height: Int) {
-        stage.viewport.update(width, height, true)
+        viewport.update(width, height, true)
+    }
+
+    override fun hide() {
+        if (Gdx.input.inputProcessor === stage) Gdx.input.inputProcessor = null
     }
 
     override fun dispose() {
-        stage.dispose()
-        textures.forEach { it.dispose() }
-        skin.dispose()
+        stage?.dispose()
+        ownedTextures.forEach { it.dispose() }
+        skin?.dispose()
     }
 }
