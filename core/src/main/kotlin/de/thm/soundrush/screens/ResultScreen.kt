@@ -17,6 +17,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.ui.SkinFactory
+import de.thm.soundrush.util.I18n
 
 class ResultScreen(
     private val game: Main,
@@ -31,6 +32,7 @@ class ResultScreen(
 
     private var skin: com.badlogic.gdx.scenes.scene2d.ui.Skin? = null
     private var ownedTextures: List<Texture> = emptyList()
+    private var i18nVersion: Int = -1
 
     private val backgroundTexture: Texture? get() = game.assets.levelCardTextures[levelId]
 
@@ -48,7 +50,7 @@ class ResultScreen(
                 game = game,
                 scoreManager = scoreManager,
                 levelId = 1,
-                levelName = "DEBUG RESULT",
+                levelName = I18n.t("debug.level_name"),
                 saveHighscore = false
             )
         }
@@ -81,6 +83,7 @@ class ResultScreen(
             return
         }
 
+        i18nVersion = I18n.getVersion()
         val root = Table().apply {
             setFillParent(true)
             pad(70f)
@@ -94,7 +97,7 @@ class ResultScreen(
         }
 
         // Header
-        val title = Label("LEVEL ABGESCHLOSSEN!", currentSkin, "title").apply { setAlignment(Align.center) }
+        val title = Label(I18n.t("result.title"), currentSkin, "title").apply { setAlignment(Align.center) }
         val sub = Label(levelName, currentSkin, "small").apply { setAlignment(Align.center) }
         container.add(title).growX().row()
         container.add(sub).growX().padTop(8f).padBottom(26f).row()
@@ -107,7 +110,7 @@ class ResultScreen(
             setFontScale(5f)
             color = getMedalColor(scoreManager.getMedals())
         }
-        val medalSub = Label("Medallie erhalten", currentSkin, "small").apply { setAlignment(Align.center) }
+        val medalSub = Label(I18n.t("result.medal_earned"), currentSkin, "small").apply { setAlignment(Align.center) }
 
         val left = Table().apply {
             add(medalLabel).row()
@@ -115,10 +118,10 @@ class ResultScreen(
         }
 
         val stats = Table().apply { defaults().pad(10f) }
-        addStatRow(stats, "Score", "${scoreManager.currentScore}", Color.WHITE, currentSkin)
-        addStatRow(stats, "Genauigkeit", String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor(), currentSkin)
-        addStatRow(stats, "Max Combo", "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
-        addStatRow(stats, "Leistung", scoreManager.getRank(), getRankColor(), currentSkin)
+        addStatRow(stats, I18n.t("result.score"), "${scoreManager.currentScore}", Color.WHITE, currentSkin)
+        addStatRow(stats, I18n.t("result.accuracy"), String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor(), currentSkin)
+        addStatRow(stats, I18n.t("result.max_combo"), "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
+        addStatRow(stats, I18n.t("result.performance"), scoreManager.getRank(), getRankColor(), currentSkin)
 
         mid.add(left).width(420f)
         mid.add(stats).expandX().fillX()
@@ -127,16 +130,16 @@ class ResultScreen(
 
         // Hit details
         val details = Table().apply { defaults().pad(18f).width(190f) }
-        details.add(createHitDetail("PERFECT", scoreManager.perfectHits, Color.YELLOW, currentSkin))
-        details.add(createHitDetail("GOOD", scoreManager.goodHits, Color.GREEN, currentSkin))
-        details.add(createHitDetail("OKAY", scoreManager.okayHits, Color.ORANGE, currentSkin))
-        details.add(createHitDetail("MISS", scoreManager.missedNotes, Color.RED, currentSkin))
+        details.add(createHitDetail(I18n.t("result.hit.perfect"), scoreManager.perfectHits, Color.YELLOW, currentSkin))
+        details.add(createHitDetail(I18n.t("result.hit.good"), scoreManager.goodHits, Color.GREEN, currentSkin))
+        details.add(createHitDetail(I18n.t("result.hit.okay"), scoreManager.okayHits, Color.ORANGE, currentSkin))
+        details.add(createHitDetail(I18n.t("result.hit.miss"), scoreManager.missedNotes, Color.RED, currentSkin))
         container.add(details).growX().padBottom(30f).row()
 
         // Buttons
         val buttons = Table().apply { defaults().space(24f) }
 
-        val retryBtn = TextButton("RETRY", currentSkin, "primary").apply {
+        val retryBtn = TextButton(I18n.t("result.retry"), currentSkin, "primary").apply {
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.assets.playClick()
@@ -145,7 +148,7 @@ class ResultScreen(
             })
         }
 
-        val menuBtn = TextButton("MENU", currentSkin, "danger").apply {
+        val menuBtn = TextButton(I18n.t("result.menu"), currentSkin, "danger").apply {
             addListener(object : ClickListener() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.assets.playClick()
@@ -239,6 +242,10 @@ class ResultScreen(
     }
 
     override fun render(delta: Float) {
+        if (i18nVersion != I18n.getVersion()) {
+            stage?.clear()
+            buildUI()
+        }
         viewport.apply()
 
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f)

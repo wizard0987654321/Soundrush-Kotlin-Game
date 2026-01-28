@@ -1,6 +1,7 @@
 package de.thm.soundrush.gameplay.state
 
 import com.badlogic.gdx.graphics.Color
+import de.thm.soundrush.util.I18n
 
 class ComboMilestoneTracker {
     private val milestones = listOf(10, 25, 50, 100, 150, 200, 300, 500)
@@ -32,16 +33,11 @@ class ComboMilestoneTracker {
     }
 
     private fun trigger(milestone: Int) {
-        currentText = when (milestone) {
-            10 -> "NICE! 10x"
-            25 -> "GREAT! 25x"
-            50 -> "AMAZING! 50x"
-            100 -> "INCREDIBLE! 100x"
-            150 -> "UNSTOPPABLE! 150x"
-            200 -> "GODLIKE! 200x"
-            300 -> "LEGENDARY! 300x"
-            500 -> "IMPOSSIBLE! 500x"
-            else -> "${milestone}x COMBO!"
+        val key = "combo.milestone.$milestone"
+        currentText = if (I18n.has(key)) {
+            I18n.t(key)
+        } else {
+            I18n.t("combo.milestone.default", milestone)
         }
 
         currentColor = when {

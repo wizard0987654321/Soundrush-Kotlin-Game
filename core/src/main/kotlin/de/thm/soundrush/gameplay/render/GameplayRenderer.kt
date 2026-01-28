@@ -28,6 +28,8 @@ import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.gameplay.render.NoteRenderer
 import de.thm.soundrush.util.Constants
+import de.thm.soundrush.util.I18n
+import de.thm.soundrush.app.PreferencesManager
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -71,6 +73,7 @@ class GameplayRenderer(
     private var cachedAccText = "ACC: 100.0%"
     private var cachedSpotlightInstrument = ""
     private var cachedSpotlightText = ""
+    private var cachedLanguageCode = ""
     private var cachedCombo = -1
     private var cachedComboText = ""
     private var nextUpcomingNote: Note? = null
@@ -264,12 +267,20 @@ class GameplayRenderer(
 
         val textY = height - 45f
 
+        val currentLanguageCode = PreferencesManager.languageCode
+        if (currentLanguageCode != cachedLanguageCode) {
+            cachedLanguageCode = currentLanguageCode
+            cachedScore = Int.MIN_VALUE
+            cachedAccTenth = Int.MIN_VALUE
+            cachedSpotlightInstrument = ""
+        }
+
         // Score
         fontRegular.data.setScale(3.0f)
         fontRegular.setColor(Color.WHITE)
         if (scoreManager.currentScore != cachedScore) {
             cachedScore = scoreManager.currentScore
-            cachedScoreText = "SCORE: $cachedScore"
+            cachedScoreText = I18n.t("hud.score", cachedScore)
         }
         fontRegular.draw(batch, cachedScoreText, 40f, textY)
 
@@ -281,7 +292,7 @@ class GameplayRenderer(
             cachedAccTenth = accTenth
             val whole = accTenth / 10
             val frac = kotlin.math.abs(accTenth % 10)
-            cachedAccText = "ACC: $whole.$frac%"
+            cachedAccText = I18n.t("hud.acc", "$whole.$frac%")
         }
         fontRegular.draw(batch, cachedAccText, 600f, textY)
 
@@ -290,7 +301,7 @@ class GameplayRenderer(
         if (spotlightInstrument != cachedSpotlightInstrument) {
             cachedSpotlightInstrument = spotlightInstrument
             cachedSpotlightText = if (spotlightInstrument.isNotBlank()) {
-                "SPOTLIGHT: ${spotlightInstrument.replace("_", " ").uppercase()}"
+                I18n.t("hud.spotlight", I18n.instrument(spotlightInstrument).uppercase())
             } else {
                 ""
             }
@@ -331,7 +342,13 @@ class GameplayRenderer(
                 else -> fontBold.setColor(1f, 1f, 1f, alpha)
             }
 
-            val hitText = collisionSystem.lastHitText
+            val hitText = when (collisionSystem.lastHitText) {
+                "PERFECT" -> I18n.t("hit.perfect")
+                "GOOD" -> I18n.t("hit.good")
+                "OKAY" -> I18n.t("hit.okay")
+                "MISS" -> I18n.t("hit.miss")
+                else -> collisionSystem.lastHitText
+            }
             val hitWidth = hitText.length * 30f
             fontBold.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
         }
@@ -348,7 +365,7 @@ class GameplayRenderer(
             val alpha = 1f - (spotlightElapsed / 1.0f)
             fontBold.data.setScale(3f)
             fontBold.setColor(1f, 1f, 1f, alpha)
-            val bannerText = nowInstrument.replace("_", " ").uppercase()
+            val bannerText = I18n.instrument(nowInstrument).uppercase()
             val textWidth = bannerText.length * 40f
             fontBold.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
         }
@@ -367,7 +384,7 @@ class GameplayRenderer(
             val alpha = 1f - (laneElapsed / 0.8f)
             fontBold.data.setScale(3f)
             fontBold.setColor(1f, 0.9f, 0.2f, alpha)
-            val laneText = if (nextLane == 1) "SWITCH TOP" else "SWITCH BOTTOM"
+            val laneText = if (nextLane == 1) I18n.t("hud.switch_top") else I18n.t("hud.switch_bottom")
             val textWidth = laneText.length * 35f
             fontBold.draw(batch, laneText, (width / 2f) - textWidth, (height / 2f) + 170f)
         }

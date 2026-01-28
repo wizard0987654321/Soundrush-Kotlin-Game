@@ -2,6 +2,7 @@ package de.thm.soundrush.app
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Preferences
+import java.util.Locale
 
 /**
  * Verwaltet alle gespeicherten Daten (Highscores, Settings)
@@ -85,6 +86,13 @@ object PreferencesManager {
             prefs.flush()
         }
 
+    var languageCode: String
+        get() = prefs.getString("language_code", "system")
+        set(value) {
+            prefs.putString("language_code", value)
+            prefs.flush()
+        }
+
     // === PROGRESS ===
 
     fun isLevelUnlocked(levelId: Int): Boolean {
@@ -95,6 +103,14 @@ object PreferencesManager {
     fun unlockLevel(levelId: Int) {
         prefs.putBoolean("level_${levelId}_unlocked", true)
         prefs.flush()
+    }
+
+    fun getPreferredLocale(): Locale {
+        return when (languageCode.lowercase()) {
+            "de" -> Locale.GERMAN
+            "en" -> Locale.ENGLISH
+            else -> Locale.getDefault()
+        }
     }
 
     // === DEBUG ===

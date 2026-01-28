@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.viewport.FillViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.ui.overlays.SettingsOverlay
@@ -25,6 +26,7 @@ class MainMenuScreen(private val game: Main) : Screen {
     // UI State
     private var isSettingsOpen = false
     private lateinit var settingsOverlay: SettingsOverlay
+    private lateinit var settingsStage: Stage
 
     // --- ASSETS ---
     private val backgroundTexture: Texture get() = game.assets.splashBackgroundTexture
@@ -40,7 +42,8 @@ class MainMenuScreen(private val game: Main) : Screen {
 
     override fun show() {
         // Init Overlay
-        settingsOverlay = SettingsOverlay(game, onClose = { closeSettings() })
+        settingsStage = Stage(viewport, game.batch)
+        settingsOverlay = SettingsOverlay(game, viewport, onClose = { closeSettings() })
 
         // Apply saved volume and start music
         game.assets.menuMusic?.let {
@@ -65,7 +68,8 @@ class MainMenuScreen(private val game: Main) : Screen {
             }
         } else {
             // Overlay Input
-            settingsOverlay.show()
+            settingsOverlay.showOn(settingsStage)
+            Gdx.input.inputProcessor = settingsStage
         }
     }
 
@@ -77,7 +81,8 @@ class MainMenuScreen(private val game: Main) : Screen {
 
         // Draw Overlay on top if open
         if (isSettingsOpen) {
-            settingsOverlay.render()
+            settingsStage.act(delta)
+            settingsStage.draw()
         }
 
         endFrame()
@@ -204,6 +209,7 @@ class MainMenuScreen(private val game: Main) : Screen {
 
     override fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
+        settingsStage.viewport.update(width, height, true)
         settingsOverlay.resize(width, height)
     }
 
@@ -213,5 +219,6 @@ class MainMenuScreen(private val game: Main) : Screen {
 
     override fun dispose() {
         settingsOverlay.dispose()
+        settingsStage.dispose()
     }
 }

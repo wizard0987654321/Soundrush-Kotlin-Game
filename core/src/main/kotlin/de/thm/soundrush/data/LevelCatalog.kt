@@ -6,8 +6,8 @@ object LevelCatalog {
     val levels = listOf(
         Level(
             id = 1,
-            name = "Ice Exile",
-            difficulty = "Easy",
+            nameKey = "level.name.1",
+            difficultyKey = "level.difficulty.easy",
             stars = 0,
             unlocked = true,
 
@@ -28,8 +28,8 @@ object LevelCatalog {
         ),
         Level(
             id = 2,
-            name = "Neon Mountains",
-            difficulty = "Medium",
+            nameKey = "level.name.2",
+            difficultyKey = "level.difficulty.medium",
             stars = 0,
             unlocked = false,
 
@@ -53,8 +53,8 @@ object LevelCatalog {
         ),
         Level(
             id = 3,
-            name = "Solar Canyon",
-            difficulty = "Hard",
+            nameKey = "level.name.3",
+            difficultyKey = "level.difficulty.hard",
             stars = 0,
             unlocked = false,
 
@@ -80,8 +80,8 @@ object LevelCatalog {
         ),
         Level(
             id = 4,
-            name = "Void Capital",
-            difficulty = "Expert",
+            nameKey = "level.name.4",
+            difficultyKey = "level.difficulty.expert",
             stars = 0,
             unlocked = false,
 

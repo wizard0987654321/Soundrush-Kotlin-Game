@@ -2,6 +2,7 @@ package de.thm.soundrush.gameplay.systems
 
 import com.badlogic.gdx.Gdx
 import de.thm.soundrush.util.Constants
+import de.thm.soundrush.util.I18n
 
 class ScoreManager(
     private val scoreMultiplier: Float = 1.0f
@@ -49,11 +50,11 @@ class ScoreManager(
     // NEU: Medallien-Name als Text
     fun getMedalName(): String {
         return when (getMedals()) {
-            4 -> "PLATIN"
-            3 -> "GOLD"
-            2 -> "SILBER"
-            1 -> "BRONZE"
-            else -> "KEINE"
+            4 -> I18n.t("medal.platin")
+            3 -> I18n.t("medal.gold")
+            2 -> I18n.t("medal.silver")
+            1 -> I18n.t("medal.bronze")
+            else -> I18n.t("medal.none")
         }
     }
 

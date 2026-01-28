@@ -14,6 +14,7 @@ import de.thm.soundrush.data.Difficulty
 import de.thm.soundrush.data.GameOptions
 import de.thm.soundrush.data.LevelCatalog
 import de.thm.soundrush.ui.SkinFactory
+import de.thm.soundrush.util.I18n
 
 class LevelOptionsScreen(
     private val game: Main,
@@ -29,6 +30,7 @@ class LevelOptionsScreen(
     private val backgroundTexture = game.assets.levelCardTextures[levelId]
     private lateinit var skin: Skin
     private var ownedTextures: List<Texture> = emptyList()
+    private var i18nVersion: Int = -1
     override fun show() {
         stage = Stage(viewport, game.batch)
         Gdx.input.inputProcessor = stage
@@ -48,6 +50,44 @@ class LevelOptionsScreen(
         skin = bundle.skin
         ownedTextures = bundle.ownedTextures
 
+        buildUi()
+    }
+
+    override fun render(delta: Float) {
+        if (i18nVersion != I18n.getVersion()) {
+            buildUi()
+        }
+        viewport.apply()
+
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+
+        // --- BACKGROUND ---
+        game.batch.projectionMatrix = viewport.camera.combined
+        game.batch.begin()
+        backgroundTexture?.let { tex ->
+            // leicht abdunkeln für bessere Lesbarkeit
+            game.batch.setColor(0.3f, 0.3f, 0.3f, 1f)
+            game.batch.draw(
+                tex,
+                0f,
+                0f,
+                viewport.worldWidth,
+                viewport.worldHeight
+            )
+            game.batch.setColor(1f, 1f, 1f, 1f)
+        }
+        game.batch.end()
+
+        // --- UI ---
+        stage.act(delta)
+        stage.draw()
+    }
+
+    private fun buildUi() {
+        i18nVersion = I18n.getVersion()
+        stage.clear()
+
         val root = Table().apply {
             setFillParent(true)
 
@@ -57,11 +97,10 @@ class LevelOptionsScreen(
         root.defaults().pad(18f)
         stage.addActor(root)
 
+        val levelName = Label(I18n.t(level.nameKey), skin, "title").apply { setAlignment(Align.center) }
+        val diffTitle = Label(I18n.t("level.options.difficulty"), skin).apply { setAlignment(Align.center) }
 
-        val levelName = Label(level.name, skin, "title").apply { setAlignment(Align.center) }
-        val diffTitle = Label("SCHWIERIGKEIT", skin).apply { setAlignment(Align.center) }
-
-        val desc = Label(selectedDifficulty.description, skin).apply {
+        val desc = Label(I18n.t(selectedDifficulty.descriptionKey), skin).apply {
             setAlignment(Align.center)
             setWrap(true)
         }
@@ -76,13 +115,13 @@ class LevelOptionsScreen(
         }
 
         Difficulty.entries.forEach { diff ->
-            val btn = TextButton(diff.displayName, skin, "diff_${diff.name}").apply {
+            val btn = TextButton(I18n.t(diff.displayNameKey), skin, "diff_${diff.name}").apply {
                 isChecked = diff == selectedDifficulty
                 addListener(object : ClickListener() {
                     override fun clicked(event: com.badlogic.gdx.scenes.scene2d.InputEvent?, x: Float, y: Float) {
                         game.assets.playClick()
                         selectedDifficulty = diff
-                        desc.setText(diff.description)
+                        desc.setText(I18n.t(diff.descriptionKey))
                     }
                 })
             }
@@ -113,40 +152,11 @@ class LevelOptionsScreen(
         }
         stage.addActor(backBtn)
 
-
         root.add(levelName).padTop(8f).row()
         root.add(diffTitle).padTop(18f).row()
         root.add(diffRow).row()
         root.add(desc).width(1100f).padTop(10f).row()
         root.add(playBtn).size(280f).padTop(22f).row()
-    }
-
-    override fun render(delta: Float) {
-        viewport.apply()
-
-        Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-
-        // --- BACKGROUND ---
-        game.batch.projectionMatrix = viewport.camera.combined
-        game.batch.begin()
-        backgroundTexture?.let { tex ->
-            // leicht abdunkeln für bessere Lesbarkeit
-            game.batch.setColor(0.3f, 0.3f, 0.3f, 1f)
-            game.batch.draw(
-                tex,
-                0f,
-                0f,
-                viewport.worldWidth,
-                viewport.worldHeight
-            )
-            game.batch.setColor(1f, 1f, 1f, 1f)
-        }
-        game.batch.end()
-
-        // --- UI ---
-        stage.act(delta)
-        stage.draw()
     }
 
     override fun resize(width: Int, height: Int) {

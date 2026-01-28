@@ -19,6 +19,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.data.LevelCatalog
 import de.thm.soundrush.data.LevelProgressRepository
+import de.thm.soundrush.util.I18n
 
 
 class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.GestureListener {
@@ -122,7 +123,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
                             lastSelectedLevelId = level.id
                             game.setScreen(FadeTransitionScreen(game, this@LevelSelectionScreen, LevelOptionsScreen(game, level.id)))
                         } else {
-                            Gdx.app.log("LevelSelection", "Level ${level.name} ist gesperrt!")
+                            Gdx.app.log("LevelSelection", "Level ${I18n.t(level.nameKey)} ist gesperrt!")
                         }
                         return true
                     }
@@ -290,8 +291,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         // 1. DIFFICULTY (Oben Rechts)
         fontBold.data.setScale(3.5f)
-        fontBold.color = getDifficultyColor(level.difficulty)
-        drawTopRight(fontBold, level.difficulty.uppercase(), x, y, w, h, pad)
+        fontBold.color = getDifficultyColor(level.difficultyKey)
+        drawTopRight(fontBold, I18n.t(level.difficultyKey).uppercase(), x, y, w, h, pad)
 
         // 2. MEDAILLE (Oben Links)
         val medals = LevelProgressRepository.getMedals(level.id)
@@ -305,7 +306,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         fontBold.data.setScale(5.5f)
         fontBold.color = Color.GOLD
         // Baseline auf 250 angehoben, um massig Platz nach unten zu schaffen
-        drawBottomLeft(fontBold, level.name, x, y, pad, baseline = 250f)
+        drawBottomLeft(fontBold, I18n.t(level.nameKey), x, y, pad, baseline = 250f)
 
         // --- STATS BLOCK (Farbschema: Soft-Blue / Cyan) ---
         // Skala etwas kleiner (2.8f statt 3f), damit es edler wirkt
@@ -316,32 +317,33 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             fontRegular.color = Color.FIREBRICK
             val threshold = LevelProgressRepository.getRequiredThreshold(level.id)
             val total = LevelProgressRepository.getTotalMedals()
-            drawBottomLeft(fontRegular, "LOCKED: $total / $threshold Medals", x, y, pad, baseline = 180f)
+            drawBottomLeft(fontRegular, I18n.t("level.locked", total, threshold), x, y, pad, baseline = 180f)
         } else {
             fontRegular.color = Color.WHITE
             val hs = LevelProgressRepository.getHighscore(level.id)
-            drawBottomLeft(fontRegular, "Highscore: ${if (hs > 0) hs else "---"}", x, y, pad, baseline = 180f)
+            val hsText = if (hs > 0) hs.toString() else "---"
+            drawBottomLeft(fontRegular, I18n.t("level.highscore", hsText), x, y, pad, baseline = 180f)
         }
 
         // 5. ACCURACY (In sanftem Cyan/Hellblau)
         val acc = LevelProgressRepository.getAccuracy(level.id)
         fontRegular.color = Color(0.4f, 0.8f, 1f, 1f) // Schoenes Soft-Cyan
-        drawBottomLeft(fontRegular, "Accuracy: ${String.format("%.1f%%", acc)}", x, y, pad, baseline = 120f)
+        drawBottomLeft(fontRegular, I18n.t("level.accuracy", String.format("%.1f%%", acc)), x, y, pad, baseline = 120f)
 
         // 6. RANK (In einem etwas tieferen Blau)
         val r = LevelProgressRepository.getRank(level.id)
         fontRegular.color = Color(0.3f, 0.6f, 0.9f, 1f) // Steel Blue
-        drawBottomLeft(fontRegular, "Rank: $r", x, y, pad, baseline = 60f)
+        drawBottomLeft(fontRegular, I18n.t("level.rank", r), x, y, pad, baseline = 60f)
 
         // Reset
         fontRegular.color = Color.WHITE
         fontBold.color = Color.WHITE
     }
-    private fun getLevelMedalName(medals: Int): String = when(medals) {
-        4 -> "PLATIN"
-        3 -> "GOLD"
-        2 -> "SILVER"
-        1 -> "BRONZE"
+    private fun getLevelMedalName(medals: Int): String = when (medals) {
+        4 -> I18n.t("medal.platin")
+        3 -> I18n.t("medal.gold")
+        2 -> I18n.t("medal.silver")
+        1 -> I18n.t("medal.bronze")
         else -> ""
     }
 
@@ -353,11 +355,11 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         else -> Color.GRAY
     }
 
-    private fun getDifficultyColor(diff: String): Color = when (diff.lowercase()) {
-        "easy" -> Color.GREEN
-        "medium" -> Color.YELLOW
-        "hard" -> Color.ORANGE
-        "expert" -> Color.RED
+    private fun getDifficultyColor(diffKey: String): Color = when (diffKey.lowercase()) {
+        "level.difficulty.easy" -> Color.GREEN
+        "level.difficulty.medium" -> Color.YELLOW
+        "level.difficulty.hard" -> Color.ORANGE
+        "level.difficulty.expert" -> Color.RED
         else -> Color.WHITE
     }
 

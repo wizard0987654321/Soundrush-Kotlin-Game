@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import de.thm.soundrush.assets.AssetManager
 import de.thm.soundrush.screens.SplashScreen
+import de.thm.soundrush.util.I18n
 
 class Main : Game() {
 
@@ -24,6 +25,8 @@ class Main : Game() {
 
         // 2. AssetManager erstellen (lädt noch nichts)
         assets = AssetManager()
+
+        I18n.load(PreferencesManager.getPreferredLocale())
 
         // 3. SplashScreen zeigen
         setScreenAndDispose(SplashScreen(this))

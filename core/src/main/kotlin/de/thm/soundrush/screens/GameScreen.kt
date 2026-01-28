@@ -28,6 +28,7 @@ import de.thm.soundrush.gameplay.systems.LevelController
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.ui.overlays.PauseOverlay
 import de.thm.soundrush.util.Constants
+import de.thm.soundrush.util.I18n
 import kotlin.math.max
 import kotlin.math.min
 
@@ -92,7 +93,7 @@ class GameScreen(
 
     private fun initLevel(): de.thm.soundrush.data.Level {
         val levelData = LevelCatalog.getLevelById(levelId)
-        levelName = levelData.name
+        levelName = I18n.t(levelData.nameKey)
         Gdx.app.log("GameScreen", "Starting Level: $levelName")
         return levelData
     }

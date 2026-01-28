@@ -4,8 +4,8 @@ import com.badlogic.gdx.math.Rectangle
 
 data class Level(
     val id: Int,
-    val name: String,
-    val difficulty: String,
+    val nameKey: String,
+    val difficultyKey: String,
     val stars: Int,
     val unlocked: Boolean,
 

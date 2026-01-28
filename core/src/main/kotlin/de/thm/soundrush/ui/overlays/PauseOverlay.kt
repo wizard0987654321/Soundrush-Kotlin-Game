@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import de.thm.soundrush.app.Main
 
@@ -37,7 +38,8 @@ class PauseOverlay(
 
     // Settings overlay state
     private var isSettingsOpen = false
-    private val settingsOverlay = SettingsOverlay(game, onClose = { closeSettings() })
+    private val settingsOverlay = SettingsOverlay(game, viewport, onClose = { closeSettings() })
+    private var settingsStage: Stage? = null
 
     init {
         // Textures are loaded by AssetManager
@@ -45,6 +47,9 @@ class PauseOverlay(
 
     fun show() {
         isSettingsOpen = false
+        if (settingsStage == null) {
+            settingsStage = Stage(viewport)
+        }
         Gdx.input.inputProcessor = this
     }
 
@@ -56,6 +61,7 @@ class PauseOverlay(
     fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
         settingsOverlay.resize(width, height)
+        settingsStage?.viewport?.update(width, height, true)
 
         val centerX = width / 2f
         val centerY = height / 2f
@@ -87,7 +93,10 @@ class PauseOverlay(
 
     private fun openSettings() {
         isSettingsOpen = true
-        settingsOverlay.show()
+        settingsStage?.let { stage ->
+            settingsOverlay.showOn(stage)
+            Gdx.input.inputProcessor = stage
+        }
     }
 
     private fun closeSettings() {
@@ -98,7 +107,8 @@ class PauseOverlay(
     fun render(batch: SpriteBatch, shapeRenderer: ShapeRenderer) {
         // If settings is open, render settings overlay instead
         if (isSettingsOpen) {
-            settingsOverlay.render()
+            settingsStage?.act(Gdx.graphics.deltaTime)
+            settingsStage?.draw()
             return
         }
 
@@ -161,5 +171,6 @@ class PauseOverlay(
 
     fun dispose() {
         settingsOverlay.dispose()
+        settingsStage?.dispose()
     }
 }
