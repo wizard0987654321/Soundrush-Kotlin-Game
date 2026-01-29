@@ -315,9 +315,9 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         }
 
         if (medalTexture != null) {
-            val medalSize = 180f
-            val medalX = x + (leftAreaW - medalSize) / 2f
-            val medalY = y + (h - medalSize) / 2f
+            val medalSize = 125f
+            val medalX = x + (leftAreaW - medalSize) / 2.4f
+            val medalY = y + (h - medalSize) / 1.15f
             batch.setColor(Color.WHITE)
             batch.draw(medalTexture, medalX, medalY, medalSize, medalSize)
         } else {
