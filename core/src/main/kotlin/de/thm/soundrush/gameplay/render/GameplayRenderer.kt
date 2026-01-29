@@ -183,10 +183,10 @@ class GameplayRenderer(
             val lane = laneLayout.getLane(i)
             val color = if (i == 1) Color.CYAN else Color.MAGENTA
 
-            shapeRenderer.setColor(color.r, color.g, color.b, 0.9f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 1f)
             drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 7f)
 
-            shapeRenderer.setColor(color.r, color.g, color.b, 0.9f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 0.4f)
             val radius = Constants.noteSize / 5f
             val gap = radius * 0.35f
             val crossHalf = (radius - gap).coerceAtLeast(0f)
@@ -211,7 +211,7 @@ class GameplayRenderer(
 
     private fun drawCircleOutline(cx: Float, cy: Float, noteSize: Float, segments: Int = 48, thickness: Float = 6f) {
         val radius = noteSize / 5f
-        val step = 0.02f
+        val step = 0.012f
 
         // center the thickness around the actual radius
         val startRadius = radius - ((thickness - 1) * step / 2)
