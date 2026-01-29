@@ -27,11 +27,13 @@ class Background(
     )
 
     private var totalTime: Float = 0f
+    private var externalTime: Float? = null  // If set, use this instead of internal totalTime
 
     fun render(batch: SpriteBatch, cameraX: Float, viewportWidth: Float, viewportHeight: Float) {
+        val scrollTime = externalTime ?: totalTime
         layers.forEach { layer ->
             // Scroll-Offset basierend auf Zeit
-            val scrollOffset = totalTime * layer.scrollSpeed
+            val scrollOffset = scrollTime * layer.scrollSpeed
 
             val tileWidth = viewportWidth
 
@@ -55,7 +57,18 @@ class Background(
     }
 
     fun update(delta: Float) {
-        totalTime += delta
+        // Only update internal time if not using external time
+        if (externalTime == null) {
+            totalTime += delta
+        }
+    }
+
+    /**
+     * Set external time source for synchronized scrolling.
+     * When set, background scroll is synced with game time instead of accumulating delta.
+     */
+    fun setTime(time: Float) {
+        externalTime = time
     }
 
     fun dispose() {

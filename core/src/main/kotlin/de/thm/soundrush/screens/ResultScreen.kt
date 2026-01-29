@@ -17,6 +17,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import de.thm.soundrush.app.Main
 import de.thm.soundrush.gameplay.systems.ScoreManager
 import de.thm.soundrush.ui.SkinFactory
+import de.thm.soundrush.util.Constants
 import de.thm.soundrush.util.I18n
 
 class ResultScreen(
@@ -120,7 +121,9 @@ class ResultScreen(
         val stats = Table().apply { defaults().pad(10f) }
         addStatRow(stats, I18n.t("result.score"), "${scoreManager.currentScore}", Color.WHITE, currentSkin)
         addStatRow(stats, I18n.t("result.accuracy"), String.format("%.1f%%", scoreManager.accuracy), getAccuracyColor(), currentSkin)
-        addStatRow(stats, I18n.t("result.max_combo"), "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
+        if (Constants.SHOW_COMBO) {
+            addStatRow(stats, I18n.t("result.max_combo"), "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
+        }
         addStatRow(stats, I18n.t("result.performance"), scoreManager.getRank(), getRankColor(), currentSkin)
 
         mid.add(left).width(420f)

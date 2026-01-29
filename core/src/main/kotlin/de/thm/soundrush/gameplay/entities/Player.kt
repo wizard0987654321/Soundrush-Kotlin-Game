@@ -77,6 +77,13 @@ class Player(
 
     fun triggerRecoil() { recoilOffset = 0.5f }
 
+    fun warmup(batch: SpriteBatch) {
+        batch.setColor(1f, 1f, 1f, 0f)
+        batch.draw(textureCyan, -1000f, -1000f)
+        batch.draw(textureMagenta, -1000f, -1000f)
+        batch.setColor(1f, 1f, 1f, 1f)
+    }
+
     fun render(batch: SpriteBatch) {
         val anchorX = baseX - recoilOffset
 

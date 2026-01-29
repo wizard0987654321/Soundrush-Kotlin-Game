@@ -64,7 +64,13 @@ class FadeTransitionScreen(
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
         if (time >= totalDuration) {
-            game.setScreenAndDispose(to)
+            if (!didShowTo) {
+                to.show()
+                to.resize(lastWidth, lastHeight)
+                didShowTo = true
+            }
+            // Prevent double show(): to.show() was already called during the fade
+            game.setScreenAndDisposeNoShow(to)
             from.dispose()
         }
     }
@@ -73,6 +79,9 @@ class FadeTransitionScreen(
         lastWidth = width
         lastHeight = height
         viewport.update(width, height, true)
+        if (didShowTo) {
+            to.resize(width, height)
+        }
     }
 
     override fun pause() {}

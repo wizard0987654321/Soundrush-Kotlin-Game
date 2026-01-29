@@ -38,6 +38,21 @@ class Main : Game() {
         old?.dispose()
     }
 
+    // Switch screen without calling show() again (used by FadeTransitionScreen)
+    fun setScreenNoShow(newScreen: Screen) {
+        val old = this.screen
+        if (old === newScreen) return
+        old?.hide()
+        this.screen = newScreen
+        newScreen.resize(Gdx.graphics.width, Gdx.graphics.height)
+    }
+
+    fun setScreenAndDisposeNoShow(newScreen: Screen) {
+        val old = this.screen
+        setScreenNoShow(newScreen)
+        old?.dispose()
+    }
+
 
     override fun dispose() {
         batch.dispose()

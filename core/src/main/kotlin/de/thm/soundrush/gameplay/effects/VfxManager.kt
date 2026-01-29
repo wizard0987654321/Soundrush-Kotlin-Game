@@ -90,4 +90,19 @@ class VfxManager(private val laneLayout: LaneLayout) {
         explosions.clear()
         muzzleFlashes.clear()
     }
+
+    fun warmup() {
+        val dummyNote = Note(
+            id = -1,
+            targetTime = 0f,
+            duration = 0.1f,
+            laneIndex = 0,
+            laneLayout = laneLayout,
+            speedMultiplier = 1.0f
+        )
+        shoot(0, Constants.HIT_ZONE_X - 2f, dummyNote.laneCenterY, dummyNote)
+        explode(Constants.HIT_ZONE_X, dummyNote.laneCenterY, 0, "PERFECT")
+        update(1f)
+        clear()
+    }
 }

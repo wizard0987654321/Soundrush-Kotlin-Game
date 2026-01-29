@@ -146,7 +146,9 @@ class GameplayRenderer(
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
-        comboMilestoneOverlay.render(shapeRenderer, batch, fontBold, uiViewport.worldWidth, uiViewport.worldHeight)
+        if (Constants.SHOW_COMBO) {
+            comboMilestoneOverlay.render(shapeRenderer, batch, fontBold, uiViewport.worldWidth, uiViewport.worldHeight)
+        }
 
         if (!countdownState.isFinished) {
             countdownOverlay.render(batch, shapeRenderer, uiViewport)
@@ -228,6 +230,12 @@ class GameplayRenderer(
         val width = uiViewport.worldWidth
         val height = uiViewport.worldHeight
         val headerHeight = 120f
+        val accColor = when {
+            scoreManager.accuracy >= 95f -> Color.CYAN
+            scoreManager.accuracy >= 85f -> Color.GREEN
+            scoreManager.accuracy >= 70f -> Color.YELLOW
+            else -> Color.ORANGE
+        }
 
         // --- UI BACKGROUNDS ---
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -240,23 +248,17 @@ class GameplayRenderer(
         shapeRenderer.setColor(0f, 0f, 0f, 0.6f)
         shapeRenderer.rect(0f, height - headerHeight, width, headerHeight)
 
-        // Accuracy Line
-        val lineThickness = 6f
-        val lineY = height - headerHeight - lineThickness
+        if (Constants.SHOW_ACCURACY_BAR) {
+            val lineThickness = 6f
+            val lineY = height - headerHeight - lineThickness
 
-        shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.8f)
-        shapeRenderer.rect(0f, lineY, width, lineThickness)
+            shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.8f)
+            shapeRenderer.rect(0f, lineY, width, lineThickness)
 
-        val accPercent = (scoreManager.accuracy / 100f).coerceIn(0f, 1f)
-        val accColor = when {
-            scoreManager.accuracy >= 95f -> Color.CYAN
-            scoreManager.accuracy >= 85f -> Color.GREEN
-            scoreManager.accuracy >= 70f -> Color.YELLOW
-            else -> Color.ORANGE
+            val accPercent = (scoreManager.accuracy / 100f).coerceIn(0f, 1f)
+            shapeRenderer.setColor(accColor)
+            shapeRenderer.rect(0f, lineY, width * accPercent, lineThickness)
         }
-
-        shapeRenderer.setColor(accColor)
-        shapeRenderer.rect(0f, lineY, width * accPercent, lineThickness)
 
         shapeRenderer.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
@@ -313,7 +315,7 @@ class GameplayRenderer(
         }
 
         // Combo
-        if (scoreManager.combo > 1) {
+        if (Constants.SHOW_COMBO && scoreManager.combo > 1) {
             val pulse = 1f + (sin(currentTime * 10f) * 0.1f).toFloat()
             fontBold.data.setScale(4f * pulse)
             fontBold.setColor(Color.GOLD)
@@ -327,47 +329,51 @@ class GameplayRenderer(
         }
 
         // Hit Judgement Text
-        val timeSinceHit = currentTime - collisionSystem.lastHitTime
-        if (timeSinceHit < 0.5f) {
-            val alpha = 1f - (timeSinceHit / 0.5f)
-            val yOffset = timeSinceHit * 100f
-            val scale = 1f + (1f - alpha) * 0.5f
+        if (Constants.SHOW_HIT_TEXT) {
+            val timeSinceHit = currentTime - collisionSystem.lastHitTime
+            if (timeSinceHit < 0.5f) {
+                val alpha = 1f - (timeSinceHit / 0.5f)
+                val yOffset = timeSinceHit * 100f
+                val scale = 1f + (1f - alpha) * 0.5f
 
-            fontBold.data.setScale(3f * scale)
-            when (collisionSystem.lastHitText) {
-                "PERFECT" -> fontBold.setColor(0f, 1f, 1f, alpha)
-                "GOOD" -> fontBold.setColor(0f, 1f, 0f, alpha)
-                "OKAY" -> fontBold.setColor(1f, 0.8f, 0f, alpha)
-                "MISS" -> fontBold.setColor(1f, 0f, 0f, alpha)
-                else -> fontBold.setColor(1f, 1f, 1f, alpha)
-            }
+                fontBold.data.setScale(3f * scale)
+                when (collisionSystem.lastHitText) {
+                    "PERFECT" -> fontBold.setColor(0f, 1f, 1f, alpha)
+                    "GOOD" -> fontBold.setColor(0f, 1f, 0f, alpha)
+                    "OKAY" -> fontBold.setColor(1f, 0.8f, 0f, alpha)
+                    "MISS" -> fontBold.setColor(1f, 0f, 0f, alpha)
+                    else -> fontBold.setColor(1f, 1f, 1f, alpha)
+                }
 
-            val hitText = when (collisionSystem.lastHitText) {
-                "PERFECT" -> I18n.t("hit.perfect")
-                "GOOD" -> I18n.t("hit.good")
-                "OKAY" -> I18n.t("hit.okay")
-                "MISS" -> I18n.t("hit.miss")
-                else -> collisionSystem.lastHitText
+                val hitText = when (collisionSystem.lastHitText) {
+                    "PERFECT" -> I18n.t("hit.perfect")
+                    "GOOD" -> I18n.t("hit.good")
+                    "OKAY" -> I18n.t("hit.okay")
+                    "MISS" -> I18n.t("hit.miss")
+                    else -> collisionSystem.lastHitText
+                }
+                val hitWidth = hitText.length * 30f
+                fontBold.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
             }
-            val hitWidth = hitText.length * 30f
-            fontBold.draw(batch, hitText, (width / 2f) - hitWidth, (height / 2f) + yOffset)
         }
 
-        // Spotlight switch banner
-        val nowInstrument = audioManager.getCurrentInstrument()
-        if (nowInstrument.isNotBlank() && nowInstrument != lastSpotlightInstrument) {
-            lastSpotlightInstrument = nowInstrument
-            spotlightBannerTime = currentTime
-        }
+        // Spotlight switch banner (disabled to avoid start lag)
+        if (Constants.SHOW_SPOTLIGHT_BANNER) {
+            val nowInstrument = audioManager.getCurrentInstrument()
+            if (nowInstrument.isNotBlank() && nowInstrument != lastSpotlightInstrument) {
+                lastSpotlightInstrument = nowInstrument
+                spotlightBannerTime = currentTime
+            }
 
-        val spotlightElapsed = currentTime - spotlightBannerTime
-        if (spotlightElapsed in 0f..1.0f) {
-            val alpha = 1f - (spotlightElapsed / 1.0f)
-            fontBold.data.setScale(3f)
-            fontBold.setColor(1f, 1f, 1f, alpha)
-            val bannerText = I18n.instrument(nowInstrument).uppercase()
-            val textWidth = bannerText.length * 40f
-            fontBold.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
+            val spotlightElapsed = currentTime - spotlightBannerTime
+            if (spotlightElapsed in 0f..1.0f) {
+                val alpha = 1f - (spotlightElapsed / 1.0f)
+                fontBold.data.setScale(3f)
+                fontBold.setColor(1f, 1f, 1f, alpha)
+                val bannerText = I18n.instrument(nowInstrument).uppercase()
+                val textWidth = bannerText.length * 40f
+                fontBold.draw(batch, bannerText, (width / 2f) - textWidth, (height / 2f) + 220f)
+            }
         }
 
         // Lane switch banner based on upcoming notes
@@ -416,6 +422,46 @@ class GameplayRenderer(
     fun resize(width: Int, height: Int) {
         viewport.update(width, height, true)
         uiViewport.update(width, height, true)
+    }
+
+    fun warmup() {
+        camera.update()
+        uiCamera.update()
+
+        batch.projectionMatrix = uiCamera.combined
+        batch.begin()
+        fontBold.setColor(Color.WHITE)
+        fontRegular.setColor(Color.WHITE)
+        fontBold.data.setScale(1f)
+        fontRegular.data.setScale(1f)
+        val dummyText = "PERFECT GOOD OKAY MISS TOO EARLY SCORE ACC % 0123456789 x"
+        fontBold.draw(batch, dummyText, -200f, -200f)
+        fontRegular.draw(batch, dummyText, -200f, -240f)
+        batch.draw(noteTexture, -200f, -260f)
+        // Warmup localized strings with formatting to avoid first-hit stutter
+        I18n.t("hud.score", 0)
+        I18n.t("hud.acc", "100.0%")
+        I18n.t("hit.perfect")
+        I18n.t("hit.good")
+        I18n.t("hit.okay")
+        I18n.t("hit.miss")
+        player.warmup(batch)
+        batch.end()
+
+        shapeRenderer.projectionMatrix = camera.combined
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+        shapeRenderer.setColor(Color.CYAN)
+        shapeRenderer.rect(-10f, -10f, 1f, 1f)
+        shapeRenderer.setColor(Color.MAGENTA)
+        shapeRenderer.rect(-12f, -10f, 1f, 1f)
+        shapeRenderer.setColor(Color.GOLD)
+        shapeRenderer.rect(-14f, -10f, 1f, 1f)
+        shapeRenderer.end()
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line)
+        shapeRenderer.rectLine(-12f, -12f, -10f, -10f, 1f)
+        shapeRenderer.circle(-10f, -10f, 1f)
+        shapeRenderer.end()
     }
 
     fun dispose() {

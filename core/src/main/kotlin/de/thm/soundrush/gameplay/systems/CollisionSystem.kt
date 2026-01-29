@@ -24,9 +24,12 @@ class CollisionSystem(
     var lastHitTime: Float = 0f
         private set
 
-    fun shoot(lane: Int, currentTime: Float) {
-        assets.playShoot()
+    fun clearLastHit() {
+        lastHitText = ""
+        lastHitTime = -1000f
+    }
 
+    fun shoot(lane: Int, currentTime: Float) {
         player.currentLane = lane
 
         val note = levelController.getNextUnhitNote(lane)

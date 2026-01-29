@@ -4,6 +4,10 @@ object Constants {
     const val ADMIN_UNLOCK_ALL_LEVELS = true
     const val DEBUG_LOGS = false
     const val DEBUG_START_RESULT_SCREEN = false
+    const val SHOW_SPOTLIGHT_BANNER = false
+    const val SHOW_HIT_TEXT = true
+    const val SHOW_ACCURACY_BAR = true
+    const val SHOW_COMBO = true
 
     const val WORLD_WIDTH = 16f
     const val WORLD_HEIGHT = 9f

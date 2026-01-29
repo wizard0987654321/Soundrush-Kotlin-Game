@@ -229,7 +229,11 @@ class AudioManager {
             backgroundMusic?.volume = fadeProgress * backgroundVolume
             for ((instrument, music) in instrumentTracks) {
                 val isSpotlight = instrument == currentSpotlightInstrument
-                val targetVol = if (isSpotlight && isMelodyActive) spotlightVolume else backgroundVolume
+                val targetVol = if (isSpotlight) {
+                    if (isMelodyActive) spotlightVolume else mutedVolume
+                } else {
+                    backgroundVolume
+                }
                 music.volume = fadeProgress * targetVol
             }
             return

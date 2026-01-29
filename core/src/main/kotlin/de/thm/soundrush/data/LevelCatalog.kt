@@ -24,7 +24,12 @@ object LevelCatalog {
             middleLayer2Path = "images/backgrounds/area1.2.png",
 
             frontLayer1Path = "images/backgrounds/sky1.1.png",
-            frontLayer2Path = "images/backgrounds/sky1.2.png"
+            frontLayer2Path = "images/backgrounds/sky1.2.png",
+                // Custom audio mix: Background louder than default, 6s delay
+            spotlightVolume = 0.9f,
+            backgroundVolume = 0.9f,  // Increased from default 0.2f
+            musicStartDelay = 3.5f, // 3s countdown + 3s note spawn delay
+
         ),
         Level(
             id = 2,
@@ -49,7 +54,7 @@ object LevelCatalog {
             frontLayer2Path = "images/backgrounds/sky2.2.png",
             spotlightVolume = 0.9f,
             backgroundVolume = 0.9f,  // Increased from default 0.2f
-            musicStartDelay = 3.0f  // 3s countdown + 3s note spawn delay
+            musicStartDelay = 3.5f  // 3s countdown + 3s note spawn delay
         ),
         Level(
             id = 3,
@@ -73,10 +78,7 @@ object LevelCatalog {
             frontLayer1Path = "images/backgrounds/sky3.1.png",
             frontLayer2Path = "images/backgrounds/sky3.2.png",
 
-            // Custom audio mix: Background louder than default, 6s delay
-            spotlightVolume = 0.9f,
-            backgroundVolume = 0.9f,  // Increased from default 0.2f
-            musicStartDelay = 3.5f  // 3s countdown + 3s note spawn delay
+
         ),
         Level(
             id = 4,

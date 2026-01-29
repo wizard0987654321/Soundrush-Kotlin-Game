@@ -15,6 +15,7 @@ import de.thm.soundrush.data.LevelCatalog
 import de.thm.soundrush.gameplay.effects.VfxManager
 import de.thm.soundrush.gameplay.effects.ScreenShake
 import de.thm.soundrush.gameplay.entities.Background
+import de.thm.soundrush.gameplay.entities.Note
 import de.thm.soundrush.gameplay.entities.Player
 import de.thm.soundrush.gameplay.render.GameplayRenderer
 import de.thm.soundrush.gameplay.state.CountdownState
@@ -52,7 +53,7 @@ class GameScreen(
         countdownState,
         game.assets.getFont("fonts/Orbitron-Bold.ttf", 14, "countdown")
     )
-    private val scoreManager = ScoreManager(speedMultiplier)  // Same multiplier for score
+    private val scoreManager = ScoreManager()  // Multiplier disabled for scoring
     private val comboMilestoneTracker = ComboMilestoneTracker()
     private val comboMilestoneOverlay = ComboMilestoneOverlay(comboMilestoneTracker)
 
@@ -76,9 +77,12 @@ class GameScreen(
     private var isPlaying = false
     private var currentTime = 0f
     private var isGameFinished = false
+    private var isFirstFrame = true  // Skip first frame delta spike
+    private var timingTransitionProgress = 0f  // For smooth timing transition (0 = gameTime-based, 1 = audio-based)
     private var endTimer = 0f
     private lateinit var levelName: String
     private val touchPoint = Vector3()
+    private var lastCurrentTime = Float.NEGATIVE_INFINITY
 
 
     override fun show() {
@@ -86,7 +90,11 @@ class GameScreen(
         initGameplayState()
         initEntities(levelData)
         initSystems(levelData)
+        vfxManager.warmup()
+        levelController.updateSpawning(0f) // prewarm first notes to avoid initial spawn spike
         initRenderer()
+        gameplayRenderer.warmup()
+        warmupFirstHit()
         initUi()
         initInput()
     }
@@ -106,6 +114,8 @@ class GameScreen(
         isGameFinished = false
         endTimer = 0f
         currentTime = 0f
+        isFirstFrame = true
+        timingTransitionProgress = 0f
     }
 
     private fun initEntities(levelData: de.thm.soundrush.data.Level) {
@@ -169,6 +179,25 @@ class GameScreen(
         Gdx.input.inputProcessor = inputSystem
     }
 
+    private fun warmupFirstHit() {
+        val dummyNote = Note(
+            id = -999,
+            targetTime = 0f,
+            duration = 0.1f,
+            laneIndex = 0,
+            laneLayout = laneLayout,
+            speedMultiplier = speedMultiplier
+        )
+        levelController.activeNotes.add(dummyNote)
+        collisionSystem.shoot(dummyNote.laneIndex, dummyNote.targetTime)
+        vfxManager.clear()
+        levelController.activeNotes.clear()
+        scoreManager.reset()
+        comboMilestoneTracker.reset()
+        collisionSystem.clearLastHit()
+        audioManager.isMelodyActive = false
+    }
+
     private fun updatePauseButtonBounds() {
         val padding = 30f
         pauseButtonBounds.set(
@@ -182,8 +211,15 @@ class GameScreen(
     override fun render(delta: Float) {
         if (isGameFinished) return
 
+        // Skip first frame to avoid delta spike from screen transition
+        if (isFirstFrame) {
+            isFirstFrame = false
+            renderFrame(0f)  // Render once with zero delta to show initial state
+            return
+        }
+
         // Cap delta to prevent time spikes (e.g. after resume or window drag)
-        val cappedDelta = min(delta, 0.05f)
+        val cappedDelta = min(delta, 0.033f)  // Cap at ~30fps minimum to reduce spikes
 
         handleInput()
         update(cappedDelta)
@@ -253,10 +289,9 @@ class GameScreen(
 
 
     private fun updateLogic(delta: Float) {
-        background.update(delta)
-        comboMilestoneTracker.update(delta)
-
-        player.update(delta)
+        if (Constants.SHOW_COMBO) {
+            comboMilestoneTracker.update(delta)
+        }
 
         if(isGameFinished) return
 
@@ -272,14 +307,32 @@ class GameScreen(
         if (!isPlaying && gameTime >= musicStartDelay) {
             audioManager.play()
             isPlaying = true
+            timingTransitionProgress = 0f  // Start smooth transition
         }
 
-        // Use audio playback time as master clock once music has started
-        currentTime = if (isPlaying) {
-            audioManager.position - Constants.AUDIO_LATENCY_OFFSET
+        // Smooth transition between gameTime-based and audio-based timing
+        // This prevents the "jump" when switching timing sources
+        val gameTimeBasedCurrent = gameTime - musicStartDelay - Constants.AUDIO_LATENCY_OFFSET
+        val audioBasedCurrent = audioManager.position - Constants.AUDIO_LATENCY_OFFSET
+
+        currentTime = if (!isPlaying) {
+            gameTimeBasedCurrent
         } else {
-            gameTime - musicStartDelay - Constants.AUDIO_LATENCY_OFFSET
+            // Smoothly blend from gameTime-based to audio-based over ~0.3 seconds
+            timingTransitionProgress = min(1f, timingTransitionProgress + delta * 3.3f)
+            val t = timingTransitionProgress
+            // Smooth interpolation (ease-out)
+            val smoothT = 1f - (1f - t) * (1f - t)
+            gameTimeBasedCurrent * (1f - smoothT) + audioBasedCurrent * smoothT
         }
+
+        if (isPlaying && currentTime < lastCurrentTime) {
+            currentTime = lastCurrentTime
+        }
+        lastCurrentTime = currentTime
+
+        background.update(delta)
+        player.update(delta)
 
         // Allow inputs even during countdown
         val tappedLanes = inputSystem.consumeTappedLanes()
@@ -288,7 +341,9 @@ class GameScreen(
                 collisionSystem.shoot(lane, currentTime)
             }
             inputSystem.resetTaps()
-            comboMilestoneTracker.check(scoreManager.combo)
+            if (Constants.SHOW_COMBO) {
+                comboMilestoneTracker.check(scoreManager.combo)
+            }
         }
 
         collisionSystem.checkMisses(currentTime)
