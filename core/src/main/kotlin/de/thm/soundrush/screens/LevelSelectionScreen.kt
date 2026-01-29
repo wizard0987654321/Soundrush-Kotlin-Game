@@ -115,7 +115,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
             // Versuche Diamant zu laden
             try {
-                diamondMedalTexture = Texture(Gdx.files.internal("images/medals/diamondMedal.png"))
+                diamondMedalTexture = Texture(Gdx.files.internal("images/medals/medalDiamond.png"))
             } catch (e: Exception) {
                 Gdx.app.log("LevelSelectionScreen", "Diamond medal not found, using gold as fallback")
                 diamondMedalTexture = goldMedalTexture
