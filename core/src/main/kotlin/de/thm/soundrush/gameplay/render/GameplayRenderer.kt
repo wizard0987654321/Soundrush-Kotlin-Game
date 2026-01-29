@@ -159,7 +159,7 @@ class GameplayRenderer(
 
     private fun renderHitZoneMarker(currentTime: Float) {
         // Bright white vertical line
-        shapeRenderer.setColor(1f, 1f, 1f, 0.8f)
+        shapeRenderer.setColor(1f, 1f, 1f, 1f)
         shapeRenderer.rect(
             Constants.HIT_ZONE_X - 0.075f,  // Center the line
             0f,
@@ -169,7 +169,7 @@ class GameplayRenderer(
 
         // Pulsing cyan glow
         val pulse = 1f + (sin(currentTime * 5f) * 0.2f).toFloat()
-        shapeRenderer.setColor(0.5f, 1f, 1f, 0.3f * pulse)
+        shapeRenderer.setColor(0.5f, 1f, 1f, 0.9f * pulse)
         shapeRenderer.rect(
             Constants.HIT_ZONE_X - (0.3f * pulse / 2f),  // Center the glow
             0f,
@@ -183,10 +183,10 @@ class GameplayRenderer(
             val lane = laneLayout.getLane(i)
             val color = if (i == 1) Color.CYAN else Color.MAGENTA
 
-            shapeRenderer.setColor(color.r, color.g, color.b, 0.3f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 0.9f)
             drawCircleOutline(Constants.HIT_ZONE_X, lane.centerY, Constants.noteSize, thickness = 7f)
 
-            shapeRenderer.setColor(color.r, color.g, color.b, 0.5f)
+            shapeRenderer.setColor(color.r, color.g, color.b, 0.9f)
             val radius = Constants.noteSize / 5f
             val gap = radius * 0.35f
             val crossHalf = (radius - gap).coerceAtLeast(0f)
