@@ -86,6 +86,33 @@ object SkinFactory {
         return TextureRegionDrawable(TextureRegion(t))
     }
 
+    private fun solidTex(
+        owned: MutableList<Texture>,
+        width: Int,
+        height: Int,
+        color: Color
+    ): TextureRegionDrawable {
+        val pm = Pixmap(width, height, Pixmap.Format.RGBA8888)
+        pm.setColor(color)
+        pm.fill()
+        val t = Texture(pm)
+        pm.dispose()
+        owned.add(t)
+        return TextureRegionDrawable(TextureRegion(t))
+    }
+
+    private fun circleTex(owned: MutableList<Texture>, diameter: Int, color: Color): TextureRegionDrawable {
+        val pm = Pixmap(diameter, diameter, Pixmap.Format.RGBA8888)
+        pm.setColor(0f, 0f, 0f, 0f)
+        pm.fill()
+        pm.setColor(color)
+        pm.fillCircle(diameter / 2, diameter / 2, diameter / 2)
+        val t = Texture(pm)
+        pm.dispose()
+        owned.add(t)
+        return TextureRegionDrawable(TextureRegion(t))
+    }
+
     fun createLevelCardSkin(): SkinBundle {
         val owned = mutableListOf<Texture>()
         val skin = Skin()
@@ -243,9 +270,10 @@ object SkinFactory {
         skin.add("toggle", toggleStyle(Color.CYAN))
 
         fun sliderStyle(color: Color): Slider.SliderStyle {
-            val track = tex(owned, 0.20f, 0.20f, 0.25f, 1f)
-            val fill = tex(owned, color.r, color.g, color.b, 0.85f)
-            val knob = tex(owned, color.r, color.g, color.b, 1f)
+            val trackHeight = 18
+            val track = solidTex(owned, 64, trackHeight, Color(0.20f, 0.20f, 0.25f, 1f))
+            val fill = solidTex(owned, 64, trackHeight, Color(color.r, color.g, color.b, 0.85f))
+            val knob = circleTex(owned, 32, Color(color.r, color.g, color.b, 1f))
 
             return Slider.SliderStyle().apply {
                 background = track

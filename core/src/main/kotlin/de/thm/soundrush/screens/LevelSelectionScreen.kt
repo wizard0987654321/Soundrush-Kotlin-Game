@@ -187,14 +187,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     override fun hide() {
         Gdx.input.inputProcessor = null
-        skinBundle.dispose()
-
-        bronzeMedalTexture?.dispose()
-        silverMedalTexture?.dispose()
-        goldMedalTexture?.dispose()
-        if (diamondMedalTexture != null && diamondMedalTexture != goldMedalTexture) {
-            diamondMedalTexture?.dispose()
-        }
     }
 
     override fun render(delta: Float) {
@@ -471,5 +463,16 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     override fun pause() {}
     override fun resume() {}
-    override fun dispose() {}
+    override fun dispose() {
+        if (this::skinBundle.isInitialized) {
+            skinBundle.dispose()
+        }
+
+        bronzeMedalTexture?.dispose()
+        silverMedalTexture?.dispose()
+        goldMedalTexture?.dispose()
+        if (diamondMedalTexture != null && diamondMedalTexture != goldMedalTexture) {
+            diamondMedalTexture?.dispose()
+        }
+    }
 }

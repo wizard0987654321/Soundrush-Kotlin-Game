@@ -3,12 +3,12 @@
     {
       "start": 0,
       "end": 999,
-      "instrument": "piano_ch0"
+      "instrument": "piano"
     }
   ],
   "tracks": [
     {
-      "name": "piano_ch0"
+      "name": "piano"
     }
   ]
 }

@@ -38,7 +38,6 @@ class SettingsOverlay(
 
     private lateinit var adminBtn: TextButton
 
-    private lateinit var langSystem: TextButton
     private lateinit var langDe: TextButton
     private lateinit var langEn: TextButton
 
@@ -153,7 +152,6 @@ class SettingsOverlay(
         panel.add(Label(I18n.t("settings.language"), currentSkin, "label")).left().row()
 
         val langRow = Table().apply { defaults().height(64f).padRight(12f) }
-        langSystem = TextButton(I18n.t("settings.language_system"), currentSkin, "toggle")
         langDe = TextButton(I18n.t("settings.language_de"), currentSkin, "toggle")
         langEn = TextButton(I18n.t("settings.language_en"), currentSkin, "toggle")
 
@@ -161,10 +159,9 @@ class SettingsOverlay(
             setMinCheckCount(1)
             setMaxCheckCount(1)
             setUncheckLast(true)
-            add(langSystem); add(langDe); add(langEn)
+            add(langDe); add(langEn)
         }
 
-        langRow.add(langSystem).width(250f)
         langRow.add(langDe).width(250f)
         langRow.add(langEn).width(250f)
         panel.add(langRow).left().row()
@@ -201,9 +198,6 @@ class SettingsOverlay(
             rebuildTexts()
         }
 
-        langSystem.addListener(object : ClickListener() {
-            override fun clicked(event: InputEvent?, x: Float, y: Float) { game.assets.playClick(); setLanguage("system") }
-        })
         langDe.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) { game.assets.playClick(); setLanguage("de") }
         })
@@ -220,7 +214,7 @@ class SettingsOverlay(
     private fun sliderRow(labelText: String, slider: Slider, value: Label, useSkin: Skin): Table {
         val row = Table()
         row.add(Label(labelText, useSkin, "label")).left().width(260f)
-        row.add(slider).expandX().fillX().height(18f).padLeft(14f).padRight(14f)
+        row.add(slider).expandX().fillX().height(36f).padLeft(14f).padRight(14f)
         row.add(value).right().width(110f)
         return row
     }
@@ -252,7 +246,11 @@ class SettingsOverlay(
         when (code) {
             "de" -> langDe.isChecked = true
             "en" -> langEn.isChecked = true
-            else -> langSystem.isChecked = true
+            else -> {
+                val fallback = if (java.util.Locale.getDefault().language.lowercase() == "de") "de" else "en"
+                PreferencesManager.languageCode = fallback
+                if (fallback == "de") langDe.isChecked = true else langEn.isChecked = true
+            }
         }
 
         updateValueLabels()

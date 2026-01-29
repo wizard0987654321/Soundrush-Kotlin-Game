@@ -148,7 +148,6 @@ class ResultScreen(
         if (Constants.SHOW_COMBO) {
             addStatRow(stats, I18n.t("result.max_combo"), "${scoreManager.maxCombo}x", Color.YELLOW, currentSkin)
         }
-        addStatRow(stats, I18n.t("result.performance"), scoreManager.getRank(), getRankColor(), currentSkin)
 
         mid.add(left).width(420f)
         mid.add(stats).expandX().fillX()
