@@ -206,15 +206,24 @@ class AudioManager {
 
     fun resume() {
         if (instrumentTracks.isEmpty() && backgroundMusic == null) return
+        val resumePos = savedPosition.coerceAtLeast(0f)
 
-        // Resume all paused tracks (libGDX play() on paused track = resume)
-        backgroundMusic?.play()
+        // Hard-resync all tracks to the saved position to avoid drift between stems
+        backgroundMusic?.apply {
+            stop()
+            position = resumePos
+            volume = 0f
+            play()
+        }
         for ((_, music) in instrumentTracks) {
+            music.stop()
+            music.position = resumePos
+            music.volume = 0f
             music.play()
         }
 
         isPlaying = true
-        // No fade-in or sync needed on resume - tracks resume from paused position
+        fadeInTimer = 0.15f
     }
 
     fun update(delta: Float) {
