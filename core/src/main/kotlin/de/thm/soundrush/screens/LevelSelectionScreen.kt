@@ -42,17 +42,23 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     private val backTexture: Texture get() = game.assets.getButton("back")
     private val backPressedTexture: Texture get() = game.assets.getButton("back_pressed")
 
+    // Medaillen-Texturen
+    private var bronzeMedalTexture: Texture? = null
+    private var silverMedalTexture: Texture? = null
+    private var goldMedalTexture: Texture? = null
+    private var diamondMedalTexture: Texture? = null
+
     // UI Ressourcen (Skin)
     private lateinit var skinBundle: SkinBundle
     private lateinit var skin: Skin
 
-    // Drawables für das neue Card Design
-    private lateinit var overlayDrawable: Drawable // Rundes, dunkles Overlay
-    private lateinit var borderDrawable: Drawable  // Runder Rahmen
-    private lateinit var barBg: Drawable           // Hintergrund für Progress Bars
-    private lateinit var barFillScore: Drawable    // Füllung Highscore
-    private lateinit var barFillAcc: Drawable      // Füllung Accuracy
-    private lateinit var whitePixel: Drawable      // Fallback
+    // Drawables
+    private lateinit var overlayDrawable: Drawable
+    private lateinit var borderDrawable: Drawable
+    private lateinit var barBg: Drawable
+    private lateinit var barFillScore: Drawable
+    private lateinit var barFillAcc: Drawable
+    private lateinit var whitePixel: Drawable
 
     private val backButton = Rectangle(50f, 900f, 150f, 140f)
 
@@ -81,11 +87,9 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
     }
 
     override fun show() {
-        // Skin laden
         skinBundle = SkinFactory.createLevelCardSkin()
         skin = skinBundle.skin
 
-        // Drawables zuweisen
         overlayDrawable = skin.getDrawable("card_overlay")
         borderDrawable = skin.getDrawable("card_border")
         barBg = skin.getDrawable("bar_bg")
@@ -93,6 +97,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         barFillAcc = skin.getDrawable("bar_fill_acc")
         whitePixel = skin.getDrawable("pixel")
 
+        loadMedalTextures()
         applySavedSelection()
 
         game.assets.menuMusic?.let {
@@ -100,6 +105,26 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         }
 
         setupInput()
+    }
+
+    private fun loadMedalTextures() {
+        try {
+            bronzeMedalTexture = Texture(Gdx.files.internal("images/medals/medalBronze.png"))
+            silverMedalTexture = Texture(Gdx.files.internal("images/medals/medalSilver.png"))
+            goldMedalTexture = Texture(Gdx.files.internal("images/medals/medalGold.png"))
+
+            // Versuche Diamant zu laden
+            try {
+                diamondMedalTexture = Texture(Gdx.files.internal("images/medals/diamondMedal.png"))
+            } catch (e: Exception) {
+                Gdx.app.log("LevelSelectionScreen", "Diamond medal not found, using gold as fallback")
+                diamondMedalTexture = goldMedalTexture
+            }
+
+            Gdx.app.log("LevelSelectionScreen", "Medal textures loaded - Bronze: ${bronzeMedalTexture != null}, Silver: ${silverMedalTexture != null}, Gold: ${goldMedalTexture != null}, Diamond: ${diamondMedalTexture != null}")
+        } catch (e: Exception) {
+            Gdx.app.error("LevelSelectionScreen", "Failed to load medal textures: ${e.message}", e)
+        }
     }
 
     private fun setupInput() {
@@ -162,7 +187,14 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
     override fun hide() {
         Gdx.input.inputProcessor = null
-        skinBundle.dispose() // Wichtig: Texturen aufräumen
+        skinBundle.dispose()
+
+        bronzeMedalTexture?.dispose()
+        silverMedalTexture?.dispose()
+        goldMedalTexture?.dispose()
+        if (diamondMedalTexture != null && diamondMedalTexture != goldMedalTexture) {
+            diamondMedalTexture?.dispose()
+        }
     }
 
     override fun render(delta: Float) {
@@ -236,6 +268,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             renderLevelCard(level, texture, x, y, drawW, drawH, LevelProgressRepository.isUnlocked(level.id))
         }
     }
+
     private fun renderLevelCard(
         level: de.thm.soundrush.data.Level,
         bgTex: Texture,
@@ -269,19 +302,26 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
 
         // --- Layout-Bereiche ---
         val leftAreaW = w * 0.28f
-        val rightAreaX = x + leftAreaW
-        val rightAreaW = w - leftAreaW
         val padding = 30f
 
-        // --- Links: Medaille ---
+        // --- Links: Medaille als Bild ---
         val medals = LevelProgressRepository.getMedals(level.id)
-        if (medals > 0) {
-            fontBold.data.setScale(4f)
-            fontBold.color = getMedalColor(medals)
-            val medalName = getLevelMedalName(medals)
-            glyph.setText(fontBold, medalName)
-            fontBold.draw(batch, glyph, x + (leftAreaW - glyph.width) / 2f, y + (h + glyph.height) / 2f)
+        val medalTexture = when (medals) {
+            4 -> diamondMedalTexture
+            3 -> goldMedalTexture
+            2 -> silverMedalTexture
+            1 -> bronzeMedalTexture
+            else -> null
+        }
+
+        if (medalTexture != null) {
+            val medalSize = 180f
+            val medalX = x + (leftAreaW - medalSize) / 2f
+            val medalY = y + (h - medalSize) / 2f
+            batch.setColor(Color.WHITE)
+            batch.draw(medalTexture, medalX, medalY, medalSize, medalSize)
         } else {
+            // Keine Medaille
             fontBold.data.setScale(4f)
             fontBold.color = Color.GRAY
             glyph.setText(fontBold, "-")
@@ -304,7 +344,8 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         glyph.setText(fontBold, diffText)
         fontBold.draw(batch, glyph, x + w - padding - glyph.width - 10f, titleY)
 
-        // --- Bottom Right: HIGHSCORE oben, ACCURACY darunter als Text ---
+        // --- Bottom Right: HIGHSCORE oben, ACCURACY darunter ---
+        val rightAreaX = x + leftAreaW
         val rightPad = padding
         val baseX = rightAreaX + rightPad
 
@@ -314,7 +355,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val highScore = LevelProgressRepository.getHighscore(level.id)
         val accuracy = LevelProgressRepository.getAccuracy(level.id)
 
-        // Highscore (oben)
+        // Highscore
         fontBold.data.setScale(2.6f)
         fontBold.color = Color.WHITE
         val hsText = "HIGHSCORE: ${formatScore(highScore)}"
@@ -322,7 +363,7 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         val hsY = bottom + lineGap
         fontBold.draw(batch, glyph, baseX, hsY)
 
-        // Accuracy (drunter, kein Balken)
+        // Accuracy
         fontRegular.data.setScale(2.0f)
         fontRegular.color = Color.WHITE
         val accText = "ACCURACY: ${String.format("%.1f%%", accuracy)}"
@@ -343,10 +384,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         fontRegular.color = Color.WHITE
     }
 
-
-    /**
-     * Zeichnet die Level-Karte im neuen Design (Container, Rahmen, Balken).
-     */
     private fun formatScore(v: Int): String {
         return when {
             v >= 1_000_000 -> String.format("%.2fM", v / 1_000_000f)
@@ -354,7 +391,6 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
             else -> v.toString()
         }
     }
-
 
     private fun calcDistanceFromCenter(i: Int, centerX: Float): Float {
         val rel = (centerX - (i * itemWidth - scrollX + centerX)) / itemWidth
@@ -397,26 +433,10 @@ class LevelSelectionScreen(private val game: Main) : Screen, GestureDetector.Ges
         game.batch.setColor(Color.WHITE)
     }
 
-    private fun getLevelMedalName(medals: Int): String = when (medals) {
-        4 -> "PLATIN"
-        3 -> "GOLD"
-        2 -> "SILBER"
-        1 -> "BRONZE"
-        else -> ""
-    }
-
-    private fun getMedalColor(medals: Int): Color = when (medals) {
-        4 -> Color(0.6f, 0.9f, 1f, 1f) // Platin Blau
-        3 -> Color.GOLD
-        2 -> Color(0.8f, 0.8f, 0.8f, 1f) // Silber
-        1 -> Color(0.8f, 0.5f, 0.2f, 1f) // Bronze
-        else -> Color.GRAY
-    }
-
     private fun getDifficultyColor(diffKey: String): Color = when (diffKey.lowercase()) {
         "level.difficulty.easy" -> Color.GREEN
         "level.difficulty.medium" -> Color.YELLOW
-        "level.difficulty.hard" -> Color(1f, 0.5f, 0f, 1f) // Orange
+        "level.difficulty.hard" -> Color(1f, 0.5f, 0f, 1f)
         "level.difficulty.expert" -> Color.RED
         else -> Color.WHITE
     }

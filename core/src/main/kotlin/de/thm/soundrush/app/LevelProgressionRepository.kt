@@ -32,20 +32,20 @@ object LevelProgressRepository {
         val total = getTotalMedals()
         return when (levelId) {
             1 -> true
-            2 -> total >= 2
-            3 -> total >= 6
-            4 -> total >= 10
+            2 -> total >= 2  // 2 Medaillen (z.B. Silber + Bronze vom ersten Level)
+            3 -> total >= 5  // 5 Medaillen (z.B. Level 1 + 2 mit guter Performance)
+            4 -> total >= 9  // 9 Medaillen (braucht sehr gute Performance)
             else -> false
         }
     }
 
-    // Zeigt jetzt den festen Schwellenwert an (z.B. "6"), nicht die Differenz
+    // Zeigt jetzt den festen Schwellenwert an
     fun getRequiredThreshold(levelId: Int): Int {
         return when (levelId) {
             1 -> 0
             2 -> 2
-            3 -> 6 // Geändert auf 6
-            4 -> 10
+            3 -> 5
+            4 -> 9
             else -> 0
         }
     }

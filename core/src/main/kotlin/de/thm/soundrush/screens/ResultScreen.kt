@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -36,6 +37,12 @@ class ResultScreen(
     private var i18nVersion: Int = -1
 
     private val backgroundTexture: Texture? get() = game.assets.levelCardTextures[levelId]
+
+    // Medaillen-Texturen
+    private var bronzeMedalTexture: Texture? = null
+    private var silverMedalTexture: Texture? = null
+    private var goldMedalTexture: Texture? = null
+    private var diamondMedalTexture: Texture? = null
 
     init {
         if (saveHighscore) {
@@ -67,9 +74,30 @@ class ResultScreen(
     override fun show() {
         stage = Stage(viewport, game.batch)
         Gdx.input.inputProcessor = stage
+        loadMedalTextures()
         ensureSkin()
 
         buildUI()
+    }
+
+    private fun loadMedalTextures() {
+        try {
+            bronzeMedalTexture = Texture(Gdx.files.internal("images/medals/medalBronze.png"))
+            silverMedalTexture = Texture(Gdx.files.internal("images/medals/medalSilver.png"))
+            goldMedalTexture = Texture(Gdx.files.internal("images/medals/medalGold.png"))
+
+            // Versuche Diamant zu laden, falls nicht vorhanden nutze Gold als Fallback
+            try {
+                diamondMedalTexture = Texture(Gdx.files.internal("images/medals/medalDiamond.png"))
+            } catch (e: Exception) {
+                Gdx.app.log("ResultScreen", "Diamond medal not found, using gold as fallback")
+                diamondMedalTexture = goldMedalTexture // Fallback auf Gold
+            }
+
+            Gdx.app.log("ResultScreen", "Medal textures loaded - Bronze: ${bronzeMedalTexture != null}, Silver: ${silverMedalTexture != null}, Gold: ${goldMedalTexture != null}, Diamond: ${diamondMedalTexture != null}")
+        } catch (e: Exception) {
+            Gdx.app.error("ResultScreen", "Failed to load medal textures: ${e.message}", e)
+        }
     }
 
     private fun buildUI() {
@@ -106,15 +134,11 @@ class ResultScreen(
         // Middle (Medal / Stats)
         val mid = Table().apply { defaults().space(14f) }
 
-        val medalLabel = Label(scoreManager.getMedalName(), currentSkin).apply {
-            setAlignment(Align.center)
-            setFontScale(5f)
-            color = getMedalColor(scoreManager.getMedals())
-        }
+        val medalWidget = createMedalWidget(currentSkin)
         val medalSub = Label(I18n.t("result.medal_earned"), currentSkin, "small").apply { setAlignment(Align.center) }
 
         val left = Table().apply {
-            add(medalLabel).row()
+            add(medalWidget).row()
             add(medalSub).padTop(10f)
         }
 
@@ -171,6 +195,37 @@ class ResultScreen(
         container.addAction(Actions.fadeIn(0.28f))
     }
 
+    private fun createMedalWidget(currentSkin: com.badlogic.gdx.scenes.scene2d.ui.Skin): Table {
+        val medalTable = Table()
+        val medals = scoreManager.getMedals()
+
+        Gdx.app.log("ResultScreen", "Creating medal widget - medals: $medals, accuracy: ${scoreManager.accuracy}%")
+
+        val medalTexture = when (medals) {
+            4 -> diamondMedalTexture
+            3 -> goldMedalTexture
+            2 -> silverMedalTexture
+            1 -> bronzeMedalTexture
+            else -> null
+        }
+
+        if (medalTexture != null) {
+            val medalImage = Image(medalTexture)
+            medalTable.add(medalImage).size(250f, 250f).center()
+            Gdx.app.log("ResultScreen", "Medal image created successfully")
+        } else {
+            val noMedalLabel = Label("-", currentSkin).apply {
+                setFontScale(8f)
+                color = Color.GRAY
+                setAlignment(Align.center)
+            }
+            medalTable.add(noMedalLabel).size(250f, 250f)
+            Gdx.app.log("ResultScreen", "No medal - showing placeholder")
+        }
+
+        return medalTable
+    }
+
     private fun ensureSkin() {
         if (skin != null) return
 
@@ -221,7 +276,7 @@ class ResultScreen(
 
     private fun getRankColor(): Color = when (scoreManager.getRank()) {
         "S+", "S" -> Color.GOLD
-        "A" -> Color.GREEN
+        "A+", "A" -> Color.GREEN
         "B" -> Color.CYAN
         "C" -> Color.YELLOW
         "D" -> Color.ORANGE
@@ -237,10 +292,10 @@ class ResultScreen(
     }
 
     private fun getMedalColor(medals: Int): Color = when (medals) {
-        4 -> Color(0.7f, 0.9f, 1f, 1f)
+        4 -> Color(0.7f, 0.9f, 1f, 1f) // Diamant - Hellblau
         3 -> Color.GOLD
-        2 -> Color(0.75f, 0.75f, 0.75f, 1f)
-        1 -> Color(0.8f, 0.5f, 0.2f, 1f)
+        2 -> Color(0.75f, 0.75f, 0.75f, 1f) // Silber
+        1 -> Color(0.8f, 0.5f, 0.2f, 1f) // Bronze
         else -> Color.RED
     }
 
@@ -280,5 +335,13 @@ class ResultScreen(
         stage?.dispose()
         ownedTextures.forEach { it.dispose() }
         skin?.dispose()
+
+        // Dispose medal textures
+        bronzeMedalTexture?.dispose()
+        silverMedalTexture?.dispose()
+        goldMedalTexture?.dispose()
+        if (diamondMedalTexture != null && diamondMedalTexture != goldMedalTexture) {
+            diamondMedalTexture?.dispose()
+        }
     }
 }

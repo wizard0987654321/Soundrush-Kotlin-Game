@@ -39,18 +39,18 @@ class ScoreManager(
 
     fun getMedals(): Int {
         return when {
-            accuracy >= 95f -> 4  // PLATIN (Entspricht A und höher)
-            accuracy >= 85f -> 3  // GOLD (Entspricht B)
-            accuracy >= 70f -> 2  // SILBER (Entspricht C)
-            accuracy >= 50f -> 1  // BRONZE (Entspricht D)
-            else -> 0             // KEINE (Entspricht F)
+            accuracy >= 95f -> 4  // DIAMANT (nahezu perfekt)
+            accuracy >= 85f -> 3  // GOLD
+            accuracy >= 70f -> 2  // SILBER
+            accuracy >= 55f -> 1  // BRONZE
+            else -> 0             // KEINE
         }
     }
 
-    // NEU: Medallien-Name als Text
+    // Medallien-Name als Text
     fun getMedalName(): String {
         return when (getMedals()) {
-            4 -> I18n.t("medal.platin")
+            4 -> I18n.t("medal.diamond")
             3 -> I18n.t("medal.gold")
             2 -> I18n.t("medal.silver")
             1 -> I18n.t("medal.bronze")
@@ -109,14 +109,14 @@ class ScoreManager(
         val perfectRatio = perfectHits.toFloat() / totalNotes.toFloat()
 
         // S-Ränge bleiben etwas Besonderes (Full Combo + Perfect Ratio)
-        // Aber die Buchstaben-Ränge A-D sind jetzt identisch mit den Medaillen
         return when {
             perfectRatio >= 0.95f && missedNotes == 0 -> "S+"
             perfectRatio >= 0.90f && missedNotes == 0 -> "S"
-            acc >= 95f -> "A"
-            acc >= 85f -> "B"
-            acc >= 70f -> "C"
-            acc >= 50f -> "D"
+            acc >= 95f -> "A+"
+            acc >= 85f -> "A"
+            acc >= 70f -> "B"
+            acc >= 55f -> "C"
+            acc >= 40f -> "D"
             else -> "F"
         }
     }
@@ -133,7 +133,7 @@ class ScoreManager(
             prefs.putString("level_${levelId}_rank", getRank())
             prefs.putFloat("level_${levelId}_accuracy", accuracy)
 
-            // NEU: Speichere Medallien
+            // Speichere Medallien
             if (medals > currentMedals) {
                 prefs.putInteger("level_${levelId}_medals", medals)
                 if (Constants.DEBUG_LOGS) {
